@@ -26,10 +26,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install ombryt
-        run: |
-          curl -fsSL https://github.com/Hexagon/ombryt/releases/latest/download/ombryt-x86_64-unknown-linux-musl.tar.gz \
-            | tar -xz --strip-components=1 -C /usr/local/bin --wildcards '*/ombryt'
+      - uses: Hexagon/ombryt@v0
       - run: ombryt build --strict
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -38,12 +35,14 @@ jobs:
         uses: actions/deploy-pages@v4
 ```
 
-Pick "GitHub Actions" as the source under Settings → Pages. For a custom domain, enter it there too, and point a
+`Hexagon/ombryt@v0` installs the latest release and checks it against its checksums and build provenance; see
+[its inputs](/guide/docs-sites/#only-installing-ombryt). Pick "GitHub Actions" as the source under Settings → Pages. For a custom domain, enter it there too, and point a
 `CNAME` DNS record for it at `<user>.github.io`. (A `CNAME` file in the site is only read by branch-based Pages.)
 
 ## Netlify, Cloudflare Pages and others
 
-Set the build command to download ombryt as above and run `ombryt build`, and the publish directory to `_site`.
+Set the build command to download ombryt from the
+[releases](https://github.com/Hexagon/ombryt/releases) and run `ombryt build`, and the publish directory to `_site`.
 
 ## A server of your own
 

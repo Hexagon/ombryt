@@ -57,7 +57,7 @@ checks its build provenance with `gh attestation verify`.
 
 | Input | Default | What it does |
 | ----- | ------- | ------------ |
-| `version` | `latest` | the version to install, such as `0.1.1` |
+| `version` | `latest` | the version to install, such as `0.1.2` |
 | `verify-attestation` | `true` | check the build provenance; needs `gh` on the runner |
 | `token` | `github.token` | the token `gh` uses for the provenance check |
 
@@ -70,7 +70,7 @@ needs; a self-hosted runner needs `bash`, `curl`, `tar` (or `unzip` on Windows),
 unless `verify-attestation` is `false`.
 
 `@v0` follows the newest 0.x release. Before 1.0, a minor release can change behaviour; pin a version
-(`version: 0.1.1`) for builds that must not change.
+(`version: 0.1.2`) for builds that must not change.
 
 For documentation sites there is also a reusable workflow that builds and publishes to GitHub Pages; see
 [Docs sites](https://ombryt.56k.guru/guide/docs-sites/).

@@ -4,26 +4,6 @@ Known problems and planned work, most important first. From a review on 2026-11-
 done, delete it here and put it under "Unreleased" in `CHANGELOG.md`. Prefer backward compatibility: a change that
 alters output for working sites is opt-in, or a warning for a release before it becomes an error.
 
-## 0.1.2: fixes, no change for working sites
-
-- [ ] `search.pages()` scans and sorts every page on each call; the docs theme calls it for the whole nav on every
-  page. 200 pages build in 0.4 s, 800 in 17 s. Cache results per (query, sort) in `Search::find`
-  (`src/render.rs`).
-- [ ] The query tokenizer (`src/query.rs`) treats `'` as a quote and drops quoting, so a docs page titled
-  `What's new` loses its children in the nav, and quoted values with `=` or `!` turn into operators. Keep the
-  quoting; a `'` inside `"…"` is a plain character. Taxonomy queries (`src/build.rs`) must quote safely.
-- [ ] Taxonomy terms that slug the same (`C++` and `c`) overwrite each other's page without a word. Warn; fail with
-  `--strict`.
-- [ ] An empty `description` (which `ombryt new` writes) stops the meta description from falling back to `intro`
-  or the site's (`src/output.rs`, `meta_tags`). Treat empty as missing; drop `description: ""` from `new`.
-- [ ] Docs theme colours: the light-mode link colour `#b4700f` is 3.8:1 on the background (WCAG AA needs 4.5:1;
-  `#9a5d0a` gives 5.1:1). Light-mode code blocks (`#fafafa`) cannot be told from the page.
-- [ ] Docs: `build.theme` is missing from `reference/configuration.md`; `cli.md` lacks `init --theme` and says
-  `themes` lists only highlight themes; `guide/search.md` links to `docs/src/js/search.js`, which does not exist;
-  `guide/deploying.md` installs with an unchecked `curl` instead of `Hexagon/ombryt@v0`.
-- [ ] Small: `serve` checks `..` only with `/` (Windows `\` untested); "1 files" in the report; `let _ = config;`
-  in `build.rs`; the starter's front page has `og:title` "Home".
-
 ## 0.2.0: sites under a path, SEO basics
 
 - [ ] Sites under a path (`https://user.github.io/repo`, the usual GitHub Pages case) break: the docs theme writes

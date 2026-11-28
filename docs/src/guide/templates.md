@@ -125,6 +125,9 @@ taxonomy:
 Every page gets `terms` (`[{name, count, url}]`) and `query`, which selects the pages to list: those of the term,
 or all of them on the index page. Only the per-value pages have `term`.
 
+`{term}` is the value as a slug, so values that differ only in case or punctuation (`C++` and `c`) would share a
+page. The first keeps it and the build warns; `--strict` makes it an error.
+
 ## Errors
 
 A template error stops the build. The message names the page, the template, and the line, with the source around

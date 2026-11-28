@@ -22,7 +22,7 @@ Pages with `search: false` and taxonomy pages are left out.
 ```json
 {
   "version": 1,
-  "generator": "ombryt 0.1.0",
+  "generator": "ombryt 0.1.2",
   "documents": [
     {
       "id": 0,
@@ -43,8 +43,9 @@ Pages with `search: false` and taxonomy pages are left out.
 ## Using it
 
 For a few hundred pages, loading the index on the first keystroke and searching it in plain JavaScript is fast
-enough. These docs do that: [`docs/src/js/search.js`](https://github.com/Hexagon/ombryt/blob/main/docs/src/js/search.js)
-is about 90 lines with no dependencies. Try it with <kbd>/</kbd>.
+enough. The docs theme, which these docs use, does that:
+[`themes/docs/assets/theme/search.js`](https://github.com/Hexagon/ombryt/blob/main/themes/docs/assets/theme/search.js)
+is about 100 lines with no dependencies. Try it with <kbd>/</kbd>.
 
 For fuzzy matching, prefixes and better ranking, give the documents to a library:
 

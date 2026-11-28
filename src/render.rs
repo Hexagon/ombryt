@@ -28,22 +28,43 @@ impl Entry {
     }
 }
 
+/// Matches of a (query, sort) pair, as indexes into `Search::entries`.
+type Found = Arc<Vec<usize>>;
+
 /// `search` in templates: queries over every page's data (and, for markdown pages, `content`).
 #[derive(Debug)]
 pub struct Search {
     pub entries: Arc<Vec<Entry>>,
+    /// Results by (query, sort). Pages do not change while templates render, and a theme's nav makes the same
+    /// queries on every page.
+    cache: Mutex<HashMap<(String, String), Found>>,
 }
 
 impl Search {
+    pub fn new(entries: Vec<Entry>) -> Search {
+        Search { entries: Arc::new(entries), cache: Mutex::default() }
+    }
+
     pub fn find(&self, query: &str, sort: &str, limit: usize) -> Vec<&Entry> {
-        let q = Query::parse(query);
-        let mut found: Vec<&Entry> = self.entries.iter().filter(|e| q.matches(&e.data)).collect();
-        let sort = Sort::parse(if sort.is_empty() { "date=desc" } else { sort });
-        found.sort_by(|a, b| sort.compare(&a.data, &b.data));
-        if limit > 0 {
-            found.truncate(limit);
-        }
-        found
+        let sort = if sort.is_empty() { "date=desc" } else { sort };
+        let key = (query.to_string(), sort.to_string());
+        let cached = self.cache.lock().unwrap().get(&key).cloned();
+        let found = match cached {
+            Some(found) => found,
+            None => {
+                // Computed outside the lock, so other threads are not held up; two may compute the same result.
+                let q = Query::parse(query);
+                let mut found: Vec<usize> =
+                    (0..self.entries.len()).filter(|&i| q.matches(&self.entries[i].data)).collect();
+                let s = Sort::parse(sort);
+                found.sort_by(|&a, &b| s.compare(&self.entries[a].data, &self.entries[b].data));
+                let found = Arc::new(found);
+                self.cache.lock().unwrap().insert(key, found.clone());
+                found
+            }
+        };
+        let n = if limit > 0 { limit.min(found.len()) } else { found.len() };
+        found[..n].iter().map(|&i| &self.entries[i]).collect()
     }
 
     /// Distinct values of `key` (a list field like `tags`, or a plain one) over the pages matching `query`, in the

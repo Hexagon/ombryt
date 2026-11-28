@@ -26,10 +26,11 @@ If `url` has a path (`https://example.com/blog`), the `url` filter puts it in fr
 | ------- | ------- | - |
 | `src` | `"src"` | source directory |
 | `out` | `"_site"` | output directory; emptied before each build, and must be inside the project |
+| `theme` | none | a built-in theme (`"docs"`, see `ombryt themes`) or a theme directory, relative to the project |
 | `templates` | `"_includes"` | template directory, relative to `src` |
 | `ignore` | `[]` | paths relative to `src` that are neither pages nor copied |
 | `drafts` | `false` | include `draft: true` pages |
-| `strict_links` | `false` | fail on broken internal links |
+| `strict_links` | `false` | fail on broken internal links and on taxonomy terms whose pages clash |
 | `words_per_minute` | `275` | for `reading.minutes` |
 
 ## [markdown]

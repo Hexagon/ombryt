@@ -81,12 +81,17 @@ pub fn print_report(report: &build::Report) {
     for w in &report.warnings {
         eprintln!("warning: {w}");
     }
+    let n = |count: usize, one: &str, many: &str| format!("{count} {}", if count == 1 { one } else { many });
     println!(
-        "built {} pages and {} files in {} ms{}",
-        report.pages,
-        report.assets,
+        "built {} and {} in {} ms{}",
+        n(report.pages, "page", "pages"),
+        n(report.assets, "file", "files"),
         report.elapsed.as_millis(),
-        if report.warnings.is_empty() { String::new() } else { format!(", {} warnings", report.warnings.len()) }
+        if report.warnings.is_empty() {
+            String::new()
+        } else {
+            format!(", {}", n(report.warnings.len(), "warning", "warnings"))
+        }
     );
 }
 

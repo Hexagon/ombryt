@@ -101,3 +101,51 @@ fn page_fields_do_not_hide_globals() {
     assert!(read(dir, "404.html").contains("Not here."));
     assert!(!read(dir, "search.json").contains("/404.html"), "the page is left out of the index");
 }
+
+#[test]
+fn taxonomy_terms_that_slug_the_same_warn() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    ombryt(dir, &["init"]);
+    let post = |name: &str, tag: &str| {
+        let text = format!("---\ntitle: {name}\ntags: [post, {tag:?}]\n---\nText.\n");
+        std::fs::write(dir.join(format!("src/posts/2026-01-02_{name}.md")), text).unwrap();
+    };
+    post("one", "C++");
+    post("two", "c");
+    post("three", "say \"hi\" = it's");
+    let report = ombryt(dir, &["build"]);
+    assert!(report.contains("taxonomy terms") && report.contains("/archive/c/"), "{report}");
+    // A term with quotes, `=` and `'` still finds its pages.
+    assert!(read(dir, "archive/say-hi-its/index.html").contains("/posts/three/"));
+    let out =
+        Command::new(env!("CARGO_BIN_EXE_ombryt")).arg("-C").arg(dir).args(["build", "--strict"]).output().unwrap();
+    assert!(!out.status.success());
+}
+
+#[test]
+fn empty_description_falls_back() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    ombryt(dir, &["init"]);
+    let page = "---\ntitle: Empty\ndescription: \"\"\nintro: The intro.\n---\nText.\n";
+    std::fs::write(dir.join("src/posts/2026-01-02_empty.md"), page).unwrap();
+    let path = ombryt(dir, &["new", "Fresh"]);
+    assert!(!std::fs::read_to_string(path.trim()).unwrap().contains("description"));
+    let report = ombryt(dir, &["build", "--strict"]);
+    assert!(report.contains(" 1 file "), "{report}");
+    assert!(read(dir, "posts/empty/index.html").contains("name=\"description\" content=\"The intro.\""));
+    assert!(read(dir, "posts/fresh/index.html").contains("name=\"description\" content=\"Notes on things I build.\""));
+    assert!(read(dir, "index.html").contains("property=\"og:title\" content=\"My Site\""));
+}
+
+#[test]
+fn nav_keeps_children_of_titles_with_apostrophes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    ombryt(dir, &["init", "--theme", "docs"]);
+    std::fs::write(dir.join("src/new.md"), "---\ntitle: What's new\nnav_order: 9\n---\nNews.\n").unwrap();
+    std::fs::write(dir.join("src/new-one.md"), "---\ntitle: Release one\nparent: What's new\n---\nOne.\n").unwrap();
+    ombryt(dir, &["build", "--strict"]);
+    assert!(read(dir, "index.html").contains(">Release one</a>"));
+}
