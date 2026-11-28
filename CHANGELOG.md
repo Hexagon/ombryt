@@ -8,6 +8,27 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+## 0.1.2 (2026-11-28)
+
+Fixes; working sites build the same, except where noted.
+
+- `search.pages()` and the other `search` methods keep their results per query and sort during a build. The docs
+  theme makes the same nav queries on every page: 800 pages now build in 3 s instead of 21 s.
+- Queries keep their quoting: inside `"…"` a `'` is a plain character, and so are `=`, `!` and spaces, in tag
+  and field values alike. `\"` and `\\` escape inside quotes. A docs page titled `What's new` keeps its children in
+  the nav. Taxonomy pages quote their term safely, so terms with quotes find their pages.
+- Taxonomy terms that make the same URL (`C++` and `c`) are a warning, and an error with `--strict`; the first
+  keeps the page. Before, one overwrote the other silently.
+- An empty `description` (or `intro`) counts as missing, so meta tags, feeds and the search index fall back to
+  `intro` or the site's description. `ombryt new` no longer writes `description: ""`.
+- Docs theme: the light-mode link colour is `#9a5d0a` (5.1:1 on the background, was 3.8:1), and code blocks have
+  their own background and a border in light mode.
+- `serve` refuses `\` and drive letters in paths as well as `..`.
+- The build report says "1 file" and "1 warning".
+- The blog starter's front page has no `title: Home`, so its `<title>` and `og:title` are the site's title.
+- Docs: `build.theme`, `init --theme`, what `themes` lists, query quoting, taxonomy clashes; the search guide
+  links to the theme's `search.js`; "Deploying" installs with `Hexagon/ombryt@v0`.
+
 ## 0.1.1 (2026-11-27)
 
 - A page field named `site` or `search` (such as `search: false`) no longer hides the template global of that name;

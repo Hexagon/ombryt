@@ -72,9 +72,6 @@ pub fn new_post(config: &crate::config::Config, title: &str, section: &str, draf
     }
     let title_yaml = serde_json::to_string(title)?;
     let draft = if draft { "draft: true\n" } else { "" };
-    std::fs::write(
-        &path,
-        format!("---\ntitle: {title_yaml}\ndescription: \"\"\ntags: []\n{draft}---\n\nWrite here.\n"),
-    )?;
+    std::fs::write(&path, format!("---\ntitle: {title_yaml}\ntags: []\n{draft}---\n\nWrite here.\n"))?;
     Ok(path)
 }

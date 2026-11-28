@@ -20,24 +20,35 @@ enum Term {
 #[derive(Debug, Clone, Default)]
 pub struct Query(Vec<Term>);
 
-fn tokens(text: &str) -> Vec<String> {
+/// A query word, each character marked with whether it was quoted. Only unquoted `=`, `!=` and `!` are operators.
+type Token = Vec<(char, bool)>;
+
+/// Splits a query into words. `"…"` and `'…'` quote; inside one, the other quote is a plain character (`"What's
+/// new"`), and `\` escapes the quote or a backslash.
+fn tokens(text: &str) -> Vec<Token> {
     let mut out = Vec::new();
-    let mut cur = String::new();
-    let mut quoted = false;
+    let mut cur: Token = Vec::new();
+    let mut quote: Option<char> = None;
     let mut had_quote = false;
-    for c in text.chars() {
-        match c {
-            '"' | '\'' => {
-                quoted = !quoted;
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some(q) if c == '\\' && matches!(chars.peek(), Some(&n) if n == q || n == '\\') => {
+                cur.push((chars.next().unwrap(), true));
+            }
+            Some(_) => cur.push((c, true)),
+            None if c == '"' || c == '\'' => {
+                quote = Some(c);
                 had_quote = true;
             }
-            c if c.is_whitespace() && !quoted => {
+            None if c.is_whitespace() => {
                 if !cur.is_empty() || had_quote {
                     out.push(std::mem::take(&mut cur));
                 }
                 had_quote = false;
             }
-            c => cur.push(c),
+            None => cur.push((c, false)),
         }
     }
     if !cur.is_empty() || had_quote {
@@ -46,18 +57,30 @@ fn tokens(text: &str) -> Vec<String> {
     out
 }
 
+fn text(chars: &[(char, bool)]) -> String {
+    chars.iter().map(|(c, _)| c).collect()
+}
+
+/// Quotes `value` for a query, so it is read back as one plain value.
+pub fn quote(value: &str) -> String {
+    format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
 impl Query {
-    pub fn parse(text: &str) -> Query {
+    pub fn parse(query: &str) -> Query {
         let mut terms = Vec::new();
-        for tok in tokens(text) {
-            if let Some((key, value)) = tok.split_once("!=") {
-                terms.push(Term::Field(path(key), value.to_string(), false));
-            } else if let Some((key, value)) = tok.split_once('=') {
-                terms.push(Term::Field(path(key), value.to_string(), true));
-            } else if let Some(tag) = tok.strip_prefix('!') {
-                terms.push(Term::Tag(tag.to_string(), false));
+        for tok in tokens(query) {
+            let op = |c: char| move |t: &(char, bool)| *t == (c, false);
+            if let Some(i) = tok.iter().position(op('=')) {
+                let (key, want) = match i.checked_sub(1) {
+                    Some(j) if tok[j] == ('!', false) => (&tok[..j], false),
+                    _ => (&tok[..i], true),
+                };
+                terms.push(Term::Field(path(&text(key)), text(&tok[i + 1..]), want));
+            } else if tok.first().is_some_and(op('!')) {
+                terms.push(Term::Tag(text(&tok[1..]), false));
             } else {
-                terms.push(Term::Tag(tok, true));
+                terms.push(Term::Tag(text(&tok), true));
             }
         }
         Query(terms)
@@ -167,6 +190,23 @@ mod tests {
         assert!(Query::parse("author.name=H").matches(&p));
         assert!(Query::parse("tags=rust").matches(&p));
         assert!(!Query::parse("!rust").matches(&p));
+    }
+
+    #[test]
+    fn quoting() {
+        let p = page(json!({"tags": ["a=b", "!x", "it's"], "parent": "What's new", "k": "x=y!=z"}));
+        assert!(Query::parse("parent=\"What's new\"").matches(&p));
+        assert!(Query::parse("parent='What\"s new'").matches(&page(json!({"parent": "What\"s new"}))));
+        assert!(Query::parse("\"a=b\" \"!x\"").matches(&p));
+        assert!(Query::parse("\"it's\"").matches(&p));
+        assert!(Query::parse("k=\"x=y!=z\"").matches(&p));
+        assert!(Query::parse("!\"zz\"").matches(&p));
+        assert!(!Query::parse("!\"a=b\"").matches(&p));
+        assert!(Query::parse("parent!=\"What\"").matches(&p));
+        for v in ["plain", "with \"quotes\"", "back\\slash", "it's =!"] {
+            let q = Query::parse(&format!("k={}", quote(v)));
+            assert!(q.matches(&page(json!({"k": v}))), "{v}");
+        }
     }
 
     #[test]

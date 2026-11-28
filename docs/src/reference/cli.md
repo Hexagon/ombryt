@@ -23,7 +23,7 @@ it took, and link warnings.
 | Option | |
 | ------ | - |
 | `--drafts` | include pages with `draft: true` |
-| `--strict` | fail on broken internal links |
+| `--strict` | fail on broken internal links and on taxonomy terms whose pages clash |
 | `--url <url>` | build for another URL than `site.url`, such as a preview |
 
 The exit code is 0 on success and 1 on any error.
@@ -41,10 +41,11 @@ network; `--open` opens a browser.
 ## init
 
 ```sh
-ombryt init [dir] [--force]
+ombryt init [dir] [--force] [--theme docs]
 ```
 
-Writes a starter site into `dir` (default: the current directory). It stops if there is an `ombryt.toml` already;
+Writes a starter site into `dir` (default: the current directory): a blog, or with `--theme docs` a documentation
+site on the docs theme. It stops if there is an `ombryt.toml` already;
 `--force` overwrites the starter's files and leaves others alone.
 
 ## new
@@ -61,4 +62,5 @@ Makes `src/<section>/<today>_<slug>.md` with front matter, and prints its path.
 ombryt themes
 ```
 
-Lists the syntax highlighting themes, for `[highlight] theme` and `light_theme`.
+Lists the built-in site themes, for `[build] theme`, and the syntax highlighting themes, for `[highlight] theme` and
+`light_theme`.

@@ -46,9 +46,11 @@ fn meta_tags(config: &Config, data: &Map<String, Json>) -> Vec<(String, String, 
     let metas = data.get("metas").and_then(Json::as_object);
     let get = |key: &str| resolve(data, metas.and_then(|m| m.get(key)));
     let title = get("title").or_else(|| data.get("title").map(json_str)).unwrap_or_else(|| config.site.title.clone());
+    // An empty field (`ombryt new` used to write `description: ""`) counts as missing.
+    let field = |key: &str| data.get(key).map(json_str).filter(|s| !s.trim().is_empty());
     let description = get("description")
-        .or_else(|| data.get("description").map(json_str))
-        .or_else(|| data.get("intro").map(json_str))
+        .or_else(|| field("description"))
+        .or_else(|| field("intro"))
         .unwrap_or_else(|| config.site.description.clone());
     let description = strip_tags(&crate::markdown::Renderer::new(config).render_inline(&description));
     let site_name = get("site").unwrap_or_else(|| config.site.title.clone());
@@ -295,7 +297,7 @@ fn items(config: &Config, feed: &Feed, search: &Search) -> Vec<Item> {
         .into_iter()
         .map(|e: &Entry| {
             let d = &e.data;
-            let text = |k: &str| d.get(k).map(json_str).filter(|s| !s.is_empty());
+            let text = |k: &str| d.get(k).map(json_str).filter(|s| !s.trim().is_empty());
             let summary = text("description").or_else(|| text("intro")).map(|s| strip_tags(&md.render_inline(&s)));
             let content = match feed.content.as_str() {
                 "full" => text("content"),
@@ -453,10 +455,10 @@ pub fn search_index(config: &Config, search: &Search, html_urls: &HashSet<String
             continue;
         }
         let Some(title) = d.get("title").map(json_str).filter(|t| !t.is_empty()) else { continue };
-        let description = d
-            .get("description")
-            .or_else(|| d.get("intro"))
-            .map(|v| strip_tags(&md.render_inline(&json_str(v))))
+        let field = |k: &str| d.get(k).map(json_str).filter(|s| !s.trim().is_empty());
+        let description = field("description")
+            .or_else(|| field("intro"))
+            .map(|v| strip_tags(&md.render_inline(&v)))
             .unwrap_or_default();
         let mut headings = Vec::new();
         fn walk(items: &[Json], out: &mut Vec<Json>) {

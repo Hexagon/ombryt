@@ -47,7 +47,8 @@ enum Found {
 
 fn resolve(root: &Path, url: &str) -> Found {
     let path = crate::util::percent_decode(url.split(['?', '#']).next().unwrap_or("/"));
-    if path.split('/').any(|s| s == "..") {
+    // `\` and drive letters matter on Windows, where `Path::join` reads them.
+    if path.split(['/', '\\']).any(|s| s == ".." || s.contains(':')) {
         return Found::Missing;
     }
     let file = root.join(path.trim_start_matches('/'));
@@ -199,4 +200,17 @@ pub fn serve(root: &Path, host: &str, port: u16, drafts: bool, open: bool) -> Re
     }
     drop(debouncer);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolve_stays_inside_root() {
+        let root = std::env::temp_dir();
+        for url in ["/../x", "/a/../../x", "/..\\x", "/a\\..\\..\\x", "/%2e%2e/x", "/%2e%2e%5cx", "/C:/x", "/c:%5cx"] {
+            assert!(matches!(resolve(&root, url), Found::Missing), "{url}");
+        }
+    }
 }

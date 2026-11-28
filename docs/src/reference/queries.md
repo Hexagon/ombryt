@@ -18,6 +18,9 @@ A query is a list of terms separated by spaces. A page must match all of them. A
 
 Values compare as text, so `part=1` matches the number 1 and the string `"1"`.
 
+Quote with `"…"` or `'…'`. Inside quotes, `=`, `!` and spaces are plain characters, and so is the other kind of
+quote: `parent="What's new"`. `\"` is a `"` inside `"…"`, and `\\` a backslash.
+
 ## Sorting
 
 A sort is a list of fields, each with `=asc` (the default) or `=desc`. Later fields break ties of earlier ones;

@@ -4,6 +4,7 @@ use crate::config::Config;
 use crate::content::{self, Kind, Page};
 use crate::markdown::Renderer;
 use crate::output::{self, Processed};
+use crate::query::quote;
 use crate::render::{Ctx, Entry, Search, Templates, describe};
 use crate::util::{json_str, slugify};
 use anyhow::{Context, Result, bail};
@@ -43,11 +44,14 @@ pub struct Report {
 ///
 /// Each page gets `terms` (`[{name, count, url}]`); the per-term pages also get `term` and `query`, a query for
 /// the term's pages to give `search.pages()`.
-fn expand_taxonomies(pages: Vec<Page>, config: &Config) -> Result<Vec<Page>> {
+///
+/// Terms whose URLs clash (`C++` and `c` both slug to `c`) are reported in `warnings`, or fail the build under
+/// `strict_links`; the first term keeps the page.
+fn expand_taxonomies(pages: Vec<Page>, config: &Config, warnings: &mut Vec<String>) -> Result<Vec<Page>> {
     if !pages.iter().any(|p| p.data.contains_key("taxonomy")) {
         return Ok(pages);
     }
-    let search = Search { entries: Arc::new(pages.iter().map(|p| Entry::new(light(&p.data))).collect()) };
+    let search = Search::new(pages.iter().map(|p| Entry::new(light(&p.data))).collect());
     let mut out = Vec::with_capacity(pages.len());
     for page in pages {
         let Some(tax) = page.data.get("taxonomy").and_then(Json::as_object).cloned() else {
@@ -64,19 +68,24 @@ fn expand_taxonomies(pages: Vec<Page>, config: &Config) -> Result<Vec<Page>> {
         if !pattern.contains("{term}") || !pattern.starts_with('/') {
             bail!("{}: taxonomy url {pattern:?} must start with / and contain {{term}}", page.src);
         }
-        let terms: Vec<(String, usize, String)> = search
-            .values(&key, &query, &exclude)
-            .into_iter()
-            .map(|(name, count)| {
-                let url = pattern.replace("{term}", &slugify(&name));
-                (name, count, url)
-            })
-            .collect();
+        let mut terms: Vec<(String, usize, String)> = Vec::new();
+        for (name, count) in search.values(&key, &query, &exclude) {
+            let url = pattern.replace("{term}", &slugify(&name));
+            if let Some((first, _, _)) = terms.iter().find(|(_, _, u)| *u == url) {
+                let msg = format!("{}: taxonomy terms {first:?} and {name:?} both make {url}", page.src);
+                if config.build.strict_links {
+                    bail!("{msg}");
+                }
+                warnings.push(format!("{msg}; {name:?} gets no page"));
+                continue;
+            }
+            terms.push((name, count, url));
+        }
         let terms_json: Vec<Json> =
             terms.iter().map(|(n, c, u)| serde_json::json!({"name": n, "count": c, "url": u})).collect();
         for (name, _, url) in &terms {
             let mut p = page.clone();
-            let q = if key == "tags" { format!("\"{name}\"") } else { format!("{key}=\"{name}\"") };
+            let q = if key == "tags" { quote(name) } else { format!("{key}={}", quote(name)) };
             let q = if query.is_empty() { q } else { format!("{query} {q}") };
             p.data.insert("term".into(), Json::String(name.clone()));
             p.data.insert("query".into(), Json::String(q));
@@ -90,7 +99,6 @@ fn expand_taxonomies(pages: Vec<Page>, config: &Config) -> Result<Vec<Page>> {
         index.data.insert("query".into(), Json::String(query.clone()));
         out.push(index);
     }
-    let _ = config;
     Ok(out)
 }
 
@@ -168,11 +176,12 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     });
 
     // 2. Taxonomy pages.
-    let pages = expand_taxonomies(pages, config)?;
+    let mut warnings = Vec::new();
+    let pages = expand_taxonomies(pages, config, &mut warnings)?;
 
     // 3. Templates, in parallel; every page sees every other through `search`.
     let entries: Vec<Entry> = pages.par_iter().map(|p| Entry::new(p.data.clone())).collect();
-    let search = Arc::new(Search { entries: Arc::new(entries) });
+    let search = Arc::new(Search::new(entries));
     let mut tpl = Templates::new(config, md, search.clone());
     let mut added = HashSet::new();
     for p in pages.iter().filter(|p| p.kind == Kind::Template) {
@@ -274,10 +283,11 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
             links.push((url, proc.links));
         }
     }
-    let warnings = output::check_links(config, &links, &files, &ids);
-    if config.build.strict_links && !warnings.is_empty() {
-        bail!("{} broken links:\n  {}", warnings.len(), warnings.join("\n  "));
+    let broken = output::check_links(config, &links, &files, &ids);
+    if config.build.strict_links && !broken.is_empty() {
+        bail!("{} broken links:\n  {}", broken.len(), broken.join("\n  "));
     }
+    warnings.extend(broken);
 
     Ok(Report { pages: pages.len(), assets: source.assets.len(), warnings, elapsed: start.elapsed() })
 }

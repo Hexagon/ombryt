@@ -1,6 +1,6 @@
 :root {
   color-scheme: light dark;
-  --fg: #1d1f23; --bg: #fbfaf7; --muted: #676c74; --line: #e3e0d8; --accent: #b4700f; --code-bg: #fafafa;
+  --fg: #1d1f23; --bg: #fbfaf7; --muted: #676c74; --line: #e3e0d8; --accent: #9a5d0a; --code-bg: #f1eee6;
   --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
@@ -11,7 +11,8 @@ body { margin: 0; font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-ser
 a { color: var(--accent); text-underline-offset: 2px; }
 code { font-family: var(--mono); font-size: 0.88em; }
 :not(pre) > code { background: var(--line); padding: 0.1em 0.35em; border-radius: 4px; }
-pre { background: var(--code-bg); padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+/* Over the highlight theme's own background, which in light mode is the page's colour. */
+pre, pre.hl-code { background: var(--code-bg); border: 1px solid var(--line); padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
 table { border-collapse: collapse; width: 100%; font-size: 0.95em; display: block; overflow-x: auto; }
 th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 .top { display: flex; gap: 1rem; align-items: center; padding: 0.8rem 1.5rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; }
@@ -69,6 +70,6 @@ pre, table { max-width: 100%; }
   .menu-toggle:checked ~ .side { display: block; }
   article h1 { font-size: 1.7rem; margin-top: 1.2rem; }
   article h2 { margin-top: 1.8rem; }
-  pre { margin-left: -1rem; margin-right: -1rem; border-radius: 0; max-width: none; }
+  pre { margin-left: -1rem; margin-right: -1rem; border-radius: 0; border-left: 0; border-right: 0; max-width: none; }
   .hero { margin-top: 1.5rem; } .hero h1 { font-size: 2rem; }
 }
