@@ -9,7 +9,7 @@ repository = "https://github.com/Hexagon/ombryt"
 readme = "README.md"
 keywords = ["static-site", "ssg", "blog", "markdown", "jinja"]
 categories = ["command-line-utilities", "web-programming"]
-exclude = ["/.github", "/dist", "/docs", "/scripts", "/action.yml", "/AGENTS.md", "/CLAUDE.md"]
+exclude = ["/.github", "/dist", "/docs", "/scripts", "/action.yml", "/AGENTS.md", "/CLAUDE.md", "/ROADMAP.md"]
 
 [dependencies]
 anyhow = "1"
