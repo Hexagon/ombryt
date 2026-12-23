@@ -8,11 +8,6 @@ The aim: the simplest way to publish the `docs/` folder a repository already has
 on the site and for AI agents, from one small binary and without rewriting files. It stays small and simple, with few
 dependencies; every item is weighed against that.
 
-## 0.2.0: a repository's docs as they are
-
-`ombryt serve docs/` should work at once in most repositories. Before the release, try it on about ten repositories
-of others; if most need changes, the release is not ready.
-
 ## 0.3.0: the docs site
 
 - [ ] A share image, a 404 page, breadcrumbs as links.
