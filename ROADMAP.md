@@ -17,18 +17,13 @@ of others; if most need changes, the release is not ready.
 - [ ] The docs theme's `search.js` reads `/search.json`, whatever `[search] index` says.
 - [ ] Files and directories starting with `.` or `_` are never copied: `.well-known/`, `_redirects`, `_headers`,
   `.nojekyll`. Add opt-in `build.include`, and a hint when such files are skipped.
-- [ ] Meta tags: add `<link rel="canonical">` when the page has none; `robots.txt` with a `Sitemap:` line unless
-  `src/` has one; `robots: noindex` (and noindex for `sitemap: false` pages such as 404); `og:locale` as `en_US`.
 
-## 0.3.0: structured data and AI
+## 0.3.0: the docs site
 
-- [ ] Opt-in `[llms]`: a markdown version of each page, and `/llms.txt` and `/llms-full.txt` from page `source`.
-- [ ] Opt-in JSON-LD: `BlogPosting`/`Article` for dated pages, `WebSite`, `BreadcrumbList` in the docs theme.
-- [ ] The docs site: use the above, a share image, a 404 page, breadcrumbs as links.
+- [ ] A share image, a 404 page, breadcrumbs as links.
 
 ## After that
 
-- [ ] A title and description per term for taxonomy pages; today they share the page's.
 - [ ] Packages for Homebrew and winget.
 
 ## Not planned
@@ -43,7 +38,6 @@ show a short script that swaps the site atomically and can roll back).
   `_data.yaml` only; the variables a theme can rely on; sharing a theme (submodule, copy); `ombryt themes` lists
   only built-in ones.
 - [ ] A "From scratch" guide: a site without starter or theme, from an empty `ombryt.toml` and one `base.html`.
-- [ ] An "SEO and AI" page.
 
 ## Theme design, smaller
 

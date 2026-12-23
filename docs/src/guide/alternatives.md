@@ -2,7 +2,7 @@
 title: ombryt and the alternatives
 nav_title: Alternatives
 description: ombryt compared with MkDocs, Docusaurus, VitePress, Starlight, mdBook, Hugo, Jekyll, Zola, Eleventy and Astro, and when to choose which.
-nav_order: 9
+nav_order: 10
 ---
 
 ombryt is for blogs and documentation that are mostly markdown, by people who want one small program and little to
@@ -28,6 +28,14 @@ maintain. Other generators do more, and are better for some sites. Checked in De
 | [Jekyll](https://jekyllrb.com) | [Ruby, GCC and Make](https://jekyllrb.com/docs/installation/) | GitHub Pages without a workflow, themes | no Ruby; highlighting, feeds and SEO tags without plugins |
 | [Eleventy](https://www.11ty.dev) | Node.js | JavaScript in the build, many template languages | no Node.js; feeds, search index and highlighting without plugins |
 | [Astro](https://astro.build) | [Node.js 22](https://docs.astro.build/en/install-and-setup/) | interactive sites with React, Vue or Svelte | pages that need no JavaScript build |
+
+## For AI agents
+
+ombryt writes a [markdown version of every page, `llms.txt` and `llms-full.txt`](/guide/seo-and-ai/) itself. For
+[MkDocs](https://github.com/pawamoy/mkdocs-llmstxt),
+[Docusaurus](https://www.npmjs.com/package/docusaurus-plugin-llms),
+[VitePress](https://www.npmjs.com/package/vitepress-plugin-llms) and
+[Starlight](https://www.npmjs.com/package/starlight-llms-txt) there are plugins for it.
 
 ## What ombryt does not do
 

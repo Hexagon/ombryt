@@ -2,12 +2,12 @@
 title: ombryt
 layout: base.html
 nav_exclude: true
-description: ombryt is a fast, single-binary static site generator written in Rust, for blogs and documentation.
+description: ombryt is a fast, single-binary static site generator written in Rust, for blogs and documentation, with SEO and llms.txt built in.
 ---
 <section class="hero">
   <h1>Markdown in, a fast site out.</h1>
-  <p class="lead">ombryt is a static site generator in one small binary. Markdown, Jinja templates, feeds, a sitemap,
-  search, syntax highlighting and a live-reloading dev server, with nothing else to install.</p>
+  <p class="lead">ombryt is a static site generator in one small binary. Your pages come out as HTML
+  for people, with what search engines need, and as markdown for AI agents. Nothing else to install.</p>
   <p><a href="/guide/getting-started/">Get started →</a></p>
 </section>
 <section class="home">
@@ -17,12 +17,13 @@ built 5 pages and 1 file in 18 ms
 serving ./_site at http://127.0.0.1:8000/</code></pre>
 <div class="features">
   <div><strong>One binary</strong>Linux, macOS and Windows. No runtime, no node_modules, no plugins to keep up to date.</div>
+  <div><strong>Ready for AI agents</strong>A markdown version of every page, <code>llms.txt</code> and <code>llms-full.txt</code>. <a href="/guide/seo-and-ai/">Read more</a>, or <a href="/llms.txt">see this site's</a>.</div>
+  <div><strong>SEO without plugins</strong>Sitemap, canonical links, <code>robots.txt</code>, JSON-LD, and Open Graph and Twitter tags.</div>
   <div><strong>Fast</strong>Pages are rendered in parallel. A 150-page blog builds in well under a second.</div>
   <div><strong>Jinja templates</strong>MiniJinja, with layouts that wrap layouts, includes, macros and a page <code>search</code> API.</div>
   <div><strong>Data cascade</strong><code>_data.yaml</code> per directory, merged with each page's front matter.</div>
   <div><strong>Highlighting at build time</strong>Over 200 languages and 30 themes, as CSS classes, light and dark.</div>
-  <div><strong>Feeds and SEO</strong>RSS, Atom and JSON Feed, a sitemap, and Open Graph and Twitter tags.</div>
-  <div><strong>Search</strong>A JSON index for client-side search. These docs use it: press <kbd>/</kbd>.</div>
+  <div><strong>Search and feeds</strong>A JSON index for client-side search (press <kbd>/</kbd> here), and RSS, Atom and JSON Feed.</div>
   <div><strong>Link check</strong>Every internal link and <code>#fragment</code> is checked on every build.</div>
 </div>
 <p>The name is Swedish: <em>ombrytning</em> is the step in printing where text is laid out into pages. That is what

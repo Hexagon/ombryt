@@ -8,6 +8,18 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- For AI agents, `[llms] enabled = true` writes a markdown version of every markdown page (`/guide/setup.md` for
+  `/guide/setup/`), `/llms.txt` and `/llms-full.txt`. On in the docs theme and in new sites. Files of your own at the
+  same paths win. See [Search engines and AI](https://ombryt.56k.guru/guide/seo-and-ai/).
+- `[metas] json_ld = true` adds JSON-LD (`WebSite`, `BlogPosting`, `BreadcrumbList`) to pages that have none. On in the
+  docs theme and in new sites.
+- Pages without a canonical link get one, and a site at the root of a domain without a `robots.txt` gets one that allows
+  everything and names the sitemap. Neither is made when `site.url` is not set.
+- `robots: noindex` in front matter makes the meta tag, and leaves the page out of the sitemap. `/404.html` has it.
+- `og:locale` is written as Open Graph has it: `en_US` for `en` and `en-US`.
+- `title` and `description` under `taxonomy:` give each term's page its own, such as `title: "Posts about {term}"`.
+- `[metas] humans = true` writes a small `/humans.txt`.
+
 ## 0.1.3 (2026-12-23)
 
 - `ombryt serve docs` works on a plain folder of markdown, without `ombryt.toml`, `src/` or front matter: README files

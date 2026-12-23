@@ -24,7 +24,7 @@ The summary of an item is the page's `description`, or else its `intro`. Links i
 ## Sitemap
 
 `sitemap.xml` lists every HTML page, with `lastmod` from `updated` or `date`, and `priority` if the page has one.
-`sitemap: false` leaves a page out; `[sitemap] enabled = false` turns it off. A `sitemap.xml` of your own in
+`sitemap: false` or `robots: noindex` leaves a page out; `[sitemap] enabled = false` turns it off. A `sitemap.xml` of your own in
 `src/` wins.
 
 ## Meta tags
@@ -42,7 +42,8 @@ them already. They come from the page:
 
 A value of `"=field"` in `metas` means "the page's `field`", so `metas: { description: "=intro" }` in a
 `_data.yaml` works for a whole directory. `metas: false` turns them off for a page, `[metas] enabled = false` for
-the site.
+the site. These switches also cover the canonical link and JSON-LD; see
+[Search engines and AI](/guide/seo-and-ai/).
 
 ## Inlined assets
 

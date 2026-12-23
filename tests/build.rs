@@ -32,6 +32,8 @@ fn starter_site_builds_cleanly() {
 
     let archive = read(dir, "archive/meta/index.html");
     assert!(archive.contains("/posts/hello-world/"));
+    assert!(archive.contains("<title>Posts tagged meta · ") && archive.contains("content=\"All posts tagged meta.\""));
+    assert!(read(dir, "archive/index.html").contains("<title>Archive · "));
     assert!(read(dir, "404.html").contains("Not found"));
     assert!(read(dir, "feed.rss").contains("<guid isPermaLink=\"true\">https://example.com/posts/hello-world/</guid>"));
     assert!(read(dir, "feed.atom").contains("<entry>"));
@@ -257,4 +259,62 @@ fn symbolic_links() {
     assert!(report.contains("gone.md: skipped, a symbolic link to a missing file"), "{report}");
     assert!(report.contains("loop: skipped, a symbolic link to a directory"), "{report}");
     assert!(read(&docs, "index.html").contains("<title>Linked</title>"));
+}
+
+#[test]
+fn markdown_and_tags_for_machines() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    ombryt(dir, &["init", "--theme", "docs"]);
+    let write = |path: &str, text: &str| std::fs::write(dir.join(path), text).unwrap();
+    write("src/hidden.md", "---\ntitle: Hidden\nrobots: noindex\n---\nSecret.\n");
+    write(
+        "src/post.md",
+        "---\ntitle: A </script> post\ndate: 2026-01-02\nauthor: Guest\nintro: See [me](x.png).\nmetas:\n  image: /x.png\n---\nText.\n",
+    );
+    write("src/x.png", "");
+    ombryt(dir, &["build", "--strict", "--url", "https://docs.test"]);
+
+    let index = read(dir, "llms.txt");
+    assert!(index.contains("\n## Guide\n") && index.contains("](https://docs.test/guide/installation.md)"), "{index}");
+    assert!(!index.contains("Hidden") && !read(dir, "sitemap.xml").contains("hidden"));
+    assert!(read(dir, "guide/installation.md").starts_with("# Installation\n"));
+    assert!(read(dir, "llms-full.txt").contains("URL: https://docs.test/guide/installation/\n"));
+    assert_eq!(read(dir, "robots.txt"), "User-agent: *\nAllow: /\n\nSitemap: https://docs.test/sitemap.xml\n");
+
+    let ld = |path: &str| -> serde_json::Value {
+        let html = read(dir, path);
+        assert_eq!(html.matches("rel=\"canonical\"").count(), 1);
+        let (_, rest) = html.split_once("<script type=\"application/ld+json\">").unwrap();
+        serde_json::from_str(rest.split_once("</script>").unwrap().0).unwrap()
+    };
+    assert_eq!(ld("index.html")["@graph"][0]["@type"], "WebSite");
+    let post = ld("post/index.html");
+    assert_eq!(post["@graph"][0]["headline"], "A </script> post");
+    assert_eq!(post["@graph"][0]["author"], serde_json::json!({"@type": "Person", "name": "Guest"}));
+    assert_eq!(post["@graph"][0]["dateModified"], "2026-01-02T00:00:00Z");
+    assert!(read(dir, "post.md").starts_with("# A </script> post\n\nSee [me]"));
+    assert_eq!(post["@graph"][0]["image"], "https://docs.test/x.png");
+    let crumbs = &ld("guide/installation/index.html")["@graph"][0]["itemListElement"];
+    assert_eq!((&crumbs[0]["name"], &crumbs[0]["item"]), (&"Guide".into(), &"https://docs.test/guide/".into()));
+    assert_eq!(crumbs[1]["name"], "Installation");
+    assert!(
+        read(dir, "guide/installation/index.html")
+            .contains("type=\"text/markdown\" href=\"https://docs.test/guide/installation.md\"")
+    );
+    let hidden = read(dir, "hidden/index.html");
+    assert!(hidden.contains("name=\"robots\" content=\"noindex\"") && !hidden.contains("text/markdown"));
+    assert!(!dir.join("_site/humans.txt").exists());
+
+    // The project's own files win; under a path there is no robots.txt, as nobody reads it there.
+    write("src/robots.txt", "mine");
+    write("src/llms.txt", "mine");
+    let toml = std::fs::read_to_string(dir.join("ombryt.toml")).unwrap();
+    write("ombryt.toml", &format!("{toml}\n[metas]\nhumans = true\n"));
+    ombryt(dir, &["build", "--strict", "--url", "https://docs.test"]);
+    assert_eq!((read(dir, "robots.txt"), read(dir, "llms.txt")), ("mine".into(), "mine".into()));
+    assert!(read(dir, "humans.txt").contains("Built with: ombryt"));
+    std::fs::remove_file(dir.join("src/robots.txt")).unwrap();
+    ombryt(dir, &["build", "--strict", "--url", "https://u.github.io/repo"]);
+    assert!(!dir.join("_site/robots.txt").exists());
 }

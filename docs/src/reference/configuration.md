@@ -86,6 +86,16 @@ One entry per set of feeds; none by default.
 | `image` | none | default share image |
 | `twitter` | none | the site's handle, for `twitter:site` |
 | `generator` | `true` | add `<meta name="generator">` |
+| `json_ld` | `false` | add [JSON-LD](/guide/seo-and-ai/#json-ld); `true` in the docs theme |
+| `humans` | `false` | write [`/humans.txt`](/guide/seo-and-ai/#humans-txt) |
+
+## [llms]
+
+| Setting | Default | |
+| ------- | ------- | - |
+| `enabled` | `false` | write [a markdown version of each page, `/llms.txt` and `/llms-full.txt`](/guide/seo-and-ai/#markdown-for-ai-agents); `true` in the docs theme |
+| `query` | `""` | which pages |
+| `description` | the site's | what the site is about, at the top of `llms.txt` |
 
 ## [search]
 

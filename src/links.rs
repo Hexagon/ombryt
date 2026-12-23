@@ -41,7 +41,7 @@ fn source_path(src: &str, link: &str) -> Option<String> {
 
 /// The URL for a relative link to a source file (or one from the root of the repository, when `targets` has those).
 /// `None` leaves the link alone: it names no source file, or already leads to the right place.
-fn resolve(config: &Config, targets: &Targets, src: &str, page_url: &str, link: &str) -> Option<String> {
+pub fn resolve(config: &Config, targets: &Targets, src: &str, page_url: &str, link: &str) -> Option<String> {
     let link = link.trim();
     let (path, rest) = link.split_at(link.find(['#', '?']).unwrap_or(link.len()));
     if path.is_empty() || path.contains(':') {

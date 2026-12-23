@@ -4,7 +4,7 @@ use crate::config::Config;
 use crate::content::{self, Kind, Page};
 use crate::links::{self, Targets};
 use crate::markdown::Renderer;
-use crate::output::{self, Processed};
+use crate::output::{self, Extra, Processed};
 use crate::query::quote;
 use crate::render::{Ctx, Entry, Search, Templates, describe};
 use crate::util::{json_str, slugify};
@@ -92,6 +92,11 @@ fn expand_taxonomies(pages: Vec<Page>, config: &Config, warnings: &mut Vec<Strin
             p.data.insert("query".into(), Json::String(q));
             p.data.insert("terms".into(), Json::Array(terms_json.clone()));
             p.data.insert("url".into(), Json::String(url.clone()));
+            for field in ["title", "description"] {
+                if let Some(text) = tax.get(field).and_then(Json::as_str) {
+                    p.data.insert(field.into(), Json::String(text.replace("{term}", name)));
+                }
+            }
             p.out = out_path(url);
             out.push(p);
         }
@@ -117,6 +122,40 @@ fn out_path(url: &str) -> PathBuf {
     } else {
         PathBuf::from(url.trim_start_matches('/'))
     }
+}
+
+/// For JSON-LD and `llms.txt`, the pages above each page (title and URL, from the top), by its `parent_url` or
+/// `parent` title.
+fn trails(config: &Config, pages: &[Page]) -> HashMap<String, Vec<(String, String)>> {
+    if !config.metas.json_ld && !config.llms.enabled {
+        return HashMap::new();
+    }
+    let field = |p: &Page, key: &str| p.data.get(key).map(json_str).filter(|s| !s.is_empty());
+    let mut by_url: HashMap<&str, &Page> = HashMap::new();
+    let mut by_title: HashMap<String, &Page> = HashMap::new();
+    for p in pages.iter().filter(|p| p.html) {
+        by_url.entry(p.url()).or_insert(p);
+        if let Some(title) = field(p, "title") {
+            by_title.entry(title).or_insert(p);
+        }
+    }
+    let up = |p: &Page| match field(p, "parent_url") {
+        Some(url) => by_url.get(url.as_str()).copied(),
+        None => field(p, "parent").and_then(|title| by_title.get(&title).copied()),
+    };
+    let mut out = HashMap::new();
+    for p in pages.iter().filter(|p| p.html) {
+        let mut trail = Vec::new();
+        let mut at = up(p);
+        // Parents in a circle are a mistake in the front matter; stop somewhere.
+        while let Some(q) = at.filter(|q| trail.len() < 10 && q.url() != p.url()) {
+            trail.push((field(q, "title").unwrap_or_default(), q.url().to_string()));
+            at = up(q);
+        }
+        trail.reverse();
+        out.insert(p.url().to_string(), trail);
+    }
+    out
 }
 
 /// Empties the output directory, refusing anything that looks like it is not one.
@@ -262,6 +301,24 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
         files.insert("sitemap.xml".into());
     }
 
+    let trails = trails(config, &pages);
+    let with_md = crate::llms::pages(config, &search, &pages, &files);
+    let mut texts =
+        if with_md.is_empty() { Vec::new() } else { crate::llms::files(config, &targets, &with_md, &pages, &trails) };
+    // Crawlers read robots.txt at the root of a domain only.
+    if config.base().is_empty() && !config.is_local() {
+        let sitemap =
+            if config.sitemap.enabled || own_sitemap { config.absolute("/sitemap.xml") } else { String::new() };
+        let sitemap = if sitemap.is_empty() { sitemap } else { format!("\nSitemap: {sitemap}\n") };
+        texts.push(("robots.txt".into(), format!("User-agent: *\nAllow: /\n{sitemap}")));
+    }
+    if config.metas.humans {
+        texts.push(("humans.txt".into(), output::humans(config)));
+    }
+    texts.retain(|(path, _)| !files.contains(path));
+    files.extend(texts.iter().map(|(path, _)| path.clone()));
+    let with_md: HashSet<&str> = with_md.iter().map(|p| p.url()).collect();
+
     let processed: Vec<Option<Processed>> = pages
         .par_iter()
         .zip(rendered.par_iter())
@@ -269,7 +326,11 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
             if !p.html {
                 return Ok(None);
             }
-            output::process_html(config, &p.data, &files, html, opts.live_reload)
+            let extra = Extra {
+                head: if with_md.contains(p.url()) { crate::llms::alternate(config, p) } else { String::new() },
+                trail: trails.get(p.url()).cloned().unwrap_or_default(),
+            };
+            output::process_html(config, &p.data, &files, &extra, html, opts.live_reload)
                 .map(Some)
                 .with_context(|| format!("post-processing {}", p.src))
         })
@@ -280,6 +341,9 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     })?;
 
     // 5. Site-wide files.
+    for (path, text) in &texts {
+        output::write(&out, path, text.as_bytes())?;
+    }
     for feed in &config.feeds {
         for (path, text) in output::feeds(config, feed, &search) {
             output::write(&out, &path, text.as_bytes())?;

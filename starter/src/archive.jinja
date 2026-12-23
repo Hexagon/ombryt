@@ -6,6 +6,8 @@ taxonomy:
   query: post
   exclude: [post]
   url: /archive/{term}/
+  title: "Posts tagged {term}"
+  description: "All posts tagged {term}."
 ---
 <h1>{% if term %}#{{ term }}{% else %}Archive{% endif %}</h1>
 <p>{% for t in terms %}<a href="{{ t.url }}">#{{ t.name }}</a> ({{ t.count }}) {% endfor %}</p>

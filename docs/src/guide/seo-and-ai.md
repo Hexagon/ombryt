@@ -1,0 +1,82 @@
+---
+title: Search engines and AI
+description: What ombryt writes for search engines, link previews and AI agents, from canonical links and JSON-LD to llms.txt and markdown pages.
+nav_order: 5
+---
+
+Search engines, chat apps and AI agents read a site differently from people. ombryt writes what they look for, from
+the same markdown and front matter.
+
+| | On by default | |
+| - | ------------- | - |
+| [Description, Open Graph and Twitter tags](/guide/features/#meta-tags) | yes | search results and link previews |
+| [`sitemap.xml`](/guide/features/#sitemap) | yes | which pages there are, and when they changed |
+| [Canonical link](#canonical-links) | yes | which address is the page's own |
+| [`robots.txt`](#robots-txt) | yes | where the sitemap is |
+| [Markdown pages and `llms.txt`](#markdown-for-ai-agents) | docs theme, new sites | the content without the HTML around it |
+| [JSON-LD](#json-ld) | docs theme, new sites | what a page is, for search engines |
+| [`humans.txt`](#humans-txt) | no | who made the site |
+
+A file of your own at the same path, or a tag that a template has written, always wins.
+
+## Markdown for AI agents
+
+```toml
+[llms]
+enabled = true
+```
+
+Agents get further with markdown than with HTML. This writes three things:
+
+- **A markdown version of every markdown page**: `/guide/setup/` is also `/guide/setup.md`, and `/` is `/index.md`. It
+  starts with the title and the page's `intro`, if it has one, and links and images in markdown get absolute addresses. Each page points to its markdown with
+  `<link rel="alternate" type="text/markdown">`.
+- **`/llms.txt`**: an index of those pages in the [llms.txt](https://llmstxt.org) format, with their descriptions, in
+  the order of the navigation.
+- **`/llms-full.txt`**: all the pages in one file.
+
+`llms: false` or `sitemap: false` leaves a page out, and `query` in `[llms]` chooses pages, such as `query = "post"`.
+`description` in `[llms]` replaces the site's description at the top of both files.
+Pages made by templates have no markdown and are not included. HTML inside markdown is copied as it is.
+
+What it is good for: tools that read documentation while they work, such as coding agents.
+[Mintlify measured](https://www.mintlify.com/blog/how-agents-use-documentation) that agents that read `.md` pages found
+85 % of the pages they needed, against 74 % for the others. It does not help a site rank:
+[Google Search ignores these files](https://searchengineland.com/google-says-llms-txt-files-wont-harm-or-help-your-search-rankings-480264).
+
+## Canonical links
+
+A page can often be reached at several addresses. `<link rel="canonical">` with the page's address under `site.url` is
+added to each page that has none. It needs `site.url`, so set that first.
+
+## robots.txt
+
+A site at the root of a domain gets a `robots.txt` that allows everything and names the sitemap. Crawlers do not
+look for it under a path (`https://user.github.io/repo/`), so there is none for such a site. To keep crawlers out, or
+some of them, write your own `src/robots.txt`.
+
+`robots: noindex` in a page's front matter asks search engines to leave that page out, and removes it from the sitemap
+and `llms.txt`. `/404.html` has it already.
+
+## JSON-LD
+
+```toml
+[metas]
+json_ld = true
+```
+
+Adds [schema.org](https://schema.org) data to the pages: `WebSite` on the front page, `BlogPosting` on pages with a
+date, and `BreadcrumbList` on pages with a `parent`. The values are those of the
+[meta tags](/guide/features/#meta-tags). The author is the page's `author` (a name, or `{ name, url }`), or else
+`site.author`. A page that already has JSON-LD is left as
+it is.
+
+## humans.txt
+
+```toml
+[metas]
+humans = true
+```
+
+Writes a small `/humans.txt` ([humanstxt.org](https://humanstxt.org)) with the name and address in `site.author`, but
+not the e-mail address. For more to say, write your own `src/humans.txt`.

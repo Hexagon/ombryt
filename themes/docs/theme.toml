@@ -10,3 +10,9 @@ light_selector = "@media (prefers-color-scheme: light)"
 
 [search]
 index = "/search.json"
+
+[llms]
+enabled = true
+
+[metas]
+json_ld = true

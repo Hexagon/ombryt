@@ -1,7 +1,7 @@
 # ombryt
 
-A fast static site generator in a single binary. Markdown and Jinja templates in, a complete site out: feeds, a
-sitemap, meta tags, a search index, syntax highlighting and checked links, with nothing else to install.
+A fast static site generator in a single binary. Markdown and Jinja templates in, a complete site out: SEO
+tags, a sitemap, `llms.txt`, feeds, a search index, syntax highlighting and checked links, with nothing else to install.
 
 ```sh
 ombryt init my-site && cd my-site
@@ -20,7 +20,9 @@ The name is Swedish: *ombrytning* is the step in printing where text is laid out
 - **A data cascade**: `_data.yaml` per directory, merged with front matter.
 - **Clean URLs** from file names, with dates taken from `2026-11-27_title.md`.
 - **Syntax highlighting** at build time, 200+ languages, light and dark themes, as CSS classes.
-- **Feeds** (RSS, Atom, JSON Feed), **a sitemap**, **Open Graph and Twitter tags**.
+- **For AI agents**: [a markdown version of every page, `llms.txt` and `llms-full.txt`](https://ombryt.56k.guru/guide/seo-and-ai/).
+- **For search engines**: a sitemap, canonical links, `robots.txt`, JSON-LD, Open Graph and Twitter tags.
+- **Feeds**: RSS, Atom and JSON Feed.
 - **A JSON search index** for client-side search.
 - **Taxonomy pages** (one page per tag), **drafts**, **inlined CSS and JS**.
 - **A link check** of every internal link and `#fragment`, on every build.
