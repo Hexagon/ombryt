@@ -16,6 +16,7 @@ nav_order: 3
 | `draft` | `true` leaves the page out |
 | `description`, `intro` | summaries for feeds, meta tags and search |
 | `author` | a name, or `{ name, url }`, for [JSON-LD](/guide/seo-and-ai/#json-ld); otherwise `site.author` |
+| `seo_title` | the title in link previews (`og:title`) instead of `title`, and `<title>` in the docs theme |
 | `metas` | meta tag values, or `false`; see [Meta tags](/guide/features/#meta-tags) |
 | `priority` | written to the sitemap |
 | `sitemap` | `false` leaves the page out of the sitemap and `llms.txt` |

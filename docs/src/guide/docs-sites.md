@@ -81,7 +81,7 @@ each page follow the same order. Other fields the theme reads:
 
 | Field | |
 | ----- | - |
-| `seo_title` | the whole text of `<title>`, for search engines, instead of the title and the site's name |
+| `seo_title` | the whole text of `<title>`, for search engines and link previews, instead of the title and the site's name |
 | `nav_title` | a shorter title for the sidebar and the pager |
 | `nav_exclude: true` | leave the page out of the navigation |
 | `hide_title: true` | no `<h1>` from the title (when the page has its own) |
@@ -223,7 +223,7 @@ Then pick "GitHub Actions" as the source under Settings → Pages. A custom doma
 | Input | Default | |
 | ----- | ------- | - |
 | `path` | `docs` | the directory with `ombryt.toml`, or [a folder of markdown](#a-folder-you-already-have) |
-| `version` | `latest` | the ombryt version, such as `0.3.0` |
+| `version` | `latest` | the ombryt version, such as `0.3.1` |
 | `strict` | `true` | fail on broken links |
 | `deploy` | `true` | `false` builds (and checks) without deploying, for pull requests |
 | `url` | the site's | override `site.url`, e.g. for a preview. Without either, the address GitHub Pages has for the repository |
@@ -256,7 +256,7 @@ steps:
 
 | Input | Default | What it does |
 | ----- | ------- | ------------ |
-| `version` | `latest` | the version to install, such as `0.3.0` |
+| `version` | `latest` | the version to install, such as `0.3.1` |
 | `verify-attestation` | `true` | check the build provenance with `gh attestation verify` |
 | `token` | `github.token` | the token `gh` uses for that check |
 

@@ -75,6 +75,16 @@ fn seo_title() {
     write(dir, "src/index.md", "---\ntitle: Home\nseo_title: A & B\n---\nHi\n");
     build(dir);
     assert!(page(dir).contains("<title>A &amp; B</title>") && page(dir).contains("<h1>Home</h1>"));
+    assert!(page(dir).contains("property=\"og:title\" content=\"A &amp; B\""), "{}", page(dir));
+
+    // Values under `metas` still come first, and the breadcrumbs keep the title.
+    write(dir, "src/sub.md", "---\ntitle: Sub\nparent: Home\nseo_title: Long\n---\nHi\n");
+    write(dir, "src/own.md", "---\ntitle: Own\nseo_title: Long\nmetas:\n  title: Mine\n---\nHi\n");
+    build(dir);
+    let read = |p: &str| std::fs::read_to_string(dir.join("_site").join(p)).unwrap();
+    let sub = read("sub/index.html");
+    assert!(sub.contains("og:title\" content=\"Long\"") && sub.contains("\"name\":\"Sub\""), "{sub}");
+    assert!(read("own/index.html").contains("og:title\" content=\"Mine\""));
 }
 
 #[test]

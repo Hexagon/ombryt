@@ -203,8 +203,7 @@ pub fn files(
         .filter_map(|(name, url)| Some((name, url.as_ref().filter(|u| !u.is_empty())?)))
         .collect();
     if !feeds.is_empty() {
-        // "Optional" is what the format calls links that a reader short of space can skip.
-        index += "\n## Optional\n\n";
+        index += "\n## Feeds\n\n";
         for (name, url) in feeds {
             index += &format!("- [{name}]({})\n", config.absolute(url));
         }
@@ -214,10 +213,13 @@ pub fn files(
     out
 }
 
-/// The tag that points from a page to its markdown.
+/// The tags that point from a page to its markdown, and to the `llms.txt` that covers it.
 pub fn alternate(config: &Config, page: &Page) -> String {
     let url = crate::util::escape_xml(&config.absolute(&md_url(page.url())));
-    format!("<link rel=\"alternate\" type=\"text/markdown\" href=\"{url}\">\n")
+    let index = crate::util::escape_xml(&config.absolute("/llms.txt"));
+    format!(
+        "<link rel=\"alternate\" type=\"text/markdown\" href=\"{url}\">\n<link rel=\"describedby\" href=\"{index}\">\n"
+    )
 }
 
 #[cfg(test)]

@@ -8,6 +8,12 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+## 0.3.1 (2026-12-23)
+
+- With `[llms]`, pages point to `/llms.txt` with `<link rel="describedby">`, and its section with the feeds is called
+  "Feeds" and no longer "Optional", as in version 2.1 of the [llms.txt](https://llmstxt.org/changes.html) format.
+- `seo_title` is also the title in link previews (`og:title`, `twitter:title`), unless `metas` has another. In 0.3.0 it
+  is only `<title>`, and link previews need `metas: { title: =seo_title }`, which still works.
 - Homebrew: `brew tap hexagon/ombryt https://github.com/Hexagon/ombryt`, then `brew install hexagon/ombryt/ombryt`.
 - The Windows binary no longer needs the Visual C++ redistributable.
 

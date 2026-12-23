@@ -33,7 +33,7 @@ fn starter_site_builds_cleanly() {
     assert!(post.contains("\"keywords\":\"meta\"") && post.contains("\"publisher\":{"), "{post}");
     let index = read(dir, "llms.txt");
     assert!(index.contains("Full text of all pages: https://example.com/llms-full.txt\n"), "{index}");
-    assert!(index.contains("## Optional\n\n- [RSS feed](https://example.com/feed.rss)\n"), "{index}");
+    assert!(index.contains("## Feeds\n\n- [RSS feed](https://example.com/feed.rss)\n"), "{index}");
 
     let archive = read(dir, "archive/meta/index.html");
     assert!(archive.contains("/posts/hello-world/"));
@@ -317,7 +317,9 @@ fn markdown_and_tags_for_machines() {
         read(dir, "guide/installation/index.html")
             .contains("type=\"text/markdown\" href=\"https://docs.test/guide/installation.md\"")
     );
+    assert!(page.contains("<link rel=\"describedby\" href=\"https://docs.test/llms.txt\">"), "{page}");
     let hidden = read(dir, "hidden/index.html");
+    assert!(!hidden.contains("rel=\"describedby\""));
     assert!(hidden.contains("name=\"robots\" content=\"noindex\"") && !hidden.contains("text/markdown"));
     assert!(!dir.join("_site/humans.txt").exists());
 
