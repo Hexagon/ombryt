@@ -121,11 +121,7 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
     let templates = config.templates_dir();
     let mut source = Source::default();
     let mut cascade: HashMap<PathBuf, Map<String, Json>> = HashMap::new();
-    let mut root_data = Map::new();
-    if let Some(text) = config.theme.as_ref().and_then(|t| t.data()) {
-        root_data = parse_data(&text, "yaml", "the theme's _data.yaml")?;
-        normalize_tags(&mut root_data);
-    }
+    let mut root_data = config.theme.as_ref().map(|t| t.data()).transpose()?.unwrap_or_default();
     merge(&mut root_data, &dir_data(&src, "")?);
     cascade.insert(src.clone(), root_data);
 

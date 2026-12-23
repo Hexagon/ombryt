@@ -1,24 +1,27 @@
+{#- A site changes one block with a base.html of its own that extends "theme/base.html". The names of the blocks are
+    documented in docs/src/guide/themes.md, and sites depend on them. -#}
 <!doctype html>
-<html lang="{{ lang or site.language }}">
+<html lang="{{ lang or site.language }}"{% block html_attrs %}{% endblock %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if url != "/" and title %}{{ title }} · {% endif %}{{ site.title }}</title>
+  <title>{% block title %}{% if seo_title %}{{ seo_title }}{% else %}{% if url != "/" and title %}{{ title }} · {% endif %}{{ site.title }}{% endif %}{% endblock %}</title>
   <link rel="canonical" href="{{ url | url(true) }}">
   <link rel="icon" href="{{ favicon or '/favicon.svg' }}">
-  <link rel="stylesheet" href="/theme/docs.css" inline>
+  {% block styles %}<link rel="stylesheet" href="/theme/docs.css" inline>
   <link rel="stylesheet" href="/css/highlight.css">
+  <link rel="stylesheet" href="/theme/custom.css" inline>{% endblock %}
   {% if site.search_index %}<script src="/theme/search.js" data-index="{{ site.search_index }}" defer></script>{% endif %}
-  {% include "head.html" ignore missing %}
+  {% block head %}{% include "head.html" ignore missing %}{% endblock %}
 </head>
-<body>
-  <header class="top">
-    <a class="brand" href="/">{{ site.title }}</a>
+<body{% block body_attrs %}{% endblock %}>
+  {% block header %}<header class="top">
+    {% block brand %}<a class="brand" href="/">{{ site.title }}</a>{% endblock %}
     {% if site.search_index %}<input id="search" type="search" placeholder="Search (press /)" aria-label="Search" autocomplete="off">{% endif %}
-    <nav>{% for link in top_links %}<a href="{{ link.url }}">{{ link.title }}</a>{% endfor %}</nav>
-  </header>
+    {% block header_links %}<nav>{% for link in top_links %}<a href="{{ link.url }}">{{ link.title }}</a>{% endfor %}</nav>{% endblock %}
+  </header>{% endblock %}
   <div id="results" hidden></div>
   {{ content }}
-  <footer>{% include "footer.html" ignore missing %}{% if not footer_hide_generator %}<span>Built with <a href="https://ombryt.56k.guru">ombryt</a>.</span>{% endif %}</footer>
+  {% block before_footer %}{% endblock %}<footer>{% block footer %}{% include "footer.html" ignore missing %}{% if not footer_hide_generator %}<span>Built with <a href="https://ombryt.56k.guru">ombryt</a>.</span>{% endif %}{% endblock %}</footer>
 </body>
 </html>

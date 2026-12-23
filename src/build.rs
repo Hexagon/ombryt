@@ -239,6 +239,11 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
 
     // 2. Taxonomy pages.
     let mut warnings = std::mem::take(&mut source.warnings);
+    let unused = crate::render::check(config);
+    if config.build.strict_links && !unused.is_empty() {
+        bail!("{}", unused.join("\n  "));
+    }
+    warnings.extend(unused);
     let pages = expand_taxonomies(pages, config, &mut warnings)?;
 
     // 3. Templates, in parallel; every page sees every other through `search`.

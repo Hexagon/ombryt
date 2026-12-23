@@ -1,0 +1,218 @@
+//! Themes: changing a part of one from the project, themes that extend another, and themes from git repositories.
+
+use std::path::Path;
+use std::process::{Command, Output};
+
+fn run(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_ombryt")).arg("-C").arg(dir).args(args).envs(env.iter().copied()).output().unwrap()
+}
+
+fn text(out: &Output) -> String {
+    format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+}
+
+fn build(dir: &Path) -> String {
+    let out = run(dir, &["build", "--strict"], &[]);
+    assert!(out.status.success(), "{}", text(&out));
+    text(&out)
+}
+
+fn write(dir: &Path, path: &str, contents: &str) {
+    let path = dir.join(path);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, contents).unwrap();
+}
+
+fn page(dir: &Path) -> String {
+    std::fs::read_to_string(dir.join("_site/index.html")).unwrap()
+}
+
+fn site(dir: &Path, theme: &str) {
+    write(dir, "ombryt.toml", &format!("[site]\ntitle = \"Site\"\n[build]\ntheme = {theme:?}\n"));
+    write(dir, "src/index.md", "---\ntitle: Home\n---\n\n## One\n\n> [!TIP]\n> Yes.\n\n## Two\n");
+}
+
+#[test]
+fn a_project_changes_blocks_of_the_theme() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    build(dir);
+    assert_eq!(page(dir).matches("<style").count(), 1, "an empty stylesheet leaves nothing behind");
+
+    write(dir, "src/theme/custom.css", ":root { --accent: red; }");
+    write(
+        dir,
+        "src/_includes/base.html",
+        "{% extends \"theme/base.html\" %}{% block brand %}<b>Logo</b> {{ super() }}{% endblock %}",
+    );
+    // Without front matter: the layout is that of the template it extends.
+    write(
+        dir,
+        "src/_includes/page.html",
+        "{% extends 'theme/page.html' %}{% block after_content %}<p>Bye, {{ title }}</p>{% endblock %}",
+    );
+    build(dir);
+    let html = page(dir);
+    assert!(html.contains("<b>Logo</b> <a class=\"brand\""), "{html}");
+    assert!(html.contains("<p>Bye, Home</p>") && html.contains("<h1>Home</h1>"), "{html}");
+    assert!(html.contains("<aside") && html.contains(">On this page<") && html.contains("aria-current"), "{html}");
+    assert_eq!(html.matches("<head>").count(), 1);
+    let (theme, own) = (html.find("--accent: #").unwrap(), html.find("--accent: red").unwrap());
+    assert!(theme < own, "the project's stylesheet comes last");
+
+    // A template that does not extend the theme's still replaces it.
+    write(dir, "src/_includes/page.html", "---\nlayout: base.html\n---\n<main>{{ content }}</main>");
+    build(dir);
+    assert!(!page(dir).contains("<aside") && page(dir).contains("<b>Logo</b>"));
+}
+
+#[test]
+fn seo_title() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    write(dir, "src/index.md", "---\ntitle: Home\nseo_title: A & B\n---\nHi\n");
+    build(dir);
+    assert!(page(dir).contains("<title>A &amp; B</title>") && page(dir).contains("<h1>Home</h1>"));
+}
+
+#[test]
+fn blocks_that_the_theme_does_not_have() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    write(
+        dir,
+        "src/_includes/base.html",
+        "{% extends \"theme/base.html\" %}{% block footer %}{% block mine %}{% endblock %}{% endblock %}\
+         {% block foter %}x{% endblock %}",
+    );
+    let out = run(dir, &["build"], &[]);
+    let report = text(&out);
+    assert!(out.status.success() && report.contains("no block \"foter\"") && report.contains("1 warning"), "{report}");
+    assert!(!run(dir, &["build", "--strict"], &[]).status.success());
+}
+
+const THEME: &[(&str, &str)] = &[
+    ("theme.toml", "description = \"Mine\"\nextends = \"docs\"\n\n[metas]\ntwitter = \"@mine\"\n"),
+    ("_data.yaml", "greeting: Hello\n"),
+    ("_includes/base.html", "{% extends \"theme/base.html\" %}{% block brand %}<i>{{ greeting }}</i>{% endblock %}"),
+    // The theme below has none, so this is not itself again.
+    ("_includes/footer.html", "{% include 'theme/footer.html' ignore missing %}Footer"),
+    ("assets/theme/mine.css", "i { color: red; }"),
+    ("assets/favicon.svg", "<svg id=\"mine\"/>"),
+];
+
+#[test]
+fn a_theme_in_the_project_extends_a_built_in_one() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "my-theme");
+    for (path, contents) in THEME {
+        write(&dir.join("my-theme"), path, contents);
+    }
+    // Three layers: the project's, the theme's and the built-in theme's.
+    write(
+        dir,
+        "src/_includes/base.html",
+        "{% extends \"theme/base.html\" %}{% block brand %}{{ super() }}!{% endblock %}",
+    );
+    build(dir);
+    let html = page(dir);
+    assert!(
+        html.contains("<i>Hello</i>!") && html.contains("<aside") && html.contains("@mine") && html.contains("Footer"),
+        "{html}"
+    );
+    let read = |p: &str| std::fs::read_to_string(dir.join("_site").join(p)).unwrap();
+    assert!(read("favicon.svg").contains("mine") && read("theme/mine.css").contains("red"));
+    assert!(read("search.json").contains("Home"), "the settings of the theme below apply");
+
+    write(dir, "my-theme/theme.toml", "extends = \"nope\"\n");
+    assert!(text(&run(dir, &["build"], &[])).contains("not a built-in theme (docs)"));
+}
+
+#[test]
+fn a_theme_of_its_own_needs_no_other() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "my-theme");
+    write(dir, "my-theme/_data.yaml", "layout: page.html\n");
+    write(dir, "my-theme/_includes/page.html", "<main>{% include \"theme/part.html\" %}{{ content }}</main>");
+    // A directory that is called theme/ is still one.
+    write(dir, "my-theme/_includes/theme/part.html", "part");
+    build(dir);
+    assert!(page(dir).starts_with("<main>part"), "{}", page(dir));
+}
+
+fn git(dir: &Path, args: &[&str]) -> String {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"])
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "git {args:?}: {}", text(&out));
+    String::from_utf8(out.stdout).unwrap().trim().to_string()
+}
+
+#[test]
+fn a_theme_from_a_git_repository() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("remote/you/theme");
+    for (path, contents) in THEME {
+        write(&repo, path, contents);
+    }
+    git(&repo, &["init", "-q", "-b", "main"]);
+    git(&repo, &["add", "."]);
+    git(&repo, &["commit", "-q", "-m", "one"]);
+    git(&repo, &["-c", "tag.gpgsign=false", "tag", "v1"]);
+    let commit = git(&repo, &["rev-parse", "HEAD"]);
+    write(&repo, "_data.yaml", "greeting: Changed\n");
+    git(&repo, &["commit", "-q", "-a", "-m", "two"]);
+    write(&repo, "theme.toml", "[build]\nout = \"elsewhere\"\n");
+    git(&repo, &["commit", "-q", "-a", "-m", "three"]);
+    git(&repo, &["-c", "tag.gpgsign=false", "tag", "v3"]);
+    // No network: git reads the directory instead of github.com.
+    let here = format!("url.{}/.insteadOf", tmp.path().join("remote").display().to_string().replace('\\', "/"));
+    let env =
+        [("GIT_CONFIG_COUNT", "1"), ("GIT_CONFIG_KEY_0", here.as_str()), ("GIT_CONFIG_VALUE_0", "https://github.com/")];
+
+    let dir = &tmp.path().join("site");
+    for version in ["v1", commit.as_str()] {
+        site(dir, &format!("github:you/theme@{version}"));
+        let out = run(dir, &["build", "--strict"], &env);
+        assert!(out.status.success() && text(&out).contains(&format!("(commit {commit})")), "{}", text(&out));
+        assert!(page(dir).contains("<i>Hello</i>") && page(dir).contains("<aside"));
+        // The second time there is nothing to fetch.
+        std::fs::remove_dir_all(dir.join("_site")).unwrap();
+        assert!(!build(dir).contains("fetched"));
+        assert!(page(dir).contains("<i>Hello</i>"));
+    }
+    assert_eq!(std::fs::read_to_string(dir.join(".ombryt/.gitignore")).unwrap(), "*\n");
+    assert!(!dir.join(".ombryt/themes/github.com/you/theme@v1/.git").exists());
+
+    // A branch can change, and a theme does not decide where a site is written.
+    for (version, error) in [("main", "has to be a tag"), ("v3", "[build] in theme.toml")] {
+        site(dir, &format!("github:you/theme@{version}"));
+        let out = run(dir, &["build"], &env);
+        assert!(!out.status.success() && text(&out).contains(error), "{}", text(&out));
+    }
+}
+
+#[test]
+fn templates_stay_in_their_directories() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    write(dir, "secret.txt", "secret");
+    for name in
+        [dir.join("secret.txt").display().to_string(), "../../secret.txt".into(), "theme/../../secret.txt".into()]
+    {
+        let name = name.replace('\\', "/");
+        write(dir, "src/_includes/head.html", &format!("{{% include {name:?} ignore missing %}}"));
+        build(dir);
+        assert!(!page(dir).contains("secret"), "{name}");
+    }
+}

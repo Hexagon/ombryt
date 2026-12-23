@@ -6,12 +6,13 @@
 use crate::config::Config;
 use crate::markdown::Renderer;
 use crate::query::{Query, Sort};
+use crate::theme::Theme;
 use crate::util;
 use minijinja::value::{Enumerator, Kwargs, Object, Serde, from_args};
 use minijinja::{AutoEscape, Environment, Error, ErrorKind, State, UndefinedBehavior, Value};
 use serde_json::{Map, Value as Json};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 /// A page as templates and queries see it.
@@ -177,10 +178,192 @@ impl Object for Ctx {
     }
 }
 
+/// The tags (`{% name arg … %}`) of a template: the name and the first word after it.
+fn tags(text: &str) -> Vec<(&str, &str)> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(i) = rest.find("{%").into_iter().chain(rest.find("{#")).min() {
+        let (open, after) = rest[i..].split_at(2);
+        let Some((inner, next)) = after.split_once(if open == "{#" { "#}" } else { "%}" }) else { break };
+        rest = next;
+        if open == "{%" {
+            let mut words = inner.trim_matches(['-', '+']).split_whitespace();
+            let name = words.next().unwrap_or("");
+            out.push((name, words.next().unwrap_or("")));
+            if name == "raw" {
+                rest = rest.find("endraw").map(|i| &rest[i..]).unwrap_or("");
+            }
+        }
+    }
+    out
+}
+
+/// The template that `text` extends, if it is named outright and not by an expression.
+fn extends(text: &str) -> Option<&str> {
+    tags(text).into_iter().find(|(name, _)| *name == "extends").and_then(|(_, arg)| quoted(arg))
+}
+
+fn quoted(arg: &str) -> Option<&str> {
+    let quote = arg.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+    arg.strip_prefix(quote)?.strip_suffix(quote)
+}
+
+/// The blocks in `text`, and whether each is at the top, not inside another block.
+fn blocks(text: &str) -> Vec<(&str, bool)> {
+    let mut depth = 0usize;
+    let mut out = Vec::new();
+    for (name, arg) in tags(text) {
+        match name {
+            "block" => {
+                out.push((arg, depth == 0));
+                depth += 1;
+            }
+            "endblock" => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Finds templates in the project (layer 0), the theme (1) and the theme that one extends (2).
+///
+/// `base.html` is the first there is. `theme/base.html` is the one below the template that asks for it, so that a
+/// template can extend the one it replaces. That is `theme/theme/base.html` when the theme's own `base.html` does it.
+#[derive(Debug)]
+struct Lookup {
+    dir: PathBuf,
+    theme: Option<Theme>,
+}
+
+/// What `theme/` means at the start of a template's name, unless there is a directory called that.
+const BELOW: &str = "theme/";
+
+/// A template without its front matter.
+struct Source {
+    layout: Option<String>,
+    body: String,
+}
+
+impl Lookup {
+    /// A template by its path as given.
+    fn literal(&self, name: &str) -> Option<(usize, String)> {
+        // Only what is in the directories: a theme may be somebody else's.
+        if !Path::new(name).components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir)) {
+            return None;
+        }
+        if let Ok(text) = std::fs::read_to_string(self.dir.join(name)) {
+            return Some((0, text));
+        }
+        self.theme.as_ref()?.template(name, 0).map(|(i, text)| (i + 1, text))
+    }
+
+    fn find(&self, name: &str) -> Option<(usize, String)> {
+        if let Some(found) = self.literal(name) {
+            return Some(found);
+        }
+        let mut rest = name;
+        let mut skip = 0;
+        while let Some(r) = rest.strip_prefix(BELOW) {
+            rest = r;
+            skip += 1;
+        }
+        if skip == 0 || rest.contains("..") {
+            return None;
+        }
+        self.theme.as_ref()?.template(rest, skip - 1).map(|(i, text)| (i + 1, text))
+    }
+
+    /// The full name of the template that one in `layer` calls `name`.
+    fn full_name(&self, name: &str, layer: usize) -> String {
+        match name.strip_prefix(BELOW) {
+            Some(rest) if self.literal(name).is_none() => format!("{}{rest}", BELOW.repeat(layer + 1)),
+            _ => name.to_string(),
+        }
+    }
+
+    /// A theme's template with full names in its `extends`, `include`, `import` and `from`. MiniJinja's own callback for
+    /// this knows only the first template of a chain, not the one that asks.
+    fn with_full_names(&self, body: &str, layer: usize) -> String {
+        let mut out = String::with_capacity(body.len());
+        let mut done = 0;
+        let names = tags(body).into_iter().filter(|(tag, _)| matches!(*tag, "extends" | "include" | "import" | "from"));
+        for name in names.filter_map(|(_, arg)| quoted(arg)) {
+            let at = name.as_ptr() as usize - body.as_ptr() as usize;
+            out += &body[done..at];
+            out += &self.full_name(name, layer);
+            done = at + name.len();
+        }
+        out + &body[done..]
+    }
+
+    /// The full name of the template below that `body`, in `layer`, extends.
+    fn below(&self, body: &str, layer: usize) -> Option<String> {
+        let name = extends(body).filter(|n| n.starts_with(BELOW) && self.literal(n).is_none())?;
+        Some(self.full_name(name, layer))
+    }
+
+    fn load(&self, name: &str) -> Result<Option<Source>, Error> {
+        let Some((layer, text)) = self.find(name) else { return Ok(None) };
+        let (data, body) = crate::content::front_matter(&text, name)
+            .map_err(|e| Error::new(ErrorKind::SyntaxError, format!("{e:#}")))?;
+        let layout = match data.get("layout").and_then(Json::as_str) {
+            Some(layout) => Some(self.full_name(layout, layer)),
+            // A template that extends the one it replaces has the same layout, unless it says otherwise.
+            None => match self.below(&body, layer) {
+                Some(below) => self.load(&below)?.and_then(|s| s.layout),
+                None => None,
+            },
+        };
+        Ok(Some(Source { layout, body: self.with_full_names(&body, layer) }))
+    }
+
+    /// The blocks of a template and those it extends, down through the themes.
+    fn all_blocks(&self, name: &str) -> Option<Vec<String>> {
+        let (layer, text) = self.find(name)?;
+        let mut out: Vec<String> = blocks(&text).into_iter().map(|(b, _)| b.to_string()).collect();
+        if let Some(below) = self.below(&text, layer) {
+            out.extend(self.all_blocks(&below)?);
+        }
+        Some(out)
+    }
+
+    /// Blocks that templates in `dir` define for the theme's template below, but that it does not have. They would be
+    /// left out without a word.
+    fn unknown_blocks(&self, dir: &Path, layer: usize) -> Vec<String> {
+        let mut out = Vec::new();
+        for entry in walkdir::WalkDir::new(dir).sort_by_file_name().into_iter().flatten() {
+            let Ok(text) = std::fs::read_to_string(entry.path()) else { continue };
+            let Some(below) = self.below(&text, layer) else { continue };
+            let Some(known) = self.all_blocks(&below) else { continue };
+            let file = entry.path().strip_prefix(dir).unwrap_or(entry.path()).display();
+            for (name, _) in blocks(&text).into_iter().filter(|(b, top)| *top && !known.iter().any(|k| k == b)) {
+                let theirs = below.trim_start_matches(BELOW);
+                out.push(format!(
+                    "{file}: the theme's {theirs} has no block {name:?}, so it is not used; it has {}",
+                    known.join(", ")
+                ));
+            }
+        }
+        out
+    }
+}
+
+/// Mistakes in the project's templates, and in a theme of its own, that rendering does not find.
+pub fn check(config: &Config) -> Vec<String> {
+    let lookup = Lookup { dir: config.templates_dir(), theme: config.theme.clone() };
+    let mut out = lookup.unknown_blocks(&lookup.dir, 0);
+    if let Some(dir) = config.theme.as_ref().and_then(|t| t.dir()) {
+        out.extend(lookup.unknown_blocks(&dir.join("_includes"), 1));
+    }
+    out
+}
+
+/// The layouts of the templates loaded so far, by name.
+type Loaded = Arc<Mutex<HashMap<String, Option<String>>>>;
+
 pub struct Templates {
     pub env: Environment<'static>,
-    /// Front matter of templates, read when they are loaded, for layout chaining.
-    layouts: Arc<Mutex<HashMap<String, Option<String>>>>,
+    loaded: Loaded,
 }
 
 fn auto_escape(name: &str) -> AutoEscape {
@@ -231,27 +414,13 @@ impl Templates {
             minijinja::escape_formatter(out, state, value)
         });
 
-        let dir: PathBuf = config.templates_dir();
-        let theme = config.theme.clone();
-        let layouts: Arc<Mutex<HashMap<String, Option<String>>>> = Default::default();
-        let seen = layouts.clone();
+        let lookup = Lookup { dir: config.templates_dir(), theme: config.theme.clone() };
+        let loaded = Loaded::default();
+        let seen = loaded.clone();
         env.set_loader(move |name| {
-            if name.contains("..") {
-                return Ok(None);
-            }
-            let path = dir.join(name);
-            let text = match std::fs::read_to_string(&path) {
-                Ok(text) => text,
-                Err(_) => match theme.as_ref().and_then(|t| t.template(name)) {
-                    Some(text) => text,
-                    None => return Ok(None),
-                },
-            };
-            let (data, body) = crate::content::front_matter(&text, name)
-                .map_err(|e| Error::new(ErrorKind::SyntaxError, format!("{e:#}")))?;
-            let layout = data.get("layout").and_then(Json::as_str).map(str::to_string);
-            seen.lock().unwrap().insert(name.to_string(), layout);
-            Ok(Some(body))
+            let Some(source) = lookup.load(name)? else { return Ok(None) };
+            seen.lock().unwrap().insert(name.to_string(), source.layout);
+            Ok(Some(source.body))
         });
 
         let md = markdown.clone();
@@ -331,11 +500,11 @@ impl Templates {
         });
         env.add_global("site", Value::from(Serde(site)));
         env.add_global("search", Value::from_dyn_object(search));
-        Templates { env, layouts }
+        Templates { env, loaded }
     }
 
     pub fn layout_of(&self, name: &str) -> Option<String> {
-        self.layouts.lock().unwrap().get(name).cloned().flatten()
+        self.loaded.lock().unwrap().get(name).cloned().flatten()
     }
 
     /// Renders `content` (already HTML or text) through `layout` and the layouts it names in turn.
@@ -366,4 +535,19 @@ pub fn describe(err: &Error) -> String {
         source = e.source();
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tags_of_a_template() {
+        let text = "{# {% extends 'no' %} #}{%- extends \"theme/a.html\" -%}\n{% block a %}{{ x }}{% block b %}{% endblock %}\
+                    {%endblock%}{% raw %}{% block no %}{% endraw %}{%block c%}{% endblock c %}";
+        assert_eq!(extends(text), Some("theme/a.html"));
+        assert_eq!(blocks(text), [("a", true), ("b", false), ("c", true)]);
+        assert_eq!(extends("{% extends name %}"), None);
+        assert_eq!(extends("{% block"), None);
+    }
 }

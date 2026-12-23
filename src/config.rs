@@ -69,7 +69,8 @@ pub struct Build {
     pub strict_links: bool,
     /// Words per minute for `reading.minutes`.
     pub words_per_minute: usize,
-    /// A built-in theme (`docs`) or a theme directory, relative to the project.
+    /// A built-in theme (`docs`), one in a git repository (`github:owner/repo@v1.0.0`), or a theme directory, relative
+    /// to the project.
     pub theme: Option<String>,
     /// Work out index pages, titles and the navigation from plain markdown files. See `infer.rs`.
     pub infer: bool,
@@ -265,7 +266,7 @@ impl Default for Metas {
     }
 }
 
-fn merge_toml(base: &mut toml::Table, over: toml::Table) {
+pub fn merge_toml(base: &mut toml::Table, over: toml::Table) {
     for (key, value) in over {
         match (base.get_mut(&key), value) {
             (Some(toml::Value::Table(b)), toml::Value::Table(o)) => merge_toml(b, o),
@@ -324,8 +325,7 @@ impl Config {
             Some(name) => Some(crate::theme::Theme::resolve(&name, dir)?),
             None => None,
         };
-        if let Some(text) = theme.as_ref().and_then(|t| t.config()) {
-            let mut base: toml::Table = toml::from_str(&text).context("parsing the theme's theme.toml")?;
+        if let Some(mut base) = theme.as_ref().map(|t| t.config()) {
             merge_toml(&mut base, table);
             table = base;
         }

@@ -258,7 +258,11 @@ pub fn process_html(
     let settings = RewriteStrSettings::new()
         .append_element_content_handler(element!("link[rel=stylesheet][inline][href]", |el| {
             if let Some(css) = read_local(config, &el.get_attribute("href").unwrap_or_default()) {
-                el.replace(&format!("<style>{css}</style>"), ContentType::Html);
+                if css.trim().is_empty() {
+                    el.remove();
+                } else {
+                    el.replace(&format!("<style>{css}</style>"), ContentType::Html);
+                }
             }
             Ok(())
         }))
@@ -725,6 +729,9 @@ pub fn sitemap(config: &Config, pages: &[&Map<String, Json>]) -> String {
 }
 
 pub fn write(out: &Path, rel: &str, contents: &[u8]) -> anyhow::Result<()> {
+    if rel.split(['/', '\\']).any(|part| part == "..") {
+        anyhow::bail!("refusing to write {rel:?}: it is outside of the output directory");
+    }
     let path = out.join(rel.trim_start_matches('/'));
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;

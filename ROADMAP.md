@@ -19,10 +19,6 @@ show a short script that swaps the site atomically and can roll back).
 
 ## Documentation, alongside
 
-- [ ] A "Themes" guide: a theme directory's layout; what wins (project over theme, for templates, data and
-  assets); how `theme.toml` merges (tables merge, lists such as `[[feeds]]` are replaced); theme data is
-  `_data.yaml` only; the variables a theme can rely on; sharing a theme (submodule, copy); `ombryt themes` lists
-  only built-in ones.
 - [ ] A "From scratch" guide: a site without starter or theme, from an empty `ombryt.toml` and one `base.html`.
 
 ## Theme design, smaller
