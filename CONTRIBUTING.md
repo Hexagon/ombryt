@@ -35,7 +35,9 @@ cargo run -- -C docs build --strict
 ## Releases
 
 1. Rename "Unreleased" in `CHANGELOG.md` to `## <version> (<date>)` and set `version` in `Cargo.toml`.
-2. Commit, tag `v<version>` and push the tag.
+2. Commit, tag `v<version>` and push the tag. Or make the release on GitHub, which makes the tag, with an empty text:
+   `https://github.com/Hexagon/ombryt/releases/new?tag=v<version>&target=main&title=v<version>&prerelease=1`. It is a
+   pre-release until the workflow has added the files, and then becomes the latest.
 
 `.github/workflows/release.yml` checks both, builds the archives for Linux, macOS and Windows, signs them
 (Sigstore, keyless) with build provenance, makes the GitHub release with the changelog section, publishes the crate
