@@ -8,6 +8,8 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- winget: `winget install Hexagon.Ombryt`.
+
 ## 0.3.1 (2026-12-23)
 
 - With `[llms]`, pages point to `/llms.txt` with `<link rel="describedby">`, and its section with the feeds is called

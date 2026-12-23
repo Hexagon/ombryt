@@ -43,6 +43,12 @@ brew tap hexagon/ombryt https://github.com/Hexagon/ombryt
 brew install hexagon/ombryt/ombryt
 ```
 
+With winget, on Windows:
+
+```sh
+winget install Hexagon.Ombryt
+```
+
 With a Rust toolchain:
 
 ```sh
