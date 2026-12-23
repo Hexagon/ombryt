@@ -98,7 +98,8 @@ jobs:
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          winget validate --manifest dist\winget
+          # The runner's winget is older than the manifest version that winget-pkgs asks for, and warns about that.
+          winget validate --ignore-warnings --manifest dist\winget
           winget settings --enable LocalManifestFiles
           winget install --manifest dist\winget --accept-package-agreements --accept-source-agreements --disable-interactivity
           & "$env:LOCALAPPDATA\Microsoft\WinGet\Links\ombryt.exe" --version
