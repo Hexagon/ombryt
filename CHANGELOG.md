@@ -8,6 +8,8 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+## 0.3.0 (2026-12-23)
+
 - A site can change a part of its theme and keep the rest: a `base.html` or `page.html` of its own that starts with
   `{% extends "theme/base.html" %}` replaces [blocks](https://ombryt.56k.guru/guide/docs-sites/#blocks). A block that
   the theme does not have is a warning, and an error with `--strict`. Whole copies of templates work as before.
