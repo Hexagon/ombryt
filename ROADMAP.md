@@ -22,6 +22,4 @@ show a short script that swaps the site atomically and can roll back).
 
 ## Theme design, smaller
 
-- [ ] Search: `aria-live` on results; less noise in snippets (tables, tree characters, "…."); a skip
-  link.
 - [ ] The nav matches parents by title (same titles clash) and stops at three levels; both documented, so keep.

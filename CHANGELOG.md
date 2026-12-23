@@ -8,6 +8,14 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- Docs theme: a "Skip to content" link, first on pages with the navigation, for those who use the keyboard. A site with
+  a whole copy of `docs.css` needs the rules for `.skip` too. A layout of your own gets the link with
+  `<main id="_main">`.
+- Docs theme: screen readers are told how many results a search has. The text of a result is cut between words, has no
+  "…" where nothing is left out, and is the page's description when the words are only in its title, headings or
+  description. Searching for words such as "mark" or "amp" no longer breaks the results.
+- The search index has a "·" between table cells, and leaves out the lines of directory trees and diagrams.
+
 ## 0.3.1 (2026-12-23)
 
 - With `[llms]`, pages point to `/llms.txt` with `<link rel="describedby">`, and its section with the feeds is called
