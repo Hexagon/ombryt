@@ -1,7 +1,7 @@
 ---
 title: Templates and layouts
 description: MiniJinja templates, layouts that wrap layouts, and finding other pages with search.
-nav_order: 3
+nav_order: 4
 ---
 
 Templates use [MiniJinja](https://github.com/mitsuhiko/minijinja), a Rust implementation of Jinja2. If you know

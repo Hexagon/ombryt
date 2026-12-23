@@ -1,7 +1,7 @@
 ---
 title: Documentation sites
 description: The built-in docs theme, and a reusable GitHub workflow that publishes a project's docs to GitHub Pages.
-nav_order: 8
+nav_order: 9
 ---
 
 ombryt has a built-in theme for documentation. A project needs a folder of markdown; the theme brings the layout,

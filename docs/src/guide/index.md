@@ -8,6 +8,7 @@ description: How to make a site with ombryt, from the first page to publishing i
 How to make a site with ombryt, from the first page to publishing it.
 
 - [Getting started](/guide/getting-started/): Install ombryt, make a site and publish it.
+- [From scratch](/guide/from-scratch/): Make a small site without a starter or a theme, from an empty `ombryt.toml` and one template.
 - [Content and data](/guide/content/): Pages, front matter, the data cascade, URLs, dates and static files.
 - [Templates and layouts](/guide/templates/): MiniJinja templates, layouts that wrap layouts, and finding other pages with search.
 - [Feeds, SEO and highlighting](/guide/features/): RSS, Atom and JSON Feed, the sitemap, meta tags, inlined assets, syntax highlighting and the link check.

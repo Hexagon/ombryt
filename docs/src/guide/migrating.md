@@ -2,7 +2,7 @@
 title: Migrating to ombryt
 nav_title: Migrating
 description: Move a site from MkDocs, Docusaurus, VitePress, Jekyll, Hugo or plain markdown with one command, and what to do about the gaps.
-nav_order: 10
+nav_order: 11
 ---
 
 A script copies your pages, images and settings into a new ombryt project. The old site is only read.

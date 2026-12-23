@@ -1,7 +1,7 @@
 ---
 title: Search
 description: A JSON index of the site for client-side search, and how to use it with MiniSearch, Fuse.js or Pagefind.
-nav_order: 6
+nav_order: 7
 ---
 
 A static site has no server to search on, so the search runs in the browser. ombryt writes an index of the pages

@@ -56,6 +56,8 @@ my-site/
         └── 2026-01-01_hello-world.md
 ```
 
+To write the templates yourself, without the starter, see [From scratch](/guide/from-scratch/).
+
 ## Write a post
 
 ```sh
