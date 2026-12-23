@@ -23,6 +23,11 @@ jobs:
         run: cargo package --locked
       - name: The documentation builds, with no broken links
         run: cargo run --release --locked -- -C docs build --strict
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Sites move from other generators, with no broken links
+        run: tests/migrate/run.sh
 
   test:
     strategy:

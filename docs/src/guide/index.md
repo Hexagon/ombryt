@@ -13,4 +13,5 @@ How to make a site with ombryt, from the first page to publishing it.
 - [Feeds, SEO and highlighting](/guide/features/): RSS, Atom and JSON Feed, the sitemap, meta tags, inlined assets, syntax highlighting and the link check.
 - [Search](/guide/search/): A JSON index of the site for client-side search, and how to use it with MiniSearch, Fuse.js or Pagefind.
 - [Deploying](/guide/deploying/): Publish the output directory to GitHub Pages, any static host, or a server of your own.
-- [Coming from Lume](/guide/migrating-from-lume/): What changes when a Lume (or Eleventy) site moves to ombryt.
+- [Migrating to ombryt](/guide/migrating/): Move a site from MkDocs, Docusaurus, VitePress, Jekyll, Hugo, Lume or plain markdown.
+- [Alternatives](/guide/alternatives/): Other generators, and when to choose which.

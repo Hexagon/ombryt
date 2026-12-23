@@ -1,0 +1,10 @@
+site_name: Example
+site_url: https://example.org/
+nav:
+  - Home: index.md
+  - Setup:
+      - Install it: setup/install_guide.md
+  - Source: https://example.com/source
+markdown_extensions:
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji

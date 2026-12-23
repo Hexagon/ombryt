@@ -1,7 +1,10 @@
 ---
 title: Coming from Lume
 description: What changes when a Lume (or Eleventy) site moves to ombryt.
-nav_order: 8
+nav_title: From Lume or Eleventy
+parent: Migrating to ombryt
+grand_parent: Guide
+nav_order: 6
 ---
 
 ombryt took a lot from [Lume](https://lume.land) and [Eleventy](https://www.11ty.dev): the data cascade, layouts

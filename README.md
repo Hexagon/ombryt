@@ -41,6 +41,11 @@ cargo install ombryt --locked
 Release archives are signed with Sigstore and have build provenance attestations;
 [Releases](https://ombryt.56k.guru/reference/releases/) explains how to check them.
 
+## Coming from another generator
+
+[A script](https://ombryt.56k.guru/guide/migrating/) moves a site from MkDocs, Docusaurus, VitePress, Jekyll or Hugo.
+[Alternatives](https://ombryt.56k.guru/guide/alternatives/) says when another generator is the better choice.
+
 ## GitHub Actions
 
 The `Hexagon/ombryt` action ([Setup ombryt](https://github.com/marketplace/actions/setup-ombryt) on the GitHub

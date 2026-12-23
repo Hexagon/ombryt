@@ -29,6 +29,10 @@ serving ./_site at http://127.0.0.1:8000/</code></pre>
 ombryt does with your markdown.</p>
 <p>Writing documentation? <a href="/guide/docs-sites/">The docs theme</a> makes a site like this one from
 a folder of markdown, and a reusable GitHub workflow publishes it.</p>
+<p>Have a site already? One command moves it from <a href="/guide/migrating-from-mkdocs/">MkDocs</a>,
+<a href="/guide/migrating-from-docusaurus/">Docusaurus</a>, <a href="/guide/migrating-from-vitepress/">VitePress</a>,
+<a href="/guide/migrating-from-jekyll/">Jekyll</a> or <a href="/guide/migrating-from-hugo/">Hugo</a>, and the pages keep
+their addresses. Not sure? See <a href="/guide/alternatives/">how ombryt compares</a>.</p>
 <h2>Documentation</h2>
 <ul>
 {% for p in search.pages("parent=Guide", "nav_order") %}<li><a href="{{ p.url }}">{{ p.title }}</a>: {{ p.description }}</li>
