@@ -27,6 +27,14 @@ layout: base.html
       </li>
     {%- endfor %}
     </ul>
+    {%- if top_links %}
+    {#- The header's links, on narrow screens, without those already in the navigation above. docs.css hides the
+        header's own when this list is here, also when it is empty. #}
+    {%- set urls = ns.flat | map(attribute="url") | list %}
+    <ul class="nav-links top-links">
+      {%- for link in top_links if link.url not in urls %}<li><a href="{{ link.url }}">{{ link.title }}</a></li>{% endfor -%}
+    </ul>
+    {%- endif %}
     {%- if nav_links %}
     <ul class="nav-links">
       {%- for link in nav_links %}<li><a href="{{ link.url }}">{{ link.title }}</a></li>{% endfor %}

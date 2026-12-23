@@ -8,6 +8,11 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- Docs theme: on narrow screens the header is the title and the search on one row, and `top_links` are in the menu
+  (those that are not already in the navigation). Pages without the menu keep them in the header. So does a project
+  with its own `page.html`, until it has the theme's `top-links` list.
+- Docs theme: no "(press /)" in the search box on touch screens.
+
 ## 0.2.0 (2026-12-23)
 
 - `build.repo_url` (`https://github.com/you/project/blob/main`) makes links out of the source directory, such as

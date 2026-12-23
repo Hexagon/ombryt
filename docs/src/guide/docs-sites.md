@@ -95,7 +95,7 @@ each page follow the same order. Other fields the theme reads:
 `src/_data.yaml` has the links:
 
 ```yaml
-top_links:            # in the header
+top_links:            # in the header; in the menu on narrow screens
   - title: GitHub
     url: https://github.com/you/project
 nav_links:            # below the navigation
