@@ -3,6 +3,7 @@
 mod build;
 mod config;
 mod content;
+mod fetch;
 mod highlight;
 mod infer;
 mod links;
@@ -122,7 +123,7 @@ fn run() -> Result<()> {
         Command::Themes => {
             println!("Site themes ([build] theme):");
             for t in theme::BUILTIN {
-                println!("  {:<12} {}", t.name, t.description);
+                println!("  {:<12} {}", t.name, t.description());
             }
             println!("\nHighlight themes ([highlight] theme, light_theme):");
             for name in highlight::theme_names() {

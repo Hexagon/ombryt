@@ -2,7 +2,7 @@
 title: ombryt and the alternatives
 nav_title: Alternatives
 description: ombryt compared with MkDocs, Docusaurus, VitePress, Starlight, mdBook, Hugo, Jekyll, Zola, Eleventy and Astro, and when to choose which.
-nav_order: 10
+nav_order: 11
 ---
 
 ombryt is for blogs and documentation that are mostly markdown, by people who want one small program and little to

@@ -24,7 +24,7 @@ it took, and link warnings.
 | Option | |
 | ------ | - |
 | `--drafts` | include pages with `draft: true` |
-| `--strict` | fail on broken internal links and on taxonomy terms whose pages clash |
+| `--strict` | fail on broken internal links, on taxonomy terms whose pages clash, and on blocks that the theme does not have |
 | `--url <url>` | build for another URL than `site.url`, such as a preview |
 
 The exit code is 0 on success and 1 on any error.
@@ -63,5 +63,5 @@ Makes `src/<section>/<today>_<slug>.md` with front matter, and prints its path.
 ombryt themes
 ```
 
-Lists the built-in site themes, for `[build] theme`, and the syntax highlighting themes, for `[highlight] theme` and
+Lists the built-in [site themes](/guide/themes/), for `[build] theme`, and the syntax highlighting themes, for `[highlight] theme` and
 `light_theme`.

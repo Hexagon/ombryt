@@ -1,108 +1,71 @@
 //! Themes: templates, assets and defaults that a site gets without having them in its own source.
 //!
-//! A theme is either built in (embedded in the binary, such as `docs`) or a directory. Either way it has:
+//! A theme is a directory: one of those in `themes/`, which are embedded in the binary, one in the project, or a git
+//! repository that is fetched once (`fetch.rs`). They all have the same files, and all of them are optional:
 //!
-//! - `theme.toml`: default settings, under the project's `ombryt.toml`;
+//! - `theme.toml`: `description`, `extends` (the built-in theme it builds on), and default settings, under the
+//!   project's `ombryt.toml`;
 //! - `_data.yaml`: default data for every page, under the project's own `src/_data.*`;
 //! - `_includes/`: templates, used when the project has none of the same name;
 //! - `assets/`: files copied to the output, unless the project has a file at the same path.
+//!
+//! Built-in themes may also have `starter/`, which `ombryt init --theme` copies, and `workflow.yml`, which it prints.
+//!
+//! A theme that extends another is two layers. Everything is looked up in the theme first and then in the one below.
 
 use anyhow::{Context, Result, bail};
+use serde_json::{Map, Value as Json};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug)]
 pub struct Builtin {
     pub name: &'static str,
-    pub description: &'static str,
-    config: &'static str,
-    data: &'static str,
-    templates: &'static [(&'static str, &'static str)],
-    assets: &'static [(&'static str, &'static [u8])],
+    /// (path in the theme, contents).
+    pub files: &'static [(&'static str, &'static [u8])],
 }
 
-macro_rules! theme_file {
-    ($theme:literal, $path:literal) => {
-        include_str!(concat!("../themes/", $theme, "/", $path))
-    };
-}
-macro_rules! theme_asset {
-    ($theme:literal, $path:literal) => {
-        ($path, include_bytes!(concat!("../themes/", $theme, "/assets/", $path)) as &[u8])
-    };
-}
+/// Made by `build.rs` from the directories in `themes/`.
+pub const BUILTIN: &[Builtin] = include!(concat!(env!("OUT_DIR"), "/themes.rs"));
 
-pub const BUILTIN: &[Builtin] = &[Builtin {
-    name: "docs",
-    description: "Documentation with a nested sidebar (nav_order, parent), search, and light and dark modes",
-    config: theme_file!("docs", "theme.toml"),
-    data: theme_file!("docs", "_data.yaml"),
-    templates: &[
-        ("base.html", theme_file!("docs", "_includes/base.html")),
-        ("page.html", theme_file!("docs", "_includes/page.html")),
-    ],
-    assets: &[
-        theme_asset!("docs", "theme/docs.css"),
-        theme_asset!("docs", "theme/search.js"),
-        theme_asset!("docs", "favicon.svg"),
-    ],
-}];
+impl Builtin {
+    pub fn find(name: &str) -> Option<&'static Builtin> {
+        BUILTIN.iter().find(|b| b.name == name)
+    }
+
+    pub fn text(&self, rel: &str) -> Option<&'static str> {
+        self.files.iter().find(|(p, _)| *p == rel).and_then(|(_, bytes)| std::str::from_utf8(bytes).ok())
+    }
+
+    pub fn description(&self) -> String {
+        let table: toml::Table = self.text("theme.toml").and_then(|t| toml::from_str(t).ok()).unwrap_or_default();
+        table.get("description").and_then(|d| d.as_str()).unwrap_or_default().to_string()
+    }
+}
 
 #[derive(Debug, Clone)]
-pub enum Theme {
+enum Layer {
     Builtin(&'static Builtin),
     Dir(PathBuf),
 }
 
-impl Theme {
-    /// A built-in theme by name, or else a directory relative to the project root.
-    pub fn resolve(name: &str, root: &Path) -> Result<Theme> {
-        if let Some(b) = BUILTIN.iter().find(|b| b.name == name) {
-            return Ok(Theme::Builtin(b));
-        }
-        let dir = root.join(name);
-        if dir.is_dir() {
-            return Ok(Theme::Dir(dir));
-        }
-        let names: Vec<&str> = BUILTIN.iter().map(|b| b.name).collect();
-        bail!("no theme {name:?}: not a built-in one ({}) and no such directory", names.join(", "))
-    }
-
+impl Layer {
     fn read(&self, rel: &str) -> Option<String> {
         match self {
-            Theme::Builtin(_) => None,
-            Theme::Dir(dir) => std::fs::read_to_string(dir.join(rel)).ok(),
+            Layer::Builtin(b) => b.text(rel).map(str::to_string),
+            Layer::Dir(dir) => std::fs::read_to_string(dir.join(rel)).ok(),
         }
     }
 
-    pub fn config(&self) -> Option<String> {
+    /// The files in `assets/`: (path relative to the output, contents).
+    fn assets(&self) -> Result<Vec<(String, Vec<u8>)>> {
+        let mut out = Vec::new();
         match self {
-            Theme::Builtin(b) => Some(b.config.to_string()),
-            Theme::Dir(_) => self.read("theme.toml"),
-        }
-    }
-
-    pub fn data(&self) -> Option<String> {
-        match self {
-            Theme::Builtin(b) => Some(b.data.to_string()),
-            Theme::Dir(_) => self.read("_data.yaml"),
-        }
-    }
-
-    pub fn template(&self, name: &str) -> Option<String> {
-        match self {
-            Theme::Builtin(b) => b.templates.iter().find(|(n, _)| *n == name).map(|(_, t)| t.to_string()),
-            Theme::Dir(_) if name.contains("..") => None,
-            Theme::Dir(_) => self.read(&format!("_includes/{name}")),
-        }
-    }
-
-    /// (path relative to the output, contents).
-    pub fn assets(&self) -> Result<Vec<(String, Vec<u8>)>> {
-        match self {
-            Theme::Builtin(b) => Ok(b.assets.iter().map(|(p, c)| (p.to_string(), c.to_vec())).collect()),
-            Theme::Dir(dir) => {
+            Layer::Builtin(b) => {
+                let assets = b.files.iter().filter_map(|(p, c)| Some((p.strip_prefix("assets/")?, c)));
+                out.extend(assets.map(|(p, c)| (p.to_string(), c.to_vec())));
+            }
+            Layer::Dir(dir) => {
                 let base = dir.join("assets");
-                let mut out = Vec::new();
                 if base.is_dir() {
                     for entry in walkdir::WalkDir::new(&base).sort_by_file_name() {
                         let entry = entry?;
@@ -113,16 +76,104 @@ impl Theme {
                         }
                     }
                 }
-                Ok(out)
             }
         }
+        Ok(out)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Theme {
+    /// The theme itself, and then the one it extends.
+    layers: Vec<Layer>,
+    /// The default settings of all layers.
+    config: toml::Table,
+    /// Whether its files are the user's own, in a directory, and not fetched.
+    local: bool,
+}
+
+impl Theme {
+    /// A built-in theme by name, a theme in a git repository (`github:owner/repo@v1.0.0`), or else a directory
+    /// relative to the project root.
+    pub fn resolve(name: &str, root: &Path) -> Result<Theme> {
+        let names = || BUILTIN.iter().map(|b| b.name).collect::<Vec<_>>().join(", ");
+        let mut local = false;
+        let first = if let Some(b) = Builtin::find(name) {
+            Layer::Builtin(b)
+        } else if let Some(remote) = crate::fetch::Remote::parse(name)? {
+            Layer::Dir(remote.get(root).with_context(|| format!("theme {name:?}"))?)
+        } else {
+            let dir = root.join(name);
+            if !dir.is_dir() {
+                bail!("no theme {name:?}: not a built-in one ({}) and no such directory", names());
+            }
+            local = true;
+            Layer::Dir(dir)
+        };
+        let fetched = !local && matches!(first, Layer::Dir(_));
+        let parse = |layer: &Layer| -> Result<toml::Table> {
+            let mut table: toml::Table = toml::from_str(&layer.read("theme.toml").unwrap_or_default())
+                .context("parsing the theme's theme.toml")?;
+            table.remove("description");
+            Ok(table)
+        };
+        let mut config = parse(&first)?;
+        // Where a site is read from and written to, and what it is called, is not for somebody else's theme to say.
+        if fetched && let Some(key) = ["build", "site"].iter().find(|k| config.contains_key(**k)) {
+            bail!("theme {name:?}: [{key}] in theme.toml is for a site's own ombryt.toml");
+        }
+        let mut layers = vec![first];
+        if let Some(value) = config.remove("extends") {
+            let Some(base) = value.as_str().and_then(Builtin::find) else {
+                bail!("theme {name:?} extends {value}, which is not a built-in theme ({})", names());
+            };
+            let base = Layer::Builtin(base);
+            let mut under = parse(&base)?;
+            crate::config::merge_toml(&mut under, config);
+            config = under;
+            layers.push(base);
+        }
+        Ok(Theme { layers, config, local })
     }
 
-    /// The directory to watch for changes, for a theme on disk.
+    pub fn config(&self) -> toml::Table {
+        self.config.clone()
+    }
+
+    pub fn data(&self) -> Result<Map<String, Json>> {
+        let mut data = Map::new();
+        for text in self.layers.iter().rev().filter_map(|l| l.read("_data.yaml")) {
+            let mut over = crate::content::parse_data(&text, "yaml", "the theme's _data.yaml")?;
+            crate::util::normalize_tags(&mut over);
+            crate::util::merge(&mut data, &over);
+        }
+        Ok(data)
+    }
+
+    /// A template, and the layer it is in, from layer `from` (0: the theme itself) and down.
+    pub fn template(&self, name: &str, from: usize) -> Option<(usize, String)> {
+        let rel = format!("_includes/{name}");
+        self.layers.iter().enumerate().skip(from).find_map(|(i, l)| Some((i, l.read(&rel)?)))
+    }
+
+    /// (path relative to the output, contents).
+    pub fn assets(&self) -> Result<Vec<(String, Vec<u8>)>> {
+        let mut out: Vec<(String, Vec<u8>)> = Vec::new();
+        for layer in &self.layers {
+            for (path, bytes) in layer.assets()? {
+                if !out.iter().any(|(p, _)| *p == path) {
+                    out.push((path, bytes));
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// The theme's directory, if it is the user's own: watched for changes, and checked for mistakes.
     pub fn dir(&self) -> Option<&Path> {
-        match self {
-            Theme::Builtin(_) => None,
-            Theme::Dir(d) => Some(d),
+        match &self.layers[0] {
+            Layer::Dir(d) if self.local => Some(d),
+            _ => None,
         }
     }
 }
@@ -132,13 +183,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn builtin_docs_theme() {
+    fn builtin_themes() {
+        for b in BUILTIN {
+            let t = Theme::resolve(b.name, Path::new(".")).unwrap();
+            assert!(!b.description().is_empty(), "{} has no description", b.name);
+            t.data().unwrap();
+        }
         let t = Theme::resolve("docs", Path::new(".")).unwrap();
-        assert!(t.template("page.html").unwrap().contains("nav_order"));
-        assert!(t.template("nope.html").is_none());
+        assert!(t.template("page.html", 0).unwrap().1.contains("nav_order"));
+        assert!(t.template("nope.html", 0).is_none() && t.template("page.html", 1).is_none());
         assert!(t.assets().unwrap().iter().any(|(p, _)| p == "theme/search.js"));
-        let config: toml::Table = toml::from_str(&t.config().unwrap()).unwrap();
-        assert!(config.contains_key("search"));
+        assert!(t.config().contains_key("search") && !t.config().contains_key("description"));
         assert!(Theme::resolve("no-such-theme", Path::new(".")).is_err());
     }
 }

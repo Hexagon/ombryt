@@ -81,6 +81,7 @@ each page follow the same order. Other fields the theme reads:
 
 | Field | |
 | ----- | - |
+| `seo_title` | the whole text of `<title>`, for search engines, instead of the title and the site's name |
 | `nav_title` | a shorter title for the sidebar and the pager |
 | `nav_exclude: true` | leave the page out of the navigation |
 | `hide_title: true` | no `<h1>` from the title (when the page has its own) |
@@ -89,6 +90,16 @@ each page follow the same order. Other fields the theme reads:
 
 `parent: Guide` in `src/guide/_data.yaml` saves writing it in every page of a directory. The directory's own
 `index.md` then needs `parent: ""`.
+
+## Notes and warnings
+
+GitHub's [alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts)
+have a colour and a label, as on GitHub. The kinds are `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`:
+
+```markdown
+> [!WARNING]
+> This deletes the output directory.
+```
 
 ## A page for missing addresses
 
@@ -120,19 +131,65 @@ nav_links:            # below the navigation
     url: https://github.com/you/project/blob/main/CHANGELOG.md
 ```
 
-A file in the project wins over the theme's file of the same name:
+Other things to change without a template of your own:
 
 | To change | Add |
 | --------- | --- |
-| the stylesheet | `src/theme/docs.css` (start from [the theme's](https://github.com/Hexagon/ombryt/tree/main/themes/docs/assets/theme/docs.css)) |
+| colours, fonts, sizes | `src/theme/custom.css`, see [below](#colours-and-fonts) |
 | the icon | `src/favicon.svg` |
-| tags in `<head>` (analytics, fonts) | `src/_includes/head.html` |
+| tags in `<head>` (analytics, scripts) | `src/_includes/head.html` |
 | the footer | `src/_includes/footer.html` (`footer_hide_generator: true` drops the "Built with" line) |
-| the page layout | `src/_includes/page.html` or `base.html` |
 | highlighting, search | the same settings in `ombryt.toml` |
 
-A theme can also be a directory: `theme = "my-theme"` reads `my-theme/theme.toml`, `_data.yaml`, `_includes/` and
-`assets/`, with the same rules.
+For the rest, [replace a block](#blocks) of the theme's templates.
+
+### Colours and fonts
+
+`src/theme/custom.css` is loaded after the theme's stylesheets. The theme's own values are in variables:
+
+```css
+:root { --accent: #15824a; --font: Georgia, serif; }
+@media (prefers-color-scheme: dark) { :root { --accent: #4cc38a; } }
+```
+
+| Variable | |
+| -------- | - |
+| `--accent` | links and the current page |
+| `--fg`, `--bg`, `--muted`, `--line`, `--code-bg` | text, background, secondary text, borders, code blocks |
+| `--font`, `--mono` | the fonts of text and code |
+| `--radius`, `--radius-small` | rounded corners |
+| `--page-width`, `--content-width`, `--sidebar-width` | the whole page, the text, the navigation |
+
+The colours have other values in dark mode, so set them for both. The stylesheet becomes part of each page: addresses
+in `url()` have to start with `/`, and include the path if the site is [under one](/guide/deploying/#a-site-under-a-path).
+
+### Blocks
+
+A template in `src/_includes/` can [replace one block](/guide/themes/#replace-a-block) and keep the rest of the theme's.
+
+| In `base.html` | |
+| -------------- | - |
+| `html_attrs`, `body_attrs` | empty; attributes for `<html>` and `<body>`, starting with a space |
+| `title` | the text in `<title>` |
+| `styles` | the stylesheets |
+| `head` | `head.html` |
+| `header` | the whole header, with the two below and the search box |
+| `brand` | the site's title in the header |
+| `header_links` | `top_links` in the header |
+| `before_footer` | empty; between the page and the footer |
+| `footer` | what is in the footer |
+
+| In `page.html` | |
+| -------------- | - |
+| `sidebar` | the navigation, `top_links` on narrow screens, and `nav_links` |
+| `breadcrumbs` | the pages above |
+| `heading` | the `<h1>`, unless `hide_title` is set |
+| `before_content`, `after_content` | empty; around the page's text |
+| `pager` | the links to the previous and the next page |
+| `toc` | "On this page" |
+
+The names of blocks, variables and fields stay the same between versions; if one has to change, the
+[release notes](/reference/releases/) say so.
 
 ## Publishing with GitHub Actions
 
@@ -166,7 +223,7 @@ Then pick "GitHub Actions" as the source under Settings → Pages. A custom doma
 | Input | Default | |
 | ----- | ------- | - |
 | `path` | `docs` | the directory with `ombryt.toml`, or [a folder of markdown](#a-folder-you-already-have) |
-| `version` | `latest` | the ombryt version, such as `0.2.2` |
+| `version` | `latest` | the ombryt version, such as `0.3.0` |
 | `strict` | `true` | fail on broken links |
 | `deploy` | `true` | `false` builds (and checks) without deploying, for pull requests |
 | `url` | the site's | override `site.url`, e.g. for a preview. Without either, the address GitHub Pages has for the repository |
@@ -199,7 +256,7 @@ steps:
 
 | Input | Default | What it does |
 | ----- | ------- | ------------ |
-| `version` | `latest` | the version to install, such as `0.2.2` |
+| `version` | `latest` | the version to install, such as `0.3.0` |
 | `verify-attestation` | `true` | check the build provenance with `gh attestation verify` |
 | `token` | `github.token` | the token `gh` uses for that check |
 

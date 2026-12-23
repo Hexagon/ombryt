@@ -1,5 +1,7 @@
 # Defaults of the docs theme. A project's ombryt.toml is merged over these.
 
+description = "Documentation with a nested sidebar (nav_order, parent), search, and light and dark modes"
+
 [markdown]
 heading_anchors = true
 

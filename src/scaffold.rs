@@ -1,5 +1,6 @@
 //! `ombryt init` and `ombryt new`: a starter site and new posts.
 
+use crate::theme::Builtin;
 use anyhow::{Result, bail};
 use std::path::Path;
 
@@ -14,27 +15,27 @@ const FILES: &[(&str, &str)] = &[
     ("src/posts/_data.yaml", include_str!("../starter/src/posts/_data.yaml")),
     ("src/posts/2026-01-01_hello-world.md", include_str!("../starter/src/posts/2026-01-01_hello-world.md")),
     ("src/css/style.css", include_str!("../starter/src/css/style.css")),
-    (".gitignore", "_site\n"),
+    IGNORE,
 ];
 
-const DOCS_FILES: &[(&str, &str)] = &[
-    ("ombryt.toml", include_str!("../starter-docs/ombryt.toml")),
-    ("src/_data.yaml", include_str!("../starter-docs/src/_data.yaml")),
-    ("src/index.md", include_str!("../starter-docs/src/index.md")),
-    ("src/guide/index.md", include_str!("../starter-docs/src/guide/index.md")),
-    ("src/guide/installation.md", include_str!("../starter-docs/src/guide/installation.md")),
-    ("src/guide/usage.md", include_str!("../starter-docs/src/guide/usage.md")),
-    (".gitignore", "_site\n"),
-];
-
-/// The GitHub Actions workflow for a docs site, printed by `ombryt init --theme docs`.
-pub const DOCS_WORKFLOW: &str = include_str!("../starter-docs/.github-docs.yml");
+const IGNORE: (&str, &str) = (".gitignore", "_site\n");
 
 pub fn init(dir: &Path, force: bool, theme: Option<&str>) -> Result<()> {
-    let files = match theme {
-        None => FILES,
-        Some("docs") => DOCS_FILES,
-        Some(other) => bail!("no starter for theme {other:?}; there is one for: docs"),
+    let theme = match theme {
+        None => None,
+        Some(name) => match Builtin::find(name) {
+            Some(b) => Some(b),
+            None => {
+                bail!("no starter for {name:?}, only for built-in themes; set [build] theme = {name:?} in ombryt.toml")
+            }
+        },
+    };
+    let files: Vec<(&str, &str)> = match theme {
+        None => FILES.to_vec(),
+        Some(b) => {
+            let starter = b.files.iter().filter_map(|(p, _)| Some((p.strip_prefix("starter/")?, b.text(p)?)));
+            starter.chain([IGNORE]).collect()
+        }
     };
     if dir.join(crate::config::FILE_NAME).exists() && !force {
         bail!("{} already has an ombryt.toml (use --force to overwrite the starter files)", dir.display());
@@ -52,8 +53,9 @@ pub fn init(dir: &Path, force: bool, theme: Option<&str>) -> Result<()> {
         println!("  created {path}");
     }
     println!("\nnext: cd {} && ombryt serve", dir.display());
-    if theme == Some("docs") {
-        println!("\nTo publish on GitHub Pages, add this as .github/workflows/docs.yml:\n\n{DOCS_WORKFLOW}");
+    // The GitHub Actions workflow for a site with this theme.
+    if let Some(workflow) = theme.and_then(|b| b.text("workflow.yml")) {
+        println!("\nTo publish on GitHub Pages, add this as .github/workflows/docs.yml:\n\n{workflow}");
     }
     Ok(())
 }
