@@ -41,5 +41,6 @@ Search and the link check are built in, and need no service or plugin.
 - **The site's address**, if it is a variable in the configuration: set `url` in `ombryt.toml`.
 - **The blog, React pages, old versions and translations** are not copied.
 - **Trailing slashes**: `/docs/intro` becomes `/docs/intro/`. Most hosts redirect by themselves.
+- **Publishing**: replace `docusaurus deploy` or its workflow with [the ombryt one](/guide/migrating/#publish-with-github-actions).
 
 [Gaps](/guide/migrating/#gaps-and-what-to-do-about-them) has the rest, and what to do instead.

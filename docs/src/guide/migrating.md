@@ -43,7 +43,44 @@ The design does not move. Documentation gets the [docs theme](/guide/docs-sites/
 
 1. Fix the broken links that the build lists, and set `strict_links = true` in `ombryt.toml`.
 2. Compare a few addresses with the old site.
-3. [Publish](/guide/deploying/). If pages moved, set up redirects at your host.
+3. If pages moved, set up redirects at your host.
+
+## Publish with GitHub Actions
+
+Put `new-site` in your repository, and replace the old generator's workflow with this one. It installs ombryt, checks
+the links and publishes to GitHub Pages:
+
+```yaml
+# .github/workflows/site.yml
+name: site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  site:
+    uses: Hexagon/ombryt/.github/workflows/docs.yml@v0
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      path: new-site    # the directory with ombryt.toml
+```
+
+Then pick "GitHub Actions" as the source under Settings → Pages. It works for blogs too. The link check is strict: add
+`strict: false` under `with:` until the old links are fixed.
+
+For another host, or a workflow of your own, the [Setup ombryt](https://github.com/marketplace/actions/setup-ombryt)
+action installs ombryt in one step:
+
+```yaml
+- uses: Hexagon/ombryt@v0
+- run: ombryt -C new-site build --strict
+```
+
+[Documentation sites](/guide/docs-sites/#publishing-with-github-actions) lists the settings of both, and
+[Deploying](/guide/deploying/) has other hosts.
 
 ## Gaps, and what to do about them
 

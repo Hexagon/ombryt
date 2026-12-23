@@ -38,4 +38,5 @@ way around for each. It is also young: there are two built-in looks, and few the
 ## Try it with your own site
 
 One command copies a site from MkDocs, Docusaurus, VitePress, Jekyll or Hugo into a new directory, and leaves the old
-one alone: [Migrating to ombryt](/guide/migrating/).
+one alone: [Migrating to ombryt](/guide/migrating/). A GitHub Action then
+[builds and publishes it](/guide/migrating/#publish-with-github-actions).

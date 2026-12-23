@@ -38,5 +38,6 @@ ombryt -C new-site serve
 - **The site's address**: set `url` in `ombryt.toml`.
 - **Vue** (`{{ … }}` and components): the script lists the pages.
 - **Included files** (`<<<`, `@include`): paste the text in.
+- **Publishing**: replace the VitePress workflow with [the ombryt one](/guide/migrating/#publish-with-github-actions).
 
 [Gaps](/guide/migrating/#gaps-and-what-to-do-about-them) has the rest, and what to do instead.

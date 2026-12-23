@@ -44,5 +44,6 @@ Search, highlighting, light and dark mode and the sitemap are built in.
 - **Overrides and extra CSS**: see [Links and customizing](/guide/docs-sites/#links-and-customizing).
 - **Navigation deeper than three levels** is moved up to the third.
 - Icons (`:material-…:`) and attributes (`{ .md-button }`) are removed.
+- **Publishing**: replace `mkdocs gh-deploy` or its workflow with [the ombryt one](/guide/migrating/#publish-with-github-actions).
 
 [Gaps](/guide/migrating/#gaps-and-what-to-do-about-them) has the rest, and what to do instead.

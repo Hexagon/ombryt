@@ -44,5 +44,6 @@ becomes a blog, any other becomes documentation. `--as docs` or `--as blog` deci
   and the links in `src/_includes/`.
 - **`aliases`**: set up redirects at your host.
 - **Other languages** than the main one are not copied.
+- **Publishing**: replace the Hugo workflow with [the ombryt one](/guide/migrating/#publish-with-github-actions).
 
 [Gaps](/guide/migrating/#gaps-and-what-to-do-about-them) has the rest, and what to do instead.

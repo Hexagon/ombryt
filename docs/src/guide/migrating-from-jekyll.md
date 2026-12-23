@@ -40,6 +40,6 @@ same in ombryt's docs theme.
 - **The feed** is at `/feed.atom`, where `jekyll-feed` has `/feed.xml`. Set `atom = "/feed.xml"` under
   `[[feeds]]` to keep your subscribers.
 - **Publishing**: GitHub Pages builds Jekyll by itself, but ombryt needs
-  [a workflow](/guide/deploying/#github-pages).
+  [a workflow](/guide/migrating/#publish-with-github-actions), which is a few lines to copy.
 
 [Gaps](/guide/migrating/#gaps-and-what-to-do-about-them) has the rest, and what to do instead.
