@@ -22,6 +22,16 @@ pub fn slugify(text: &str) -> String {
     out
 }
 
+/// A heading id as GitHub makes it: lower case, spaces to dashes, and punctuation but `-` and `_` dropped. Unlike
+/// `slugify`, dashes are not collapsed: `Foo & Bar` is `foo--bar`.
+pub fn github_slug(text: &str) -> String {
+    text.chars()
+        .flat_map(char::to_lowercase)
+        .filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_'))
+        .map(|c| if c == ' ' { '-' } else { c })
+        .collect()
+}
+
 /// Splits a leading `YYYY-MM-DD` (followed by `_` or `-`) off a file stem.
 pub fn split_date_prefix(stem: &str) -> (Option<civil::Date>, &str) {
     if stem.len() > 11
@@ -186,6 +196,14 @@ mod tests {
         assert_eq!(slugify("  --Trim-- "), "trim");
         assert_eq!(slugify("Don't panic"), "dont-panic");
         assert_eq!(slugify("Ägg på väg"), "ägg-på-väg");
+    }
+
+    #[test]
+    fn github_slugs() {
+        assert_eq!(github_slug("What's new?"), "whats-new");
+        assert_eq!(github_slug("a_b, Foo & Bar"), "a_b-foo--bar");
+        assert_eq!(github_slug("Dispatcher.request(options [, callback])"), "dispatcherrequestoptions--callback");
+        assert_eq!(github_slug("Ägg på väg"), "ägg-på-väg");
     }
 
     #[test]

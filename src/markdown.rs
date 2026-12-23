@@ -2,7 +2,7 @@
 //! attributes and definition lists), heading ids, a table of contents and highlighted code blocks.
 
 use crate::config::Config;
-use crate::util::{escape_xml, slugify};
+use crate::util::{escape_xml, github_slug, slugify};
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd, html};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -28,6 +28,8 @@ pub struct Renderer {
     anchors: bool,
     highlight: bool,
     prefix: String,
+    /// Heading ids as GitHub makes them, so links to them work in both places.
+    github_ids: bool,
 }
 
 impl Renderer {
@@ -48,6 +50,7 @@ impl Renderer {
             anchors: config.markdown.heading_anchors,
             highlight: config.highlight.enabled,
             prefix: config.highlight.prefix.clone(),
+            github_ids: config.build.infer,
         }
     }
 
@@ -78,7 +81,8 @@ impl Renderer {
                     let mut inner_html = String::new();
                     html::push_html(&mut inner_html, inner.iter().cloned());
                     let text = crate::util::strip_tags(&inner_html);
-                    let base = id.map(|i| i.to_string()).unwrap_or_else(|| slugify(&text));
+                    let slug = || if self.github_ids { github_slug(&text) } else { slugify(&text) };
+                    let base = id.map(|i| i.to_string()).unwrap_or_else(slug);
                     let id = unique(&mut used, if base.is_empty() { "section".into() } else { base });
                     let n = level_num(level);
                     if self.toc_levels.contains(&n) {

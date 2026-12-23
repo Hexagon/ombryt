@@ -8,7 +8,7 @@ use anyhow::Result;
 use lol_html::{RewriteStrSettings, element, rewrite_str};
 use std::collections::HashMap;
 
-/// Source path → URL, for every page and static file.
+/// Source path → URL, for every page and static file (and, with `build.infer`, every directory with pages).
 pub type Targets = HashMap<String, String>;
 
 /// The URL of a static file: its path, with what would end or break a URL escaped.
@@ -39,16 +39,17 @@ fn source_path(src: &str, link: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
-/// The URL for a relative link to a source file. `None` leaves the link alone: it is not relative, names no source
-/// file, or already leads to the right place.
+/// The URL for a relative link to a source file (or one from the root of the repository, when `targets` has those).
+/// `None` leaves the link alone: it names no source file, or already leads to the right place.
 fn resolve(config: &Config, targets: &Targets, src: &str, page_url: &str, link: &str) -> Option<String> {
     let link = link.trim();
     let (path, rest) = link.split_at(link.find(['#', '?']).unwrap_or(link.len()));
-    if path.is_empty() || path.starts_with('/') || path.ends_with('/') || path.contains(':') {
+    if path.is_empty() || path.contains(':') {
         return None;
     }
     let decoded = percent_decode(&path.replace("&amp;", "&"));
-    let url = targets.get(&source_path(src, &decoded)?)?;
+    let url =
+        if decoded.starts_with('/') { targets.get(&decoded)? } else { targets.get(&source_path(src, &decoded)?)? };
     if internal(config, page_url, path).is_some_and(|now| percent_decode(&now) == percent_decode(url)) {
         return None;
     }

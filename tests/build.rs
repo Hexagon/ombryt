@@ -166,3 +166,54 @@ fn relative_links_to_source_files() {
     assert!(html.contains("<a href=\"/guide/installation/\">setup</a> heading"), "{html}");
     assert!(html.contains("<code>[x](usage.md)</code>"), "{html}");
 }
+
+#[test]
+fn a_plain_folder_builds() {
+    let tmp = tempfile::tempdir().unwrap();
+    let docs = tmp.path().join("docs");
+    let write = |path: &str, text: &str| {
+        let path = docs.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    write("README.md", "# My **Tool**\n\n[guide](guide/) [setup](/docs/guide/02-setup.md#on-linux--macos)\n");
+    write("guide/02-setup.md", "# Setup\n\n## On Linux & macOS\n\n![pic](../img/pic.png) [home](../README.md)\n");
+    write("guide/10-use_it.md", "# My Tool\n\n## Using it\n");
+    write("guide/api/deep/README.md", "---\ntitle: Setup\n---\n[up](..)\n");
+    write("img/pic.png", "png");
+    write("node_modules/x/README.md", "# Not mine\n");
+    std::fs::create_dir(tmp.path().join(".git")).unwrap();
+
+    // From the repository's root: a hint, not a site of the whole repository.
+    let out = Command::new(env!("CARGO_BIN_EXE_ombryt")).arg("-C").arg(tmp.path()).args(["build"]).output().unwrap();
+    assert!(!out.status.success() && String::from_utf8_lossy(&out.stderr).contains("ombryt serve docs"));
+
+    let report = ombryt(tmp.path(), &["build", "docs", "--strict"]);
+    // The four files, and index pages for guide/ and guide/api/.
+    assert!(report.contains("built 6 pages and 1 file "), "{report}");
+    let home = read(&docs, "index.html");
+    assert!(home.contains("<title>My Tool</title>"), "{home}");
+    assert_eq!(home.matches("<h1").count(), 1, "{home}");
+    assert!(home.contains("<a href=\"/guide/02-setup/#on-linux--macos\">setup</a>"), "{home}");
+    let nav: Vec<&str> = home[home.find("<aside").unwrap()..home.find("</aside>").unwrap()]
+        .split("<a href=\"")
+        .skip(1)
+        .map(|a| &a[..a.find("</a>").unwrap()])
+        .collect();
+    let expected = [
+        "/\" aria-current=\"page\">My Tool",
+        "/guide/\">Guide",
+        "/guide/02-setup/\">Setup",
+        "/guide/10-use-it/\">Use it",
+        "/guide/api/\">Api",
+        "/guide/api/deep/\">Setup",
+    ];
+    assert_eq!(nav, expected);
+    assert!(read(&docs, "guide/index.html").contains("<li><a href=\"/guide/10-use-it/\">Use it</a></li>"));
+
+    // Settings can be added without spelling out the rest; the config file is not published.
+    write("ombryt.toml", "[site]\ntitle = \"Named\"\n");
+    ombryt(&docs, &["build", "--strict"]);
+    assert!(read(&docs, "guide/02-setup/index.html").contains("<title>Setup · Named</title>"));
+    assert!(!docs.join("_site/ombryt.toml").exists() && !docs.join("_site/_site").exists());
+}

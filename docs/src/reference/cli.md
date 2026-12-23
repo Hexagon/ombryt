@@ -9,12 +9,13 @@ ombryt [-C <dir>] <command>
 ```
 
 `-C <dir>` runs in another project directory (the one with `ombryt.toml`). Without a config file, the
-[defaults](/reference/configuration/) are used.
+[defaults](/reference/configuration/) are used. `build` and `serve` also take the directory as an argument, and it can
+be [a plain folder of markdown](/guide/docs-sites/#a-folder-you-already-have): `ombryt serve docs`.
 
 ## build
 
 ```sh
-ombryt build [--drafts] [--strict] [--url <url>]
+ombryt build [dir] [--drafts] [--strict] [--url <url>]
 ```
 
 Builds the site into the output directory, which is emptied first. Prints the number of pages and files, the time
@@ -31,7 +32,7 @@ The exit code is 0 on success and 1 on any error.
 ## serve
 
 ```sh
-ombryt serve [--port 8000] [--host 127.0.0.1] [--drafts] [--open]
+ombryt serve [dir] [--port 8000] [--host 127.0.0.1] [--drafts] [--open]
 ```
 
 Builds, serves the output, watches the source directory and `ombryt.toml`, rebuilds on changes and reloads open
