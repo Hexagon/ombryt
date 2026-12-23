@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 /// A title from a file or directory name: `02-getting_started` → `Getting started`.
-fn title_from_name(name: &str) -> String {
+pub fn title_from_name(name: &str) -> String {
     let rest = name.trim_start_matches(|c: char| c.is_ascii_digit());
     let rest =
         if rest.starts_with(['-', '_', '.', ' ']) { rest.trim_start_matches(['-', '_', '.', ' ']) } else { name };

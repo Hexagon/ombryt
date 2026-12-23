@@ -15,9 +15,12 @@ nav_order: 3
 | `tags` | a list (or a comma-separated string); queries match on it |
 | `draft` | `true` leaves the page out |
 | `description`, `intro` | summaries for feeds, meta tags and search |
+| `author` | a name, or `{ name, url }`, for [JSON-LD](/guide/seo-and-ai/#json-ld); otherwise `site.author` |
 | `metas` | meta tag values, or `false`; see [Meta tags](/guide/features/#meta-tags) |
 | `priority` | written to the sitemap |
-| `sitemap` | `false` leaves the page out of the sitemap |
+| `sitemap` | `false` leaves the page out of the sitemap and `llms.txt` |
+| `robots` | for `<meta name="robots">`; `noindex` also leaves the page out of the sitemap and `llms.txt` |
+| `llms` | `false` leaves the page without a markdown version, and out of `llms.txt` |
 | `search` | `false` leaves the page out of the search index |
 | `taxonomy` | makes a template page into [taxonomy pages](/guide/templates/#taxonomy-pages) |
 

@@ -56,4 +56,5 @@ Layouts keep their names (`post.njk` is fine) and their front matter `layout:` c
 - No anchor link is wrapped around heading text; `markdown.heading_anchors = true` adds a `#` link after it.
 - Highlighted code has `hl-` classes and a generated stylesheet, instead of highlight.js classes.
 - Dates are formatted with strftime patterns instead of date-fns ones.
-- There are no JavaScript plugins. Things that needed code (an `llms.txt`, a tag archive) are template pages.
+- There are no JavaScript plugins. Things that needed code (a tag archive) are template pages, and
+  [`llms.txt`](/guide/seo-and-ai/#markdown-for-ai-agents) is built in.

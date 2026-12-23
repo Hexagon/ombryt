@@ -44,17 +44,26 @@ fn resolve<'a>(data: &'a Map<String, Json>, value: Option<&'a Json>) -> Option<S
     (!s.is_empty()).then_some(s)
 }
 
+/// Inline markdown as plain text.
+fn inline_text(config: &Config, text: &str) -> String {
+    strip_tags(&crate::markdown::Renderer::new(config).render_inline(text))
+}
+
+/// The page's own description, as plain text: from `metas.description`, `description` or `intro`.
+pub fn description(config: &Config, data: &Map<String, Json>) -> Option<String> {
+    // An empty field (`ombryt new` used to write `description: ""`) counts as missing.
+    let field = |key: &str| data.get(key).map(json_str).filter(|s| !s.trim().is_empty());
+    let metas = data.get("metas").and_then(Json::as_object);
+    let text = resolve(data, metas.and_then(|m| m.get("description")));
+    let text = text.or_else(|| field("description")).or_else(|| field("intro"))?;
+    Some(inline_text(config, &text))
+}
+
 fn meta_tags(config: &Config, data: &Map<String, Json>) -> Vec<(String, String, String)> {
     let metas = data.get("metas").and_then(Json::as_object);
     let get = |key: &str| resolve(data, metas.and_then(|m| m.get(key)));
     let title = get("title").or_else(|| data.get("title").map(json_str)).unwrap_or_else(|| config.site.title.clone());
-    // An empty field (`ombryt new` used to write `description: ""`) counts as missing.
-    let field = |key: &str| data.get(key).map(json_str).filter(|s| !s.trim().is_empty());
-    let description = get("description")
-        .or_else(|| field("description"))
-        .or_else(|| field("intro"))
-        .unwrap_or_else(|| config.site.description.clone());
-    let description = strip_tags(&crate::markdown::Renderer::new(config).render_inline(&description));
+    let description = description(config, data).unwrap_or_else(|| inline_text(config, &config.site.description));
     let site_name = get("site").unwrap_or_else(|| config.site.title.clone());
     let image = get("image").or_else(|| config.metas.image.clone()).map(|i| config.absolute(&i));
     let url = config.absolute(data.get("url").and_then(Json::as_str).unwrap_or("/"));
@@ -68,9 +77,11 @@ fn meta_tags(config: &Config, data: &Map<String, Json>) -> Vec<(String, String, 
         }
     };
     push("name", "description", description.clone());
+    push("name", "robots", robots(data).unwrap_or_default());
     push("property", "og:type", if date.is_some() { "article".into() } else { "website".into() });
     push("property", "og:site_name", site_name);
-    push("property", "og:locale", lang);
+    // Open Graph has `en_US` where HTML has `en-US`.
+    push("property", "og:locale", if lang == "en" { "en_US".into() } else { lang.replace('-', "_") });
     push("property", "og:title", title.clone());
     push("property", "og:description", description.clone());
     push("property", "og:url", url);
@@ -95,6 +106,98 @@ fn meta_tags(config: &Config, data: &Map<String, Json>) -> Vec<(String, String, 
     out
 }
 
+/// What a page tells crawlers: its `robots`, or `noindex` for the 404 page.
+fn robots(data: &Map<String, Json>) -> Option<String> {
+    let missing = data.get("url").and_then(Json::as_str) == Some("/404.html");
+    let own = data.get("robots").and_then(Json::as_str).filter(|s| !s.is_empty());
+    own.or(missing.then_some("noindex")).map(str::to_string)
+}
+
+/// Pages that search engines are asked to leave out are not in the sitemap or in `llms.txt` either.
+pub fn noindex(data: &Map<String, Json>) -> bool {
+    robots(data).is_some_and(|r| r.contains("noindex"))
+}
+
+/// The page as schema.org JSON-LD: the site on its front page, an article for a dated page, and the `trail` of pages
+/// above it (title and URL, from the top). Empty when there is nothing to say.
+fn json_ld(config: &Config, data: &Map<String, Json>, trail: &[(String, String)]) -> String {
+    use serde_json::json;
+    let metas = meta_tags(config, data);
+    let meta = |key: &str| metas.iter().find(|(_, k, _)| k == key).map(|(_, _, v)| v.clone());
+    let url = meta("og:url").unwrap_or_default();
+    let mut graph: Vec<Json> = Vec::new();
+    if data.get("url").and_then(Json::as_str) == Some("/") {
+        graph.push(
+            json!({"@type": "WebSite", "name": config.site.title, "url": url, "description": meta("description")}),
+        );
+    } else if let Some(date) = meta("article:published_time") {
+        // The page's `author` is a name or `{ name, url }`; the site's address belongs to the site's author only.
+        let site = config.site.author.as_ref().map(|a| json!({"@type": "Person", "name": a.name, "url": a.url}));
+        let author = match data.get("author") {
+            Some(Json::String(name)) if config.site.author.as_ref().is_none_or(|a| a.name != *name) => {
+                Some(json!({"@type": "Person", "name": name}))
+            }
+            Some(Json::Object(a)) => Some(json!({"@type": "Person", "name": a.get("name"), "url": a.get("url")})),
+            _ => site,
+        };
+        graph.push(json!({
+            "@type": "BlogPosting",
+            "headline": meta("og:title"),
+            "description": meta("description"),
+            "url": url,
+            "datePublished": date,
+            "dateModified": meta("article:modified_time").unwrap_or(date),
+            "image": meta("og:image"),
+            "author": author,
+        }));
+    }
+    if !trail.is_empty() {
+        let here = (meta("og:title").unwrap_or_default(), data.get("url").map(json_str).unwrap_or_default());
+        let items: Vec<Json> = trail
+            .iter()
+            .chain([&here])
+            .enumerate()
+            .map(|(i, (name, url))| {
+                json!({"@type": "ListItem", "position": i + 1, "name": name, "item": config.absolute(url)})
+            })
+            .collect();
+        graph.push(json!({"@type": "BreadcrumbList", "itemListElement": items}));
+    }
+    if graph.is_empty() {
+        return String::new();
+    }
+    for item in graph.iter_mut().filter_map(Json::as_object_mut) {
+        item.retain(|_, v| !v.is_null() && v != "");
+        if let Some(author) = item.get_mut("author").and_then(Json::as_object_mut) {
+            author.retain(|_, v| !v.is_null());
+        }
+    }
+    let text = json!({"@context": "https://schema.org", "@graph": graph}).to_string().replace('<', "\\u003c");
+    format!("<script type=\"application/ld+json\">{text}</script>\n")
+}
+
+/// `/humans.txt`: who made the site, and with what (humanstxt.org). The author's e-mail address is left out.
+pub fn humans(config: &Config) -> String {
+    let mut out = String::new();
+    if let Some(author) = &config.site.author {
+        out += &format!("/* TEAM */\nAuthor: {}\n", author.name);
+        if let Some(url) = &author.url {
+            out += &format!("Site: {url}\n");
+        }
+        out.push('\n');
+    }
+    out + &format!("/* SITE */\nLanguage: {}\nBuilt with: ombryt, https://ombryt.56k.guru\n", config.site.language)
+}
+
+/// What `process_html` adds to a page besides its own data.
+#[derive(Debug, Default)]
+pub struct Extra {
+    /// More tags for the `<head>`.
+    pub head: String,
+    /// The pages above it (title and URL), for JSON-LD breadcrumbs.
+    pub trail: Vec<(String, String)>,
+}
+
 /// For a site under a path, the link with that path in front: `/a/` → `/repo/a/`. `None` leaves the link alone: it is
 /// not from the root, has the path already, or leads to nothing in this build (and so perhaps outside of the site).
 fn with_base(config: &Config, files: &HashSet<String>, link: &str) -> Option<String> {
@@ -109,7 +212,8 @@ fn with_base(config: &Config, files: &HashSet<String>, link: &str) -> Option<Str
 
 /// Post-processes one HTML page:
 /// - `<link rel="stylesheet" href="/x.css" inline>` and `<script src="/x.js" inline>` become inline elements;
-/// - meta tags (description, Open Graph, Twitter) are added to `<head>`, except those the page already has;
+/// - meta tags (description, Open Graph, Twitter), a canonical link and (`metas.json_ld`) JSON-LD are added to
+///   `<head>`, except those the page already has;
 /// - links from the root get the path of `site.url`, if it has one and they lead to one of `files`;
 /// - with `live`, the live-reload script is added to `<body>`;
 /// - links and element ids are collected for the link check.
@@ -117,19 +221,34 @@ pub fn process_html(
     config: &Config,
     data: &Map<String, Json>,
     files: &HashSet<String>,
+    extra: &Extra,
     html: &str,
     live: bool,
 ) -> anyhow::Result<Processed> {
     let links = Rc::new(RefCell::new(Vec::<String>::new()));
     let ids = Rc::new(RefCell::new(HashSet::<String>::new()));
     let present = Rc::new(RefCell::new(HashSet::<String>::new()));
-    let metas = if config.metas.enabled && data.get("metas") != Some(&Json::Bool(false)) {
-        meta_tags(config, data)
+    let on = config.metas.enabled && data.get("metas") != Some(&Json::Bool(false));
+    let metas = if on { meta_tags(config, data) } else { vec![] };
+    let page_url = data.get("url").and_then(Json::as_str).unwrap_or("/");
+    let noindex = noindex(data);
+    let canonical = if on && !noindex && !config.is_local() {
+        format!("<link rel=\"canonical\" href=\"{}\">\n", escape_xml(&config.absolute(page_url)))
     } else {
-        vec![]
+        String::new()
     };
+    // Its own may be in the body, which comes after the head is written.
+    let mut scripts = html.split("<script").skip(1).filter_map(|s| s.split('>').next());
+    let own_ld = scripts.any(|tag| tag.contains("application/ld+json"));
+    let ld = if on && !noindex && !own_ld && config.metas.json_ld {
+        json_ld(config, data, &extra.trail)
+    } else {
+        String::new()
+    };
+    let head = extra.head.clone();
 
-    let (l1, l2, i1, p1, p2) = (links.clone(), links.clone(), ids.clone(), present.clone(), present.clone());
+    let (l1, l2, i1) = (links.clone(), links.clone(), ids.clone());
+    let (p1, p2, p3) = (present.clone(), present.clone(), present.clone());
     let settings = RewriteStrSettings::new()
         .append_element_content_handler(element!("link[rel=stylesheet][inline][href]", |el| {
             if let Some(css) = read_local(config, &el.get_attribute("href").unwrap_or_default()) {
@@ -185,8 +304,13 @@ pub fn process_html(
             }
             Ok(())
         }))
+        .append_element_content_handler(element!("head link[rel=canonical]", move |_| {
+            p3.borrow_mut().insert("canonical".into());
+            Ok(())
+        }))
         .append_element_content_handler(element!("head", move |el| {
             let metas = metas.clone();
+            let (canonical, ld, head) = (canonical.clone(), ld.clone(), head.clone());
             let present = p2.clone();
             el.on_end_tag(end_tag!(move |end| {
                 let present = present.borrow();
@@ -196,6 +320,11 @@ pub fn process_html(
                         tags += &format!("<meta {attr}=\"{key}\" content=\"{}\">\n", escape_xml(value));
                     }
                 }
+                if !present.contains("canonical") {
+                    tags += &canonical;
+                }
+                tags += &head;
+                tags += &ld;
                 end.before(&tags, ContentType::Html);
                 Ok(())
             }))?;
@@ -572,7 +701,7 @@ pub fn sitemap(config: &Config, pages: &[&Map<String, Json>]) -> String {
     let mut sorted: Vec<&&Map<String, Json>> = pages.iter().collect();
     sorted.sort_by_key(|d| d.get("url").and_then(Json::as_str).unwrap_or("").to_string());
     for d in sorted {
-        if d.get("sitemap") == Some(&Json::Bool(false)) {
+        if d.get("sitemap") == Some(&Json::Bool(false)) || noindex(d) {
             continue;
         }
         let url = config.absolute(d.get("url").and_then(Json::as_str).unwrap_or("/"));
@@ -639,7 +768,7 @@ mod tests {
         let files: HashSet<String> = ["index.html", "a/index.html", "x.png"].map(String::from).into();
         let html = "<a href=\"/\">1</a><a href=\"/a/#b\">2</a><a href=\"/repo/a/\">3</a><a href=\"/other/\">4</a>\
                     <a href=\"a/\">5</a><a href=\"//x.org/a/\">6</a><img src=\"/x.png\" srcset=\"/x.png 2x\">";
-        let p = process_html(&c, &Map::new(), &files, html, false).unwrap();
+        let p = process_html(&c, &Map::new(), &files, &Extra::default(), html, false).unwrap();
         let expected = "<a href=\"/repo/\">1</a><a href=\"/repo/a/#b\">2</a><a href=\"/repo/a/\">3</a>\
                         <a href=\"/other/\">4</a><a href=\"a/\">5</a><a href=\"//x.org/a/\">6</a>\
                         <img src=\"/repo/x.png\" srcset=\"/repo/x.png 2x\">";
@@ -658,7 +787,7 @@ mod tests {
         )
         .unwrap();
         let html = "<html><head><meta name=\"description\" content=\"mine\"></head><body><a href=\"/x\">x</a><h2 id=\"h\">h</h2></body></html>";
-        let p = process_html(&c, &data, &HashSet::new(), html, true).unwrap();
+        let p = process_html(&c, &data, &HashSet::new(), &Extra::default(), html, true).unwrap();
         assert!(p.html.contains("og:title"), "{}", p.html);
         assert!(p.html.contains("content=\"https://example.com/i.png\""), "{}", p.html);
         assert_eq!(p.html.matches("name=\"description\"").count(), 1, "{}", p.html);

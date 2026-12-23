@@ -114,6 +114,8 @@ taxonomy:
   query: post            # which pages count (default: all)
   exclude: [post]        # values that get no page
   url: /archive/{term}/  # the URL of each value's page
+  title: "Posts about {term}"  # its title and description (default: the page's own)
+  description: "All posts tagged {term}."
 ---
 <h1>{% if term %}#{{ term }}{% else %}Archive{% endif %}</h1>
 {% for t in terms %}<a href="{{ t.url }}">{{ t.name }}</a> {% endfor %}
@@ -125,7 +127,7 @@ taxonomy:
 Every page gets `terms` (`[{name, count, url}]`) and `query`, which selects the pages to list: those of the term,
 or all of them on the index page. Only the per-value pages have `term`.
 
-`{term}` is the value as a slug, so values that differ only in case or punctuation (`C++` and `c`) would share a
+In `url`, `{term}` is the value as a slug, so values that differ only in case or punctuation (`C++` and `c`) would share a
 page. The first keeps it and the build warns; `--strict` makes it an error.
 
 ## Errors

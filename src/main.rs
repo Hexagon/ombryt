@@ -6,6 +6,7 @@ mod content;
 mod highlight;
 mod infer;
 mod links;
+mod llms;
 mod markdown;
 mod output;
 mod query;

@@ -17,6 +17,7 @@ pub struct Config {
     pub sitemap: Sitemap,
     pub metas: Metas,
     pub search: SearchIndex,
+    pub llms: Llms,
     /// Directory the config was loaded from; paths in the config are relative to it.
     #[serde(skip)]
     pub root: PathBuf,
@@ -127,6 +128,21 @@ pub struct Metas {
     pub image: Option<String>,
     pub twitter: Option<String>,
     pub generator: bool,
+    /// Describe the pages to search engines as schema.org JSON-LD, unless a page has its own.
+    pub json_ld: bool,
+    /// Write a `/humans.txt` (humanstxt.org) that says who made the site.
+    pub humans: bool,
+}
+
+/// Markdown versions of the pages, `/llms.txt` and `/llms-full.txt`.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Llms {
+    pub enabled: bool,
+    /// Which pages, as a query. Pages with `llms: false` or `sitemap: false` are always left out.
+    pub query: String,
+    /// What the site is about, for `llms.txt`; the site's description if empty.
+    pub description: String,
 }
 
 /// A JSON index of the pages for client-side search (MiniSearch, Fuse.js, Lunr, FlexSearch, …).
@@ -160,6 +176,7 @@ impl Default for Config {
             sitemap: Sitemap::default(),
             metas: Metas::default(),
             search: SearchIndex::default(),
+            llms: Llms::default(),
             root: PathBuf::from("."),
             theme: None,
         }
@@ -238,7 +255,7 @@ impl Default for Sitemap {
 
 impl Default for Metas {
     fn default() -> Self {
-        Metas { enabled: true, image: None, twitter: None, generator: true }
+        Metas { enabled: true, image: None, twitter: None, generator: true, json_ld: false, humans: false }
     }
 }
 
@@ -337,6 +354,13 @@ impl Config {
         let base = self.base();
         let rest = link.strip_prefix(base).filter(|_| !base.is_empty())?;
         if rest.is_empty() { Some("/") } else { Some(rest).filter(|r| r.starts_with(['/', '?', '#'])) }
+    }
+
+    /// Whether `site.url` is this computer: not set, or `ombryt serve`.
+    pub fn is_local(&self) -> bool {
+        let host = self.site.url.split_once("://").map(|(_, rest)| rest).unwrap_or("");
+        let host = host.split(['/', ':']).next().unwrap_or("");
+        host.is_empty() || matches!(host, "localhost" | "127.0.0.1" | "0.0.0.0")
     }
 
     /// `/path` → `https://site/path`. Leaves absolute URLs alone.

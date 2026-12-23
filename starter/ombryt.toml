@@ -22,3 +22,9 @@ json = "/feed.json"
 atom = "/feed.atom"
 content = "full"
 exclude_tags = ["post"]
+
+[llms]
+enabled = true
+
+[metas]
+json_ld = true
