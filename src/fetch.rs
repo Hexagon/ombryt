@@ -82,8 +82,17 @@ impl Remote {
         let wanted = if commit { version.clone() } else { format!("refs/tags/{version}") };
         std::fs::create_dir_all(dir)?;
         git(dir, &["init", "-q", "--template="])?;
-        git(dir, &["fetch", "-q", "--depth=1", "--no-tags", &self.url, &wanted]).with_context(|| {
-            format!("can not fetch {} at {version}; the version has to be a tag or a full commit hash", self.url)
+        git(dir, &["fetch", "-q", "--depth=1", "--no-tags", &self.url, &wanted]).map_err(|e| {
+            let said = e.to_string();
+            let hint = if ["couldn't find remote ref", "not our ref"].iter().any(|s| said.contains(s)) {
+                "; the version has to be a tag or a full commit hash"
+            } else if ["could not read Username", "Authentication failed", "not found"].iter().any(|s| said.contains(s))
+            {
+                "; there is no such repository, or it is private"
+            } else {
+                ""
+            };
+            e.context(format!("can not fetch {} at {version}{hint}", self.url))
         })?;
         // Symbolic links become plain files, so none can lead out of the theme.
         git(dir, &["-c", "core.symlinks=false", "-c", "core.autocrlf=false", "checkout", "-q", "FETCH_HEAD"])?;
@@ -93,12 +102,12 @@ impl Remote {
 
 fn git(dir: &Path, args: &[&str]) -> Result<String> {
     let mut command = Command::new("git");
-    command.arg("-C").arg(dir).args(args).env("GIT_TERMINAL_PROMPT", "0");
+    command.arg("-C").arg(dir).args(args).env("GIT_TERMINAL_PROMPT", "0").env("LC_ALL", "C");
     // Set when ombryt runs from a git hook, and about another repository.
     for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {
         command.env_remove(name);
     }
-    let out = command.output().context("running git, which themes from repositories need")?;
+    let out = command.output().context("can not run git, which themes from repositories need")?;
     if !out.status.success() {
         bail!("git: {}", String::from_utf8_lossy(&out.stderr).trim());
     }
