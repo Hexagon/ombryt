@@ -69,6 +69,22 @@ A page's URL comes from its path. Directory and file names are made into slugs (
 `url: /somewhere/` in the front matter sets the URL directly; `url: /404.html` writes that file. Two pages with the
 same URL stop the build.
 
+## Links between files
+
+Link to another page or file as you would on GitHub, by its path from the file you are writing in:
+
+```markdown
+See [installation](guide/installation.md#linux).
+
+![The editor](images/editor.png)
+```
+
+ombryt turns a relative path to a source file into the URL it gets on the site (`/guide/installation/#linux`), so the
+same markdown works in the repository, in an editor and on the site. This also covers `href`, `src` and `srcset` in
+HTML inside markdown. Other links are left as they are: URLs, paths from the root (`/guide/installation/`), and
+relative paths that name no source file. A path that leads out of the source directory, or to a draft, is reported
+by the [link check](/guide/features/#link-check).
+
 ## Dates
 
 `date` and `updated` can be given in the front matter as `2023-09-21`, `2023-09-21 10:00:00`, or RFC 3339

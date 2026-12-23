@@ -2,6 +2,7 @@
 
 use crate::config::Config;
 use crate::content::{self, Kind, Page};
+use crate::links::{self, Targets};
 use crate::markdown::Renderer;
 use crate::output::{self, Processed};
 use crate::query::quote;
@@ -169,11 +170,20 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
 
     // 1. Markdown bodies, in parallel. Their HTML and toc become page data, so listings and feeds can use them.
     let mut pages = source.pages;
-    pages.par_iter_mut().filter(|p| p.kind == Kind::Markdown).for_each(|p| {
+    let mut targets: Targets = pages.iter().map(|p| (p.src.clone(), p.url().to_string())).collect();
+    targets.extend(source.assets.iter().map(|(_, to)| {
+        let path = to.to_string_lossy().replace('\\', "/");
+        let url = links::asset_url(&path);
+        (path, url)
+    }));
+    pages.par_iter_mut().filter(|p| p.kind == Kind::Markdown).try_for_each(|p| -> Result<()> {
         let r = md.render(&p.body);
-        p.data.insert("content".into(), Json::String(r.html));
+        let html = links::rewrite(config, &targets, &p.src, p.url(), &r.html)
+            .with_context(|| format!("rewriting links in {}", p.src))?;
+        p.data.insert("content".into(), Json::String(html));
         p.data.insert("toc".into(), serde_json::to_value(&r.toc).unwrap_or(Json::Null));
-    });
+        Ok(())
+    })?;
 
     // 2. Taxonomy pages.
     let mut warnings = Vec::new();
@@ -278,7 +288,7 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     let mut links: Vec<(String, Vec<String>)> = Vec::new();
     for (p, proc) in pages.iter().zip(processed) {
         if let Some(proc) = proc {
-            let url = p.data.get("url").and_then(Json::as_str).unwrap_or("/").to_string();
+            let url = p.url().to_string();
             ids.insert(p.out.to_string_lossy().replace('\\', "/"), proc.ids);
             links.push((url, proc.links));
         }

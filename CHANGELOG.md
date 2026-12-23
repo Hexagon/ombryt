@@ -8,6 +8,12 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- Relative links to source files work: `[x](guide/usage.md#intro)` and `![](pic.png)` in markdown, and `href`, `src`
+  and `srcset` in HTML inside it, become the URL the file gets on the site. The same markdown then works on GitHub.
+  Before, links to `.md` files were always broken, and links to files worked only from index pages. If a relative
+  link fits both a file next to the source and one next to the page's URL, it now means the first.
+- The GitHub Action works on Windows runners without `unzip`, which GitHub's `windows-latest` no longer has.
+
 ## 0.1.2 (2026-11-28)
 
 Fixes; working sites build the same, except where noted.
