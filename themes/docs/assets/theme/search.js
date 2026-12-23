@@ -4,6 +4,8 @@
   const input = document.getElementById("search");
   const box = document.getElementById("results");
   if (!input || !box) return;
+  // No "/" key to press on a touch screen.
+  if (matchMedia("(pointer: coarse)").matches) input.placeholder = input.placeholder.replace(" (press /)", "");
   let docs = null;
   // The site may be under a path (https://user.github.io/repo): the index has URLs from the site's own root.
   const base = new URL("..", document.currentScript.src).pathname.replace(/\/$/, "");

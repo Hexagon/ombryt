@@ -32,7 +32,7 @@ mark { background: #e8ac4c55; color: inherit; }
 .side ul ul { margin-left: 0.8rem; border-left: 1px solid var(--line); padding-left: 0.6rem; }
 .side .nav-links { margin-top: 1rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
 .crumbs { color: var(--muted); font-size: 0.88em; margin: 0.6rem 0 -0.6rem; }
-.menu-toggle, .menu-button { display: none; }
+.menu-toggle, .menu-button, .side .top-links { display: none; }
 .side h4, .toc h4 { margin: 1.2rem 0 0.3rem; color: var(--muted); font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.06em; }
 .side ul, .toc ul { list-style: none; padding: 0; margin: 0; }
 .side li a, .toc li a { display: block; padding: 0.15rem 0; color: var(--fg); text-decoration: none; }
@@ -59,9 +59,13 @@ pre, table { max-width: 100%; }
   body { font-size: 15.5px; }
   .doc { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0.75rem 1rem 1.5rem; }
   .top { flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.6rem 1rem; position: static; }
-  .top nav { margin-left: auto; gap: 0.9rem; }
-  #search { order: 3; flex: 1 1 100%; }
-  #results { top: 6.5rem; position: absolute; }
+  /* The header's links are in the menu. A page without the menu keeps them, below the title and the search. */
+  .top nav { order: 3; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
+  #search ~ nav { margin-left: 0; }
+  body:has(.side .top-links) .top nav { display: none; }
+  .side .top-links:not(:empty) { display: block; }
+  #search { flex: 1 1 10rem; min-width: 0; }
+  #results { top: auto; margin-top: 0.3rem; position: absolute; } /* right below the header, whatever its height */
   .menu-button { display: inline-flex; align-items: center; gap: 0.4rem; justify-self: start; cursor: pointer;
     color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 0.3rem 0.7rem; font-size: 0.9em; }
   .menu-button::before { content: "☰"; }
