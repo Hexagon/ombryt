@@ -7,7 +7,8 @@ nav_order: 8
 
 A script copies your pages, images and settings into a new ombryt project. The old site is only read.
 
-1. [Install ombryt](/guide/getting-started/#install), Python 3.11 or later, and PyYAML (`pip install pyyaml`).
+1. [Install ombryt](/guide/getting-started/#install) (0.1.3 or later if the site is under a path, such as
+   `you.github.io/project`), Python 3.11 or later, and PyYAML (`pip install pyyaml`).
 2. Download [migrate.py](/migrate.py) and run it:
 
    ```sh
@@ -24,7 +25,8 @@ A script copies your pages, images and settings into a new ombryt project. The o
 
 It knows [MkDocs](/guide/migrating-from-mkdocs/), [Docusaurus](/guide/migrating-from-docusaurus/),
 [VitePress](/guide/migrating-from-vitepress/), [Jekyll](/guide/migrating-from-jekyll/) and
-[Hugo](/guide/migrating-from-hugo/). Any other directory of markdown becomes a documentation site.
+[Hugo](/guide/migrating-from-hugo/). A plain folder of markdown needs no move: see
+[Documentation sites](/guide/docs-sites/).
 From Lume or Eleventy, the templates can come along: see [Coming from Lume](/guide/migrating-from-lume/).
 
 ## What moves
@@ -88,7 +90,6 @@ ombryt is small, and leaves some things out. Check this list before you move.
 
 | Missing | Instead |
 | ------- | ------- |
-| Sites under a path (`you.github.io/project`) with the built-in themes | Use a (sub)domain of its own. Support is [planned](https://github.com/Hexagon/ombryt/blob/main/ROADMAP.md). |
 | Plugins, shortcodes, components in markdown | HTML in the markdown, or a [template page](/guide/templates/#template-pages) |
 | Several languages | A directory per language works, but nothing links the translations |
 | Several versions of the docs | Build each version to a (sub)domain of its own |

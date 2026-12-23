@@ -1353,7 +1353,7 @@ def main():
     style = "a blog" if site.blog else "documentation"
     print(f"{site.kind} site, taken as {style}: {len(site.pages)} pages and {len(site.assets)} files in {args.new}")
     if urlsplit(site.url).path.strip("/"):
-        note("The site is under a path, which ombryt's themes do not support yet: use a domain of its own", site.url)
+        note("The site is under a path: use ombryt 0.1.3 or later", site.url)
     if todo:
         print("\nLeft for you:")
         for what, where in todo.items():

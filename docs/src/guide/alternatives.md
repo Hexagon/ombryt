@@ -31,8 +31,7 @@ maintain. Other generators do more, and are better for some sites. Checked in De
 
 ## What ombryt does not do
 
-Translations, versioned docs, image processing, pagination, plugins, and (so far) sites under a path such as
-`you.github.io/project` with the built-in themes. [Gaps](/guide/migrating/#gaps-and-what-to-do-about-them) has a
+Translations, versioned docs, image processing, pagination and plugins. [Gaps](/guide/migrating/#gaps-and-what-to-do-about-them) has a
 way around for each. It is also young: there are two built-in looks, and few themes by others.
 
 ## Try it with your own site
