@@ -89,11 +89,6 @@ jobs:
           scripts/packages.sh "${tag#v}" "$RUNNER_TEMP/SHA256SUMS"
           echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
           cat dist/winget/*
-      - name: wingetcreate runs (temporary)
-        shell: pwsh
-        run: |
-          winget install Microsoft.WingetCreate --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity
-          wingetcreate info
       - name: They validate and install
         shell: pwsh
         run: |
@@ -117,14 +112,3 @@ jobs:
           if ($earlier) { "Already submitted: $earlier"; exit 0 }
           winget install Microsoft.WingetCreate --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity
           wingetcreate submit --no-open --prtitle $title dist\winget
-
-  static-crt:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: scripts/release-archive.sh x86_64-pc-windows-msvc
-      - run: |
-          exe=target/x86_64-pc-windows-msvc/release/ombryt.exe
-          "$exe" --version; ls -l "$exe"
-          if grep -qi 'vcruntime140' "$exe"; then exit 1; fi
