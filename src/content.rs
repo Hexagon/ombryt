@@ -30,6 +30,12 @@ pub struct Page {
     pub html: bool,
 }
 
+impl Page {
+    pub fn url(&self) -> &str {
+        self.data.get("url").and_then(Json::as_str).unwrap_or("/")
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct Source {
     pub pages: Vec<Page>,

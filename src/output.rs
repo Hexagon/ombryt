@@ -225,7 +225,7 @@ pub fn check_links(
 }
 
 /// The site-absolute path a link points to, or `None` for external links.
-fn internal(config: &Config, page_url: &str, link: &str) -> Option<String> {
+pub fn internal(config: &Config, page_url: &str, link: &str) -> Option<String> {
     let link = link.trim();
     if link.is_empty() {
         return None;

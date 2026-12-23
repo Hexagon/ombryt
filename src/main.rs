@@ -4,6 +4,7 @@ mod build;
 mod config;
 mod content;
 mod highlight;
+mod links;
 mod markdown;
 mod output;
 mod query;

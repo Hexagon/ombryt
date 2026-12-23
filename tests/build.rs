@@ -149,3 +149,20 @@ fn nav_keeps_children_of_titles_with_apostrophes() {
     ombryt(dir, &["build", "--strict"]);
     assert!(read(dir, "index.html").contains(">Release one</a>"));
 }
+
+#[test]
+fn relative_links_to_source_files() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    ombryt(dir, &["init", "--theme", "docs"]);
+    let page = "---\ntitle: Links\n---\n\n[usage](usage.md) [home][h] ![pic](pic.png) <img src=\"pic.png\">\n\n\
+                ## A [setup](installation.md) heading\n\n`[x](usage.md)`\n\n[h]: ../index.md\n";
+    std::fs::write(dir.join("src/guide/links.md"), page).unwrap();
+    std::fs::write(dir.join("src/guide/pic.png"), "png").unwrap();
+    ombryt(dir, &["build", "--strict"]);
+    let html = read(dir, "guide/links/index.html");
+    assert!(html.contains("<a href=\"/guide/usage/\">usage</a> <a href=\"/\">home</a>"), "{html}");
+    assert_eq!(html.matches("src=\"/guide/pic.png\"").count(), 2, "{html}");
+    assert!(html.contains("<a href=\"/guide/installation/\">setup</a> heading"), "{html}");
+    assert!(html.contains("<code>[x](usage.md)</code>"), "{html}");
+}
