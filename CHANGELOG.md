@@ -8,6 +8,10 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+## 0.2.2 (2026-12-23)
+
+- Docs theme: the breadcrumb links to the pages above, and has all of them.
+
 ## 0.2.1 (2026-12-23)
 
 - Docs theme: on narrow screens the header is the title and the search on one row, and `top_links` are in the menu

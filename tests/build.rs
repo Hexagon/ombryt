@@ -308,6 +308,8 @@ fn markdown_and_tags_for_machines() {
             .starts_with("URL: https://docs.test/post/\nDate: 2026-01-02\n\n# A </script> post\n\nSee [me]")
     );
     assert_eq!(post["@graph"][0]["image"], "https://docs.test/x.png");
+    let page = read(dir, "guide/installation/index.html");
+    assert!(page.contains("aria-label=\"Breadcrumb\"><a href=\"/guide/\">Guide</a></nav>"), "{page}");
     let crumbs = &ld("guide/installation/index.html")["@graph"][0]["itemListElement"];
     assert_eq!((&crumbs[0]["name"], &crumbs[0]["item"]), (&"Guide".into(), &"https://docs.test/guide/".into()));
     assert_eq!(crumbs[1]["name"], "Installation");

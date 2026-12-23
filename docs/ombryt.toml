@@ -13,3 +13,6 @@ src = "src"
 out = "_site"
 theme = "docs"
 strict_links = true
+
+[metas]
+image = "/share.png"
