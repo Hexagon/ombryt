@@ -11,6 +11,11 @@ its section, and puts the section in the release notes.
 - `ombryt serve docs` works on a plain folder of markdown, without `ombryt.toml`, `src/` or front matter: README files
   are index pages, titles come from headings, the navigation follows the directories, and headings have GitHub's ids.
   `build.infer = true` does the same in other projects. `build` and `serve` take the directory as an argument.
+- Sites under a path (`https://user.github.io/repo`) work: links from the root that lead to a page or file of the site
+  get the path, in the docs theme, starters, templates and markdown alike. The link check accepts links with the path.
+  The reusable docs workflow uses the address GitHub Pages has when neither `ombryt.toml` nor its `url` input sets one.
+- Symbolic links to missing files or to directories are skipped with a warning. Before, they stopped the build.
+- Docs theme: long words and inline code wrap, so pages do not get wider than a phone.
 - Fixed: some JavaScript code blocks (an indented comment of several lines after `return x`) made the build hang.
 - Relative links to source files work: `[x](guide/usage.md#intro)` and `![](pic.png)` in markdown, and `href`, `src`
   and `srcset` in HTML inside it, become the URL the file gets on the site. The same markdown then works on GitHub.

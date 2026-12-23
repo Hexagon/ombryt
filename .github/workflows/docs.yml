@@ -17,7 +17,7 @@ on:
   workflow_call:
     inputs:
       path:
-        description: "The directory with ombryt.toml"
+        description: "The directory with ombryt.toml, or a folder of markdown"
         type: string
         default: docs
       output:
@@ -37,7 +37,7 @@ on:
         type: boolean
         default: true
       url:
-        description: "Build for this URL instead of site.url"
+        description: "Build for this URL instead of site.url (without either: the address GitHub Pages has)"
         type: string
         default: ""
     outputs:
@@ -50,16 +50,26 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v4
       - uses: Hexagon/ombryt@v0
         with:
           version: ${{ inputs.version }}
+      - name: Does ombryt.toml have a site.url?
+        id: config
+        env:
+          DIR: ${{ inputs.path }}
+        run: |
+          if ! grep -Eqs '^[[:space:]]*url[[:space:]]*=' "$DIR/ombryt.toml"; then echo "no_url=true" >> "$GITHUB_OUTPUT"; fi
+      - id: pages
+        if: inputs.deploy && !inputs.url && steps.config.outputs.no_url
+        uses: actions/configure-pages@v5
       - name: Build
         env:
           DIR: ${{ inputs.path }}
           STRICT: ${{ inputs.strict }}
-          URL: ${{ inputs.url }}
+          URL: ${{ inputs.url || steps.pages.outputs.base_url }}
         run: |
           set -- -C "$DIR" build
           [ "$STRICT" = true ] && set -- "$@" --strict

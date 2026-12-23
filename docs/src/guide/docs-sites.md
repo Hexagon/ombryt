@@ -142,11 +142,11 @@ Then pick "GitHub Actions" as the source under Settings → Pages. A custom doma
 
 | Input | Default | |
 | ----- | ------- | - |
-| `path` | `docs` | the directory with `ombryt.toml` |
+| `path` | `docs` | the directory with `ombryt.toml`, or [a folder of markdown](#a-folder-you-already-have) |
 | `version` | `latest` | the ombryt version, such as `0.1.2` |
 | `strict` | `true` | fail on broken links |
 | `deploy` | `true` | `false` builds (and checks) without deploying, for pull requests |
-| `url` | the site's | override `site.url`, e.g. for a preview |
+| `url` | the site's | override `site.url`, e.g. for a preview. Without either, the address GitHub Pages has for the repository |
 
 With `deploy: false` the workflow is a check that the docs build, which suits pull requests:
 

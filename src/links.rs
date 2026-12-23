@@ -56,6 +56,26 @@ fn resolve(config: &Config, targets: &Targets, src: &str, page_url: &str, link: 
     Some(format!("{}{rest}", url.replace('&', "&amp;")))
 }
 
+/// Applies `url` to each link of a `srcset` (`a.png 1x, b.png 2x`). `None` when nothing changes.
+pub fn map_srcset(old: &str, url: impl Fn(&str) -> Option<String>) -> Option<String> {
+    // A data: URL has commas of its own.
+    if old.contains("data:") {
+        return None;
+    }
+    let mut changed = false;
+    let items: Vec<String> = old
+        .split(',')
+        .map(|item| {
+            let item = item.trim();
+            let (link, size) = item.split_at(item.find(char::is_whitespace).unwrap_or(item.len()));
+            let new = url(link);
+            changed |= new.is_some();
+            format!("{}{size}", new.unwrap_or_else(|| link.to_string()))
+        })
+        .collect();
+    changed.then(|| items.join(", "))
+}
+
 /// Rewrites the links in a page's rendered markdown, HTML written in the markdown included.
 pub fn rewrite(config: &Config, targets: &Targets, src: &str, page_url: &str, html: &str) -> Result<String> {
     let url = |link: &str| resolve(config, targets, src, page_url, link);
@@ -69,21 +89,7 @@ pub fn rewrite(config: &Config, targets: &Targets, src: &str, page_url: &str, ht
         .append_element_content_handler(element!("a[href]", |el| attr(el, "href")))
         .append_element_content_handler(element!("[src]", |el| attr(el, "src")))
         .append_element_content_handler(element!("[srcset]", |el| {
-            // `a.png 1x, b.png 2x`; a data: URL has commas of its own.
-            let old = el.get_attribute("srcset").unwrap_or_default();
-            if old.contains("data:") {
-                return Ok(());
-            }
-            let new: Vec<String> = old
-                .split(',')
-                .map(|item| {
-                    let item = item.trim();
-                    let (link, size) = item.split_at(item.find(char::is_whitespace).unwrap_or(item.len()));
-                    format!("{}{size}", url(link).unwrap_or_else(|| link.to_string()))
-                })
-                .collect();
-            let new = new.join(", ");
-            if new != old {
+            if let Some(new) = el.get_attribute("srcset").and_then(|old| map_srcset(&old, url)) {
                 el.set_attribute("srcset", &new)?;
             }
             Ok(())

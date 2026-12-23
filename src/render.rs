@@ -280,8 +280,7 @@ impl Templates {
             format_date(&text, &f).ok_or_else(|| error(format!("date: can not format {text:?} as {f:?}")))
         });
         let site_url = config.site.url.clone();
-        let base = site_url.split_once("://").and_then(|(_, r)| r.find('/').map(|i| r[i..].to_string()));
-        let base = base.unwrap_or_default().trim_end_matches('/').to_string();
+        let base = config.base().to_string();
         env.add_filter("url", move |v: Value, absolute: Option<bool>| -> String {
             let url = v.to_string();
             if url.contains("://") || url.starts_with("//") {
