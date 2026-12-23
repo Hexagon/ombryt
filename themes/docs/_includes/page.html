@@ -2,39 +2,26 @@
 layout: base.html
 ---
 {#- The navigation: pages without a parent, ordered by nav_order, with up to two levels of children (parent: <title>).
-    The same order gives the previous and next links. -#}
+    With build.infer it follows the directories, at any depth. The same order gives the previous and next links. -#}
+{%- set by = "parent_url" if site.infer else "parent" -%}
+{%- set key = "url" if site.infer else "title" -%}
+{%- set order = "nav_order src" if site.infer else "nav_order title" -%}
+{%- set depth = 99 if site.infer else 3 -%}
 {%- set ns = namespace(flat=[]) -%}
-{%- set top = search.pages("nav_exclude!=true parent=", "nav_order title") -%}
-{%- for a in top if a.title -%}
-  {%- set ns.flat = ns.flat + [a] -%}
-  {%- for b in search.pages('nav_exclude!=true parent="' ~ a.title ~ '"', "nav_order title") -%}
-    {%- set ns.flat = ns.flat + [b] -%}
-    {%- for c in search.pages('nav_exclude!=true parent="' ~ b.title ~ '"', "nav_order title") -%}
-      {%- set ns.flat = ns.flat + [c] -%}
-    {%- endfor -%}
-  {%- endfor -%}
+{%- set top = search.pages("nav_exclude!=true " ~ by ~ "=", order) -%}
+{%- for p in top if p.title recursive -%}
+  {%- set ns.flat = ns.flat + [p] -%}
+  {%- if loop.depth < depth %}{{ loop(search.pages('nav_exclude!=true ' ~ by ~ '="' ~ p[key] ~ '"', order)) }}{% endif -%}
 {%- endfor -%}
 <div class="doc">
   <input type="checkbox" id="menu" class="menu-toggle" aria-label="Menu"><label for="menu" class="menu-button">Menu</label>
   <aside class="side">
     <ul>
-    {%- for a in top if a.title %}
-      <li><a href="{{ a.url }}"{% if a.url == url %} aria-current="page"{% endif %}>{{ a.nav_title or a.title }}</a>
-        {%- set kids = search.pages('nav_exclude!=true parent="' ~ a.title ~ '"', "nav_order title") %}
+    {%- for p in top if p.title recursive %}
+      <li><a href="{{ p.url }}"{% if p.url == url %} aria-current="page"{% endif %}>{{ p.nav_title or p.title }}</a>
+        {%- set kids = search.pages('nav_exclude!=true ' ~ by ~ '="' ~ p[key] ~ '"', order) if loop.depth < depth else [] %}
         {%- if kids %}
-        <ul>
-          {%- for b in kids %}
-          <li><a href="{{ b.url }}"{% if b.url == url %} aria-current="page"{% endif %}>{{ b.nav_title or b.title }}</a>
-            {%- set grandkids = search.pages('nav_exclude!=true parent="' ~ b.title ~ '"', "nav_order title") %}
-            {%- if grandkids %}
-            <ul>
-              {%- for c in grandkids %}
-              <li><a href="{{ c.url }}"{% if c.url == url %} aria-current="page"{% endif %}>{{ c.nav_title or c.title }}</a></li>
-              {%- endfor %}
-            </ul>
-            {%- endif %}
-          </li>
-          {%- endfor %}
+        <ul>{{ loop(kids) }}
         </ul>
         {%- endif %}
       </li>

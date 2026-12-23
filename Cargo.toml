@@ -27,7 +27,7 @@ serde_yaml_ng = "0.10"
 syntect = { version = "5.3", default-features = false, features = ["html", "parsing", "regex-fancy"] }
 tiny_http = "0.12"
 toml = "1"
-two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
+two-face = { version = "0.5.3", default-features = false, features = ["syntect-fancy"] }
 walkdir = "2.5"
 
 [dev-dependencies]

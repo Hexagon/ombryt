@@ -4,6 +4,7 @@ mod build;
 mod config;
 mod content;
 mod highlight;
+mod infer;
 mod links;
 mod markdown;
 mod output;
@@ -33,6 +34,8 @@ struct Cli {
 enum Command {
     /// Build the site into the output directory.
     Build {
+        /// The project directory, or a folder of markdown.
+        dir: Option<PathBuf>,
         /// Include pages with `draft: true`.
         #[arg(long)]
         drafts: bool,
@@ -45,6 +48,8 @@ enum Command {
     },
     /// Build, serve on localhost, rebuild on changes and reload the browser.
     Serve {
+        /// The project directory, or a folder of markdown.
+        dir: Option<PathBuf>,
         #[arg(short, long, default_value_t = 8000)]
         port: u16,
         #[arg(long, default_value = "127.0.0.1")]
@@ -98,14 +103,15 @@ pub fn print_report(report: &build::Report) {
 
 fn run() -> Result<()> {
     let cli = Cli::parse();
+    let root = |dir: Option<PathBuf>| dir.map(|d| cli.root.join(d)).unwrap_or_else(|| cli.root.clone());
     match cli.command {
-        Command::Build { drafts, strict, url } => {
-            let mut config = config::Config::load(&cli.root)?;
+        Command::Build { dir, drafts, strict, url } => {
+            let mut config = config::Config::load(&root(dir))?;
             config.build.strict_links |= strict;
             let report = build::build(&config, &build::Options { drafts, site_url: url, ..Default::default() })?;
             print_report(&report);
         }
-        Command::Serve { port, host, drafts, open } => serve::serve(&cli.root, &host, port, drafts, open)?,
+        Command::Serve { dir, port, host, drafts, open } => serve::serve(&root(dir), &host, port, drafts, open)?,
         Command::Init { dir, force, theme } => scaffold::init(&cli.root.join(dir), force, theme.as_deref())?,
         Command::New { title, section, draft } => {
             let config = config::Config::load(&cli.root)?;

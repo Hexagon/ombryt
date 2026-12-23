@@ -5,7 +5,7 @@ use crate::config::Config;
 use crate::util::{self, merge, normalize_tags, slugify, split_date_prefix};
 use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value as Json};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,6 +28,8 @@ pub struct Page {
     pub out: PathBuf,
     /// Whether the output is HTML (and so gets a layout's post-processing, metas and link checks).
     pub html: bool,
+    /// An index page made for a directory without one (`build.infer`).
+    pub generated: bool,
 }
 
 impl Page {
@@ -41,6 +43,8 @@ pub struct Source {
     pub pages: Vec<Page>,
     /// Static files: (absolute source path, path relative to the output directory).
     pub assets: Vec<(PathBuf, PathBuf)>,
+    /// With `build.infer`: directories (relative to the source directory) and the URLs of their index pages.
+    pub dirs: Vec<(String, String)>,
 }
 
 /// Splits `---` YAML or `+++` TOML front matter off a source file.
@@ -105,7 +109,12 @@ fn rel_string(path: &Path) -> String {
 pub fn load(config: &Config, drafts: bool) -> Result<Source> {
     let src = config.src_dir();
     if !src.is_dir() {
-        bail!("source directory {} does not exist", src.display());
+        let hint = if config.root.join("docs").is_dir() {
+            "; for the docs in docs/, run `ombryt serve docs`"
+        } else {
+            "; a folder with .md files works without one"
+        };
+        bail!("source directory {} does not exist{hint}", src.display());
     }
     let templates = config.templates_dir();
     let mut source = Source::default();
@@ -120,7 +129,13 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
 
     let walker = walkdir::WalkDir::new(&src).sort_by_file_name().into_iter().filter_entry(|e| {
         let name = e.file_name().to_string_lossy();
-        e.depth() == 0 || !(name.starts_with('.') || name.starts_with('_') || e.path() == templates)
+        // When the source is the project itself, its config, theme and output are in there too.
+        let own = e.path() == templates
+            || e.path() == config.out_dir()
+            || e.path() == config.root.join(crate::config::FILE_NAME)
+            || config.theme.as_ref().and_then(|t| t.dir()).is_some_and(|d| e.path() == d)
+            || config.build.infer && name == "node_modules";
+        e.depth() == 0 || !(name.starts_with('.') || name.starts_with('_') || own)
     });
     for entry in walker {
         let entry = entry?;
@@ -154,8 +169,15 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
         if !drafts && data.get("draft").and_then(Json::as_bool) == Some(true) {
             continue;
         }
-        let page = make_page(config, rel, &rel_str, kind, body, data)?;
-        source.pages.push(page);
+        // GitHub shows a directory's README; on the site it is the index page.
+        let readme = config.build.infer
+            && name.eq_ignore_ascii_case("readme.md")
+            && !["index.md", "index.jinja", "index.html"].iter().any(|n| parent.join(n).exists());
+        let named = if readme { rel.with_file_name("index.md") } else { rel.to_path_buf() };
+        source.pages.push(make_page(config, &named, &rel_str, kind, body, data)?);
+    }
+    if config.build.infer {
+        add_indexes(config, &src, &cascade, &mut source)?;
     }
 
     let mut seen: HashMap<PathBuf, String> = HashMap::new();
@@ -165,6 +187,32 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
         }
     }
     Ok(source)
+}
+
+/// Lists the directories that have pages, and makes an index page for those without one.
+fn add_indexes(
+    config: &Config,
+    src: &Path,
+    cascade: &HashMap<PathBuf, Map<String, Json>>,
+    source: &mut Source,
+) -> Result<()> {
+    let mut dirs = BTreeSet::new();
+    for page in source.pages.iter().filter(|p| p.html) {
+        dirs.extend(Path::new(&page.src).ancestors().skip(1).map(Path::to_path_buf));
+    }
+    let mut taken: HashSet<PathBuf> = source.pages.iter().map(|p| p.out.clone()).collect();
+    taken.extend(source.assets.iter().map(|(_, to)| to.clone()));
+    for dir in dirs {
+        let rel = dir.join("index.md");
+        let data = cascade.get(&src.join(&dir)).or_else(|| cascade.get(src)).cloned().unwrap_or_default();
+        let mut page = make_page(config, &rel, &rel_string(&rel), Kind::Markdown, String::new(), data)?;
+        source.dirs.push((rel_string(&dir), page.url().to_string()));
+        if taken.insert(page.out.clone()) {
+            page.generated = true;
+            source.pages.push(page);
+        }
+    }
+    Ok(())
 }
 
 fn make_page(
@@ -240,7 +288,7 @@ fn make_page(
         data.insert("reading".into(), serde_json::json!({"words": words, "minutes": minutes.max(1)}));
         data.insert("source".into(), Json::String(body.trim().to_string()));
     }
-    Ok(Page { src: rel_str.to_string(), kind, body, data, out, html })
+    Ok(Page { src: rel_str.to_string(), kind, body, data, out, html, generated: false })
 }
 
 #[cfg(test)]

@@ -125,6 +125,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn indented_comment_after_return_ends() {
+        // The JavaScript grammar in two-face 0.5.2 never got past this.
+        assert!(highlight("return x\n  /* a\n b */\n", "js", "hl-").is_some());
+    }
+
+    #[test]
     fn highlights_known_languages() {
         let html = highlight("fn main() {}\n", "rust", "hl-").unwrap();
         assert!(html.contains("hl-"), "{html}");

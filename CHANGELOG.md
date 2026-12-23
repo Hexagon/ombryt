@@ -8,6 +8,10 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- `ombryt serve docs` works on a plain folder of markdown, without `ombryt.toml`, `src/` or front matter: README files
+  are index pages, titles come from headings, the navigation follows the directories, and headings have GitHub's ids.
+  `build.infer = true` does the same in other projects. `build` and `serve` take the directory as an argument.
+- Fixed: some JavaScript code blocks (an indented comment of several lines after `return x`) made the build hang.
 - Relative links to source files work: `[x](guide/usage.md#intro)` and `![](pic.png)` in markdown, and `href`, `src`
   and `srcset` in HTML inside it, become the URL the file gets on the site. The same markdown then works on GitHub.
   Before, links to `.md` files were always broken, and links to files worked only from index pages. If a relative
