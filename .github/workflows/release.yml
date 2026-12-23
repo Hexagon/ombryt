@@ -10,7 +10,9 @@ name: release
 # - the major version tag (v0, v1, …) moved to this release, for `uses: Hexagon/ombryt@v0` and the reusable docs
 #   workflow.
 #
-# A release made by hand on GitHub (which makes the tag) gets the files and these notes ahead of its own text. Run
+# A release made by hand on GitHub (which makes the tag) gets the files and these notes ahead of its own text. It is a
+# pre-release until it has the files, so that "latest", which the setup action installs, always has something to
+# download. If the build fails it stays one, and the release before it stays the latest. Run
 # by hand with a tag (Actions → release → Run workflow), it makes that tag's archives and release again.
 on:
   push:
@@ -28,6 +30,19 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
+  hold:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: A release made by hand is not the latest before it has its files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          files=$(gh release view "$TAG" --json assets --jq '.assets | length' 2> /dev/null || echo none)
+          if [ "$files" = 0 ]; then gh release edit "$TAG" --prerelease; fi
+
   check:
     runs-on: ubuntu-latest
     steps:
@@ -92,7 +107,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: build
+    needs: [hold, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write # the release
@@ -163,6 +178,14 @@ jobs:
             fi
             gh release upload "$TAG" dist/* --clobber
             gh release edit "$TAG" --notes-file notes.md
+            # It has its files now, so it can be the latest, unless a newer version already is.
+            held=$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)
+            case "$TAG" in *-*) held=false ;; esac
+            if [ "$held" = true ]; then
+              current=$(gh api "repos/$REPO/releases/latest" --jq .tag_name 2> /dev/null) || current=$TAG
+              newest=$(printf '%s\n' "$current" "$TAG" | sort -V | tail -n 1)
+              gh release edit "$TAG" --prerelease=false --latest="$([ "$newest" = "$TAG" ] && echo true || echo false)"
+            fi
           else
             gh release create "$TAG" dist/* --verify-tag --title "ombryt ${TAG#v}" --notes-file notes.md
           fi
