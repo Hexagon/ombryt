@@ -35,7 +35,7 @@ them already. They come from the page:
 | Tag | From |
 | --- | ---- |
 | `description`, `og:description` | `metas.description`, `description`, `intro`, or the site description |
-| `og:title` | `metas.title` or `title` |
+| `og:title` | `metas.title`, `seo_title` or `title` |
 | `og:image`, `twitter:image` | `metas.image` or `[metas] image` in `ombryt.toml` |
 | `og:type` | `article` for pages with a date, otherwise `website` |
 | `article:published_time` | `date` and `updated` |

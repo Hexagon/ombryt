@@ -81,7 +81,7 @@ each page follow the same order. Other fields the theme reads:
 
 | Field | |
 | ----- | - |
-| `seo_title` | the whole text of `<title>`, for search engines, instead of the title and the site's name |
+| `seo_title` | the whole text of `<title>`, for search engines and link previews, instead of the title and the site's name |
 | `nav_title` | a shorter title for the sidebar and the pager |
 | `nav_exclude: true` | leave the page out of the navigation |
 | `hide_title: true` | no `<h1>` from the title (when the page has its own) |

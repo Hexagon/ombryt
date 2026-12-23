@@ -62,7 +62,9 @@ pub fn description(config: &Config, data: &Map<String, Json>) -> Option<String> 
 fn meta_tags(config: &Config, data: &Map<String, Json>) -> Vec<(String, String, String)> {
     let metas = data.get("metas").and_then(Json::as_object);
     let get = |key: &str| resolve(data, metas.and_then(|m| m.get(key)));
-    let title = get("title").or_else(|| data.get("title").map(json_str)).unwrap_or_else(|| config.site.title.clone());
+    let field = |key: &str| data.get(key).map(json_str).filter(|s| !s.is_empty());
+    let title = get("title").or_else(|| field("seo_title")).or_else(|| data.get("title").map(json_str));
+    let title = title.unwrap_or_else(|| config.site.title.clone());
     let description = description(config, data).unwrap_or_else(|| inline_text(config, &config.site.description));
     let site_name = get("site").unwrap_or_else(|| config.site.title.clone());
     let image = get("image").or_else(|| config.metas.image.clone()).map(|i| config.absolute(&i));
@@ -158,7 +160,11 @@ fn json_ld(config: &Config, data: &Map<String, Json>, trail: &[(String, String)]
         }));
     }
     if !trail.is_empty() {
-        let here = (meta("og:title").unwrap_or_default(), data.get("url").map(json_str).unwrap_or_default());
+        // `seo_title` is for the page as a whole; in the trail it has the name that the navigation has.
+        let own =
+            resolve(data, data.get("metas").and_then(|m| m.get("title"))).or_else(|| data.get("title").map(json_str));
+        let here =
+            (own.or_else(|| meta("og:title")).unwrap_or_default(), data.get("url").map(json_str).unwrap_or_default());
         let items: Vec<Json> = trail
             .iter()
             .chain([&here])
