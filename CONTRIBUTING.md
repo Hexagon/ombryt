@@ -8,7 +8,8 @@
 - `themes/`: built-in themes, embedded in the binary (listed in `src/theme.rs`).
 - `starter/`, `starter-docs/`: what `ombryt init` writes, also embedded.
 - `docs/`: the documentation, on the docs theme, published to https://ombryt.56k.guru by `pages.yml`.
-- `tests/`: builds of whole sites through the binary.
+- `docs/src/migrate.py`: moves sites from other generators. It is on the documentation site, not in the binary.
+- `tests/`: builds of whole sites through the binary. `tests/migrate/` has small sites for `migrate.py`.
 
 ## Checks
 

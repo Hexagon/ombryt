@@ -12,6 +12,9 @@ its section, and puts the section in the release notes.
   and `srcset` in HTML inside it, become the URL the file gets on the site. The same markdown then works on GitHub.
   Before, links to `.md` files were always broken, and links to files worked only from index pages. If a relative
   link fits both a file next to the source and one next to the page's URL, it now means the first.
+- Docs: [migration guides](https://ombryt.56k.guru/guide/migrating/) for MkDocs, Docusaurus, VitePress, Jekyll and
+  Hugo, with a script that moves a site, and a [comparison](https://ombryt.56k.guru/guide/alternatives/) with other
+  generators.
 - The GitHub Action works on Windows runners without `unzip`, which GitHub's `windows-latest` no longer has.
 
 ## 0.1.2 (2026-11-28)
