@@ -8,6 +8,8 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+## 0.1.3 (2026-12-23)
+
 - `ombryt serve docs` works on a plain folder of markdown, without `ombryt.toml`, `src/` or front matter: README files
   are index pages, titles come from headings, the navigation follows the directories, and headings have GitHub's ids.
   `build.infer = true` does the same in other projects. `build` and `serve` take the directory as an argument.
