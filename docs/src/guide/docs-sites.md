@@ -150,7 +150,7 @@ steps:
 | `token` | `github.token` | the token `gh` uses for that check |
 
 The installed version is in the `version` output. It works on Linux (x64, ARM64), macOS (ARM64, x64) and Windows
-(x64) runners. A self-hosted runner needs `bash`, `curl`, `tar` (or `unzip` on Windows), `sha256sum` or `shasum`,
+(x64) runners. A self-hosted runner needs `bash`, `curl`, `tar`, `sha256sum` or `shasum`,
 and `gh` unless `verify-attestation` is `false`.
 
 `@v0` follows the newest 0.x release, and before 1.0 a minor release can change behaviour; set `version` for builds

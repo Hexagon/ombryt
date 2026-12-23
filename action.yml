@@ -56,7 +56,8 @@ runs:
         if [ "$VERIFY" = true ]; then
           gh attestation verify "$file" --repo Hexagon/ombryt
         fi
-        if [ "$ext" = zip ]; then unzip -oq "$file"; else tar -xzf "$file"; fi
+        # Windows has its own tar, which reads zip files; Git's tar does not, and runners may lack unzip.
+        if [ "$ext" = zip ]; then "$SYSTEMROOT/System32/tar.exe" -xf "$file"; else tar -xzf "$file"; fi
         echo "$dir/ombryt-$target" >> "$GITHUB_PATH"
         version=$("$dir/ombryt-$target/ombryt" --version | awk '{print $2}')
         echo "version=$version" >> "$GITHUB_OUTPUT"

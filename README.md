@@ -66,7 +66,7 @@ checks its build provenance with `gh attestation verify`.
 | `version` | the installed version |
 
 It runs on Linux (x64, ARM64), macOS (ARM64, x64) and Windows (x64) runners. GitHub's hosted runners have all it
-needs; a self-hosted runner needs `bash`, `curl`, `tar` (or `unzip` on Windows), `sha256sum` or `shasum`, and `gh`
+needs; a self-hosted runner needs `bash`, `curl`, `tar`, `sha256sum` or `shasum`, and `gh`
 unless `verify-attestation` is `false`.
 
 `@v0` follows the newest 0.x release. Before 1.0, a minor release can change behaviour; pin a version
