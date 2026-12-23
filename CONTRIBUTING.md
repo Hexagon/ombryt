@@ -48,5 +48,14 @@ cargo run -- -C docs build --strict
 (Sigstore, keyless) with build provenance, makes the GitHub release with the changelog section, publishes the crate
 to crates.io and moves the `v<major>` tag.
 
+Last, `packages.yml` updates the packages. `scripts/packages.sh` writes them, and a pull request that changes it tests
+them:
+
+- Homebrew: `Formula/ombryt.rb`, committed to main. This repository is its own tap.
+- winget: a pull request in [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs), if the repository has a
+  `WINGET_TOKEN` secret: a classic token with the `public_repo` scope (winget's tool takes no other kind). The owner of
+  the token signs Microsoft's contributor agreement on the first one. 0.3.0 and earlier need the Visual C++
+  redistributable, so begin with a later version.
+
 The first crates.io publish needs a `CARGO_REGISTRY_TOKEN` secret (in the `crates-io` environment). After it, set
 up trusted publishing for this repository and `release.yml` on crates.io, and delete the secret.
