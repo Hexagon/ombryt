@@ -2,7 +2,6 @@
 class Ombryt < Formula
   desc "Static site generator for blogs and documentation"
   homepage "https://ombryt.56k.guru/"
-  version "0.3.0"
   license any_of: ["MIT", "Apache-2.0"]
 
   on_macos do

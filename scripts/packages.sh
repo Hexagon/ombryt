@@ -32,7 +32,6 @@ cat > "$root/Formula/ombryt.rb" <<END
 class Ombryt < Formula
   desc "$description"
   homepage "https://ombryt.56k.guru/"
-  version "$version"
   license any_of: ["MIT", "Apache-2.0"]
 
   on_macos do
