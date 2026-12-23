@@ -36,11 +36,20 @@ A 150-page blog builds in about 0.6 seconds.
 
 ## Install
 
-Download an archive from the [releases](https://github.com/Hexagon/ombryt/releases) (Linux, macOS, Windows), or:
+With Homebrew, on macOS and Linux:
+
+```sh
+brew tap hexagon/ombryt https://github.com/Hexagon/ombryt
+brew install hexagon/ombryt/ombryt
+```
+
+With a Rust toolchain:
 
 ```sh
 cargo install ombryt --locked
 ```
+
+Or download an archive from the [releases](https://github.com/Hexagon/ombryt/releases) (Linux, macOS, Windows).
 
 Release archives are signed with Sigstore and have build provenance attestations;
 [Releases](https://ombryt.56k.guru/reference/releases/) explains how to check them.

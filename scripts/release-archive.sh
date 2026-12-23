@@ -17,6 +17,8 @@ name=ombryt-$target
 
 case $target in
   *-linux-musl) cargo zigbuild --release --locked --target "$target" ;;
+  # With the C runtime in the binary, as on Linux: without it, Windows needs the Visual C++ redistributable installed.
+  *-windows-msvc) RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --locked --target "$target" ;;
   *) cargo build --release --locked --target "$target" ;;
 esac
 

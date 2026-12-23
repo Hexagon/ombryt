@@ -10,7 +10,10 @@ dependencies; every item is weighed against that.
 
 ## Next
 
-- [ ] Packages for Homebrew and winget.
+- [ ] winget: the first submission (see "Releases" in `CONTRIBUTING.md`), then `winget install Hexagon.Ombryt` in the
+  README and "Getting started".
+- [ ] Homebrew: move the formula to homebrew-core, for `brew install ombryt`, when the project has 225 stars (what they
+  ask of a project that its owner submits).
 
 ## Not planned
 

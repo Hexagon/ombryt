@@ -8,6 +8,9 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- Homebrew: `brew tap hexagon/ombryt https://github.com/Hexagon/ombryt`, then `brew install hexagon/ombryt/ombryt`.
+- The Windows binary no longer needs the Visual C++ redistributable.
+
 ## 0.3.0 (2026-12-23)
 
 - A site can change a part of its theme and keep the rest: a `base.html` or `page.html` of its own that starts with
