@@ -43,7 +43,19 @@ layout: base.html
   </aside>
   <main>
     <article>
-      {% if parent %}<p class="crumbs">{% if grand_parent %}{{ grand_parent }} / {% endif %}{{ parent }}</p>{% endif %}
+      {#- The pages above this one, from the top. A parent that is not in the navigation is shown as text. #}
+      {%- set up = namespace(pages=[], next=parent_url if site.infer else parent) %}
+      {%- for _ in range(10) if up.next %}
+        {%- set page = ns.flat | selectattr(key, "eq", up.next) | first %}
+        {%- if page %}{% set up.pages = [page] + up.pages %}{% endif %}
+        {%- set up.next = page[by] if page else "" %}
+      {%- endfor %}
+      {%- if parent %}
+      <nav class="crumbs" aria-label="Breadcrumb">
+        {%- if grand_parent and up.pages | length < 2 %}{{ grand_parent }} / {% endif %}
+        {%- for p in up.pages %}<a href="{{ p.url }}">{{ p.title }}</a>{% if not loop.last %} / {% endif %}{% else %}{{ parent }}{% endfor -%}
+      </nav>
+      {%- endif %}
       {% if not hide_title %}<h1>{{ title }}</h1>{% endif %}
       {{ content }}
     </article>

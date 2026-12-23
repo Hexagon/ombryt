@@ -85,10 +85,27 @@ each page follow the same order. Other fields the theme reads:
 | `nav_exclude: true` | leave the page out of the navigation |
 | `hide_title: true` | no `<h1>` from the title (when the page has its own) |
 | `hide_toc: true` | no "On this page" list |
-| `grand_parent` | shown in the breadcrumb, for third-level pages |
+| `grand_parent` | shown in the breadcrumb when the parent has no `parent` of its own |
 
 `parent: Guide` in `src/guide/_data.yaml` saves writing it in every page of a directory. The directory's own
 `index.md` then needs `parent: ""`.
+
+## A page for missing addresses
+
+GitHub Pages and most other hosts show `/404.html` when there is no page at an address. Make one as `src/404.md`:
+
+```markdown
+---
+title: Not found
+url: /404.html
+nav_exclude: true
+search: false
+---
+
+There is no page at this address. Try the search, or [the front page](/).
+```
+
+It is left out of the sitemap, and search engines are asked not to list it.
 
 ## Links and customizing
 

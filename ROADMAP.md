@@ -8,11 +8,7 @@ The aim: the simplest way to publish the `docs/` folder a repository already has
 on the site and for AI agents, from one small binary and without rewriting files. It stays small and simple, with few
 dependencies; every item is weighed against that.
 
-## 0.3.0: the docs site
-
-- [ ] A share image, a 404 page, breadcrumbs as links.
-
-## After that
+## Next
 
 - [ ] Packages for Homebrew and winget.
 
