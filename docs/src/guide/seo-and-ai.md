@@ -28,16 +28,17 @@ enabled = true
 
 Agents get further with markdown than with HTML. This writes three things:
 
-- **A markdown version of every markdown page**: `/guide/setup/` is also `/guide/setup.md`, and `/` is `/index.md`. It
-  starts with the title and the page's `intro`, if it has one, and links and images in markdown get absolute addresses. Each page points to its markdown with
+- **A markdown version of every markdown page**: `/guide/setup/` is also `/guide/setup.md` and, as the llms.txt format
+  has it, `/guide/setup/index.md`. It starts with the page's own address, its dates, title and
+  `intro`, and links and images get absolute addresses. Each page points to its markdown with
   `<link rel="alternate" type="text/markdown">`.
 - **`/llms.txt`**: an index of those pages in the [llms.txt](https://llmstxt.org) format, with their descriptions, in
-  the order of the navigation.
-- **`/llms-full.txt`**: all the pages in one file, each with its address and dates.
+  the order of the navigation, and links to `llms-full.txt` and the feeds.
+- **`/llms-full.txt`**: all the pages in one file.
 
 `llms: false` or `sitemap: false` leaves a page out, and `query` in `[llms]` chooses pages, such as `query = "post"`.
 `description` in `[llms]` replaces the site's description at the top of both files.
-Pages made by templates have no markdown and are not included. HTML inside markdown is copied as it is.
+Pages made by templates have no markdown and are not included. HTML inside markdown stays HTML.
 
 What it is good for: tools that read documentation while they work, such as coding agents.
 [Mintlify measured](https://www.mintlify.com/blog/how-agents-use-documentation) that agents that read `.md` pages found
@@ -68,7 +69,8 @@ json_ld = true
 Adds [schema.org](https://schema.org) data to the pages: `WebSite` on the front page, `BlogPosting` on pages with a
 date, and `BreadcrumbList` on pages with a `parent`. The values are those of the
 [meta tags](/guide/features/#meta-tags). The author is the page's `author` (a name, or `{ name, url }`), or else
-`site.author`. A page that already has JSON-LD is left as
+`site.author`, who is also the publisher. The keywords are the page's `tags`, except those in a feed's `exclude_tags`.
+A page that already has JSON-LD is left as
 it is.
 
 ## humans.txt

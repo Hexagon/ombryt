@@ -44,7 +44,7 @@ pub fn pages<'a>(config: &Config, search: &Search, pages: &'a [Page], files: &Ha
         .collect()
 }
 
-/// A page's markdown with a title and its `intro`, and links that work outside of the site: absolute, and to the markdown version of
+/// A page's markdown with its address, dates, title and `intro`, and links that work outside of the site: absolute, and to the markdown version of
 /// pages that have one.
 fn markdown(config: &Config, targets: &Targets, with_md: &HashSet<&str>, page: &Page) -> String {
     let absolute = |link: &str| -> Option<String> {
@@ -83,11 +83,30 @@ fn markdown(config: &Config, targets: &Targets, with_md: &HashSet<&str>, page: &
                     edits.push((range.start + i, dest_url.len(), new));
                 }
             }
+            Event::Html(_) | Event::InlineHtml(_) => {
+                let source = &body[range.clone()];
+                for attr in [" href=\"", " src=\""] {
+                    for (i, _) in source.match_indices(attr) {
+                        let from = i + attr.len();
+                        let link = source[from..].split('"').next().unwrap_or("");
+                        if let Some(new) = absolute(link).filter(|_| !link.is_empty()) {
+                            edits.push((range.start + from, link.len(), new));
+                        }
+                    }
+                }
+            }
             _ => {}
         }
     }
     edits.sort();
-    let mut out = String::new();
+    // Where readers should be sent, and how old the text is.
+    let mut out = format!("URL: {}\n", config.absolute(page.url()));
+    for (label, key) in [("Date", "date"), ("Updated", "updated")] {
+        if let Some(day) = text(page, key).as_deref().and_then(|d| d.get(..10)) {
+            out += &format!("{label}: {day}\n");
+        }
+    }
+    out.push('\n');
     if !has_title && let Some(title) = text(page, "title") {
         out += &format!("# {}\n\n", one_line(&title));
     }
@@ -147,6 +166,7 @@ pub fn files(
         head += &format!("\n> {}\n", one_line(about));
     }
     let (mut index, mut full, mut out) = (head.clone(), head, Vec::new());
+    index += &format!("\nFull text of all pages: {}\n", config.absolute("/llms-full.txt"));
     for (name, pages) in &sections {
         let title = match *name {
             "" => "Pages".to_string(),
@@ -165,14 +185,25 @@ pub fn files(
             }
             index.push('\n');
             let body = markdown(config, targets, &with_md, p);
-            full += &format!("\n---\n\nURL: {}\n", config.absolute(p.url()));
-            for (label, key) in [("Date", "date"), ("Updated", "updated")] {
-                if let Some(day) = text(p, key).as_deref().and_then(|d| d.get(..10)) {
-                    full += &format!("{label}: {day}\n");
-                }
+            full += &format!("\n---\n\n{body}");
+            // The llms.txt format has a page's markdown at `/guide/setup/index.md`; many agents try `/guide/setup.md`.
+            if p.url().ends_with('/') && p.url() != "/" {
+                out.push((format!("{}index.md", &p.url()[1..]), body.clone()));
             }
-            full += &format!("\n{body}");
             out.push((md_url(p.url()).trim_start_matches('/').to_string(), body));
+        }
+    }
+    let feeds: Vec<(&str, &String)> = config
+        .feeds
+        .iter()
+        .flat_map(|f| [("RSS feed", &f.rss), ("Atom feed", &f.atom), ("JSON Feed", &f.json)])
+        .filter_map(|(name, url)| Some((name, url.as_ref().filter(|u| !u.is_empty())?)))
+        .collect();
+    if !feeds.is_empty() {
+        // "Optional" is what the format calls links that a reader short of space can skip.
+        index += "\n## Optional\n\n";
+        for (name, url) in feeds {
+            index += &format!("- [{name}]({})\n", config.absolute(url));
         }
     }
     out.push(("llms.txt".into(), index));
@@ -202,7 +233,7 @@ mod tests {
         let mut config = Config::default();
         config.site.url = "https://u.github.io/repo".into();
         let targets: Targets = [("a.md".to_string(), "/a/".to_string()), ("x.png".into(), "/x.png".into())].into();
-        let body = "[a](a.md#b) [`a`](/a/ \"t\") ![x](x.png) [r] [out](https://x.org/a/) [here](#h) `[a](a.md)`\n\n\
+        let body = "[a](a.md#b) [`a`](/a/ \"t\") ![x](x.png) [r] [out](https://x.org/a/) [here](#h) `[a](a.md)` <a class=\"b\" href=\"/a/\">a</a>\n\n\
                     ```\n[a](a.md)\n```\n\n[r]: a.md";
         let page = Page {
             src: "b.md".into(),
@@ -215,8 +246,8 @@ mod tests {
         };
         let a = "https://u.github.io/repo/a.md";
         let expected = format!(
-            "# B\n\n[a]({a}#b) [`a`]({a} \"t\") ![x](https://u.github.io/repo/x.png) [r] [out](https://x.org/a/) \
-             [here](#h) `[a](a.md)`\n\n```\n[a](a.md)\n```\n\n[r]: {a}\n"
+            "URL: https://u.github.io/repo/b/\n\n# B\n\n[a]({a}#b) [`a`]({a} \"t\") ![x](https://u.github.io/repo/x.png) [r] [out](https://x.org/a/) \
+             [here](#h) `[a](a.md)` <a class=\"b\" href=\"{a}\">a</a>\n\n```\n[a](a.md)\n```\n\n[r]: {a}\n"
         );
         assert_eq!(markdown(&config, &targets, &["/a/"].into(), &page), expected);
     }
