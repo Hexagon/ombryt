@@ -494,6 +494,7 @@ class Site:
                 names += [f"{directory}/{directory.rsplit('/', 1)[-1]}{e}" for e in MARKDOWN]
                 names += [f"{directory}{e}" for e in MARKDOWN]
                 page = next((self.by_src[n] for n in names if n in self.by_src), None)
+                page = page or self.by_url.get(ombryt_url(f"{self.prefix}{directory}/index.md"))
                 sections[directory] = page or self.new_section(directory, name_title(directory))
                 self.section_data(directory, sections[directory])
                 if sections[directory].parent is None:
@@ -875,15 +876,15 @@ class Docusaurus(Site):
         parts = [strip(p) for p in dirname(page.src).split("/") if p]
         number = re.match(r"^(\d+)\s*[-_.]+\s*(?=[^\d\s])", stem_of(page.src))
         page.order = int(number[1]) if number else None
-        stem = str(page.front.get("id") or strip(stem_of(page.src)))
+        stem = strip(stem_of(page.src))
         slug = page.front.get("slug")
         if slug:
             path = slug if slug[0] == "/" else "/".join([*parts, slug])
         elif stem.lower() in INDEX or parts and stem.lower() == parts[-1].lower():
             path = "/".join(parts)
         else:
-            path = "/".join([*parts, stem])
-        return clean_url(f"{self.base}/{path}")
+            path = "/".join([*parts, str(page.front.get("id") or stem)])
+        return re.sub("/{2,}", "/", f"/{self.base}/{path}/")
 
     def section_data(self, directory, page):
         for name in ("_category_.json", "_category_.yml", "_category_.yaml"):
@@ -896,6 +897,14 @@ class Docusaurus(Site):
                     if getattr(page, "generated", False):
                         page.title = data["label"]
                 page.order = data.get("position", page.order)
+                link = data.get("link") or {}
+                if link.get("type") == "generated-index" and getattr(page, "generated", False):
+                    slug = link.get("slug") or "/category/" + re.sub(r"[^\w -]", "", page.title.lower()).replace(
+                        " ", "-"
+                    )
+                    del self.by_url[page.url]
+                    page.url = clean_url(f"{self.base}/{slug}")
+                    self.by_url[page.url] = page
         if page.order is None and (m := re.match(r"(\d+)[-_. ]", directory.rsplit("/", 1)[-1])):
             page.order = int(m[1])
 
