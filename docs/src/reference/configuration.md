@@ -7,6 +7,9 @@ nav_order: 2
 `ombryt.toml` is in the project's root. Every setting has a default, so the file can be empty or missing. Unknown
 settings are an error, so that typos do not pass unnoticed.
 
+In [a plain folder of markdown](/guide/docs-sites/#a-folder-you-already-have), one without `src/`, three defaults are
+others: `src = "."`, `theme = "docs"` and `infer = true`.
+
 ## [site]
 
 | Setting | Default | |
@@ -27,6 +30,7 @@ If `url` has a path (`https://example.com/blog`), the `url` filter puts it in fr
 | `src` | `"src"` | source directory |
 | `out` | `"_site"` | output directory; emptied before each build, and must be inside the project |
 | `theme` | none | a built-in theme (`"docs"`, see `ombryt themes`) or a theme directory, relative to the project |
+| `infer` | `false` | for plain markdown: README files as index pages, titles from headings, GitHub's heading ids, and a navigation (in the docs theme) from the directories |
 | `templates` | `"_includes"` | template directory, relative to `src` |
 | `ignore` | `[]` | paths relative to `src` that are neither pages nor copied |
 | `drafts` | `false` | include `draft: true` pages |

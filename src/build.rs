@@ -164,26 +164,39 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     if let Some(url) = &opts.site_url {
         config.site.url = url.trim_end_matches('/').to_string();
     }
-    let config = &config;
-    let source = content::load(config, opts.drafts || config.build.drafts)?;
-    let md = Renderer::new(config);
+    let mut source = content::load(&config, opts.drafts || config.build.drafts)?;
+    let md = Renderer::new(&config);
 
     // 1. Markdown bodies, in parallel. Their HTML and toc become page data, so listings and feeds can use them.
-    let mut pages = source.pages;
-    let mut targets: Targets = pages.iter().map(|p| (p.src.clone(), p.url().to_string())).collect();
+    let mut targets: Targets = source.pages.iter().map(|p| (p.src.clone(), p.url().to_string())).collect();
     targets.extend(source.assets.iter().map(|(_, to)| {
         let path = to.to_string_lossy().replace('\\', "/");
         let url = links::asset_url(&path);
         (path, url)
     }));
-    pages.par_iter_mut().filter(|p| p.kind == Kind::Markdown).try_for_each(|p| -> Result<()> {
+    targets.extend(source.dirs.iter().cloned());
+    if config.build.infer
+        && let Some(name) = config.src_dir().canonicalize()?.file_name()
+    {
+        // GitHub reads `/docs/usage.md` from the root of the repository.
+        let name = name.to_string_lossy().into_owned();
+        let rooted: Vec<_> = targets.iter().map(|(path, url)| (format!("/{name}/{path}"), url.clone())).collect();
+        targets.extend(rooted);
+    }
+    source.pages.par_iter_mut().filter(|p| p.kind == Kind::Markdown).try_for_each(|p| -> Result<()> {
         let r = md.render(&p.body);
-        let html = links::rewrite(config, &targets, &p.src, p.url(), &r.html)
+        let html = links::rewrite(&config, &targets, &p.src, p.url(), &r.html)
             .with_context(|| format!("rewriting links in {}", p.src))?;
         p.data.insert("content".into(), Json::String(html));
         p.data.insert("toc".into(), serde_json::to_value(&r.toc).unwrap_or(Json::Null));
         Ok(())
     })?;
+
+    if config.build.infer {
+        crate::infer::apply(&mut config, &mut source);
+    }
+    let config = &config;
+    let pages = source.pages;
 
     // 2. Taxonomy pages.
     let mut warnings = Vec::new();

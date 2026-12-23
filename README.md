@@ -25,7 +25,8 @@ The name is Swedish: *ombrytning* is the step in printing where text is laid out
 - **Taxonomy pages** (one page per tag), **drafts**, **inlined CSS and JS**.
 - **A link check** of every internal link and `#fragment`, on every build.
 - **A dev server** that rebuilds and reloads the browser in milliseconds.
-- **A docs theme**: a documentation site from a folder of markdown, and a reusable GitHub workflow that publishes it.
+- **A docs theme**: `ombryt serve docs` makes a site of the markdown a repository already has, without configuration,
+  and a reusable GitHub workflow publishes it.
 
 A 150-page blog builds in about 0.6 seconds.
 

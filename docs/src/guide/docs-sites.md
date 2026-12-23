@@ -4,11 +4,41 @@ description: The built-in docs theme, and a reusable GitHub workflow that publis
 nav_order: 7
 ---
 
-ombryt has a built-in theme for documentation. A project needs a folder of markdown and four lines of
-configuration; the theme brings the layout, the navigation, search, highlighting and light and dark modes. These
-pages are made with it.
+ombryt has a built-in theme for documentation. A project needs a folder of markdown; the theme brings the layout,
+the navigation, search, highlighting and light and dark modes. These pages are made with it.
 
-## Start
+## A folder you already have
+
+```sh
+ombryt serve docs
+```
+
+A folder of markdown needs no configuration and no front matter. When there is no `src/` in it, ombryt uses the folder
+as it is, with the docs theme:
+
+- `README.md` is the front page, or the index page of its directory, unless there is an `index.md`. A directory
+  without either gets a page that lists what is in it.
+- A page's title is its first `#` heading. Without one, or when the heading is the same on several pages, it comes
+  from the file name: `02-getting-started.md` is "Getting started".
+- The navigation follows the directories, in the order of the file names. `nav_order`, `parent` and the other fields
+  [below](#navigation) still work where you want something else.
+- Links work as on GitHub: [relative paths](/guide/content/#links-between-files), directories, `/docs/usage.md` from
+  the root of the repository, and `#fragments`, as headings get the ids that GitHub gives them.
+
+The site's title is the front page's. To set it, and the address, add an `ombryt.toml` to the folder:
+
+```toml
+[site]
+url = "https://docs.example.com"
+title = "My Project"
+```
+
+The site is written to `_site/` in the folder; add that to `.gitignore`. All other files in the folder are copied to
+the site, except those whose names start with `.` or `_`, and `node_modules`.
+
+A project with a `src/` can have the same with [`build.infer`](/reference/configuration/#build).
+
+## Start from scratch
 
 ```sh
 ombryt init docs --theme docs
@@ -32,7 +62,8 @@ docs/
 
 ## Navigation
 
-Every page with a `title` is in the sidebar. The front matter decides where:
+In a project with a `src/`, every page with a `title` is in the sidebar. The front matter decides
+where:
 
 ```markdown
 ---

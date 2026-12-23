@@ -34,5 +34,6 @@ nav_order: 3
 | `toc` | `[{level, text, id, children}]` |
 | `reading` | `{words, minutes}` |
 | `term`, `terms`, `query` | on taxonomy pages |
+| `parent_url`, `parent`, `grand_parent` | with `build.infer`: the URL and title of the page above, and the title of the one above that |
 
 Everything else is yours: `series`, `part`, `header`, `enable_toc`… are all just data for your templates.

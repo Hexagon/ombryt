@@ -66,6 +66,8 @@ pub struct Build {
     pub words_per_minute: usize,
     /// A built-in theme (`docs`) or a theme directory, relative to the project.
     pub theme: Option<String>,
+    /// Work out index pages, titles and the navigation from plain markdown files. See `infer.rs`.
+    pub infer: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -188,6 +190,7 @@ impl Default for Build {
             strict_links: false,
             words_per_minute: 275,
             theme: None,
+            infer: false,
         }
     }
 }
@@ -250,8 +253,24 @@ fn merge_toml(base: &mut toml::Table, over: toml::Table) {
     }
 }
 
+/// Whether `dir` is a folder of markdown to build as it is: no `src/` and none configured, but markdown files, right
+/// in it or (when it is called `docs`) further down. Not the root of a repository that has its docs in `docs/`, where
+/// all of the repository would be published.
+fn plain_folder(dir: &Path, table: &toml::Table) -> bool {
+    let src_set = table.get("build").is_some_and(|b| b.get("src").is_some());
+    if src_set || dir.join("src").is_dir() || dir.join(".git").exists() && dir.join("docs").is_dir() {
+        return false;
+    }
+    let name = dir.canonicalize().ok().and_then(|d| d.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()));
+    let depth = if matches!(name.as_deref(), Some("docs" | "doc" | "documentation")) { 8 } else { 1 };
+    let hidden = |e: &walkdir::DirEntry| e.depth() > 0 && e.file_name().to_string_lossy().starts_with(['.', '_']);
+    let mut files = walkdir::WalkDir::new(dir).max_depth(depth).into_iter().filter_entry(|e| !hidden(e)).flatten();
+    files.any(|e| e.file_type().is_file() && e.file_name().to_string_lossy().ends_with(".md"))
+}
+
 impl Config {
-    /// Loads `ombryt.toml` from `dir`, or the defaults if there is none.
+    /// Loads `ombryt.toml` from `dir`, or the defaults if there is none. For a plain folder of markdown the defaults
+    /// are the folder itself as the source, the docs theme and `infer`.
     pub fn load(dir: &Path) -> Result<Config> {
         let path = dir.join(FILE_NAME);
         let mut table: toml::Table = if path.exists() {
@@ -260,6 +279,11 @@ impl Config {
         } else {
             toml::Table::new()
         };
+        if plain_folder(dir, &table) {
+            let mut base: toml::Table = toml::from_str("[build]\nsrc = \".\"\ntheme = \"docs\"\ninfer = true")?;
+            merge_toml(&mut base, table);
+            table = base;
+        }
         // A theme's settings go under the project's.
         let theme_name = table.get("build").and_then(|b| b.get("theme")).and_then(|t| t.as_str()).map(str::to_string);
         let theme = match theme_name {

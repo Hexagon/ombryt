@@ -155,11 +155,17 @@ pub fn serve(root: &Path, host: &str, port: u16, drafts: bool, open: bool) -> Re
 
     // Watch, debounce, rebuild, reload.
     let (tx, rx) = channel::<()>();
+    // The system may report paths as given or resolved; when the source is the project itself, missing the output
+    // directory here would rebuild forever.
     let out_dir = config.out_dir();
+    let resolved = out_dir.canonicalize().unwrap_or_else(|_| out_dir.clone());
+    let ours = move |p: &PathBuf| {
+        p.starts_with(&out_dir) || p.starts_with(&resolved) || p.components().any(|c| c.as_os_str() == ".git")
+    };
     let mut debouncer = notify_debouncer_full::new_debouncer(Duration::from_millis(120), None, move |res| {
         if let Ok(events) = res {
             let events: Vec<notify_debouncer_full::DebouncedEvent> = events;
-            if events.iter().any(|e| e.paths.iter().any(|p| !p.starts_with(&out_dir))) {
+            if events.iter().any(|e| e.paths.iter().any(|p| !ours(p))) {
                 let _ = tx.send(());
             }
         }

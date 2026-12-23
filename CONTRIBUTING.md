@@ -3,8 +3,10 @@
 ## Where things are
 
 - `src/`: the generator. `build.rs` runs a build from start to end; `content.rs` reads the source tree,
-  `markdown.rs` and `highlight.rs` make HTML, `links.rs` resolves relative links between source files, `render.rs` has the templates and `search`, `output.rs` post-processes
-  pages and writes feeds, the sitemap, the search index and the link check. `serve.rs` is the dev server.
+  `markdown.rs` and `highlight.rs` make HTML, `links.rs` resolves relative links between source files,
+  `infer.rs` does without front matter for plain folders of markdown, `render.rs` has the templates and `search`,
+  `output.rs` post-processes pages and writes feeds, the sitemap, the search index and the link check. `serve.rs` is
+  the dev server.
 - `themes/`: built-in themes, embedded in the binary (listed in `src/theme.rs`).
 - `starter/`, `starter-docs/`: what `ombryt init` writes, also embedded.
 - `docs/`: the documentation, on the docs theme, published to https://ombryt.56k.guru by `pages.yml`.

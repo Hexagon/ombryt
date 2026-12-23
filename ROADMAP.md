@@ -13,12 +13,6 @@ dependencies; every item is weighed against that.
 `ombryt serve docs/` should work at once in most repositories. Before the release, try it on about ten repositories
 of others; if most need changes, the release is not ready.
 
-- [ ] A folder of markdown without `ombryt.toml` or `src/` builds with the docs theme. `README.md` is the index page
-  of a directory without `index.md`.
-- [ ] Pages without front matter: the title is the first heading (and is not shown twice), and the navigation comes
-  from the directories. Today such a page has the site's title and is missing from the navigation.
-- [ ] `#fragments` as GitHub makes them: `a_b` and `Foo & Bar` are `#a_b` and `#foo--bar` there, `#a-b` and `#foo-bar`
-  here. Accept both without changing existing ids.
 - [ ] Relative links out of the source directory (`../CONTRIBUTING.md`): an opt-in repository URL to point them at.
 - [ ] Sites under a path (`https://user.github.io/repo`, the usual GitHub Pages case) break: the docs theme writes
   `/theme/docs.css`, `/search.json` and nav links without `| url`, and so do the starters. The link check
