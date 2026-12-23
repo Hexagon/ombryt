@@ -1,7 +1,7 @@
 ---
 title: Search engines and AI
 description: What ombryt writes for search engines, link previews and AI agents, from canonical links and JSON-LD to llms.txt and markdown pages.
-nav_order: 5
+nav_order: 6
 ---
 
 Search engines, chat apps and AI agents read a site differently from people. ombryt writes what they look for, from

@@ -1,7 +1,7 @@
 ---
 title: Deploying
 description: Publish the output directory to GitHub Pages, any static host, or a server of your own.
-nav_order: 7
+nav_order: 8
 ---
 
 `ombryt build` writes a complete site to `_site/`. There is nothing to run on the server.

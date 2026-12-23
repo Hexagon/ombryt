@@ -1,7 +1,7 @@
 ---
 title: Feeds, SEO and highlighting
 description: RSS, Atom and JSON Feed, the sitemap, meta tags, inlined assets, syntax highlighting and the link check.
-nav_order: 4
+nav_order: 5
 ---
 
 ## Feeds

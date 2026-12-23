@@ -20,10 +20,6 @@ dependencies; every item is weighed against that.
 To stay small: a plugin system, image conversion, multilingual sites, and `ombryt deploy` (the "Deploying" guide can
 show a short script that swaps the site atomically and can roll back).
 
-## Documentation, alongside
-
-- [ ] A "From scratch" guide: a site without starter or theme, from an empty `ombryt.toml` and one `base.html`.
-
 ## Theme design, smaller
 
 - [ ] Search: `aria-live` on results; less noise in snippets (tables, tree characters, "…."); a skip
