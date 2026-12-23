@@ -366,17 +366,27 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
 
     // 6. Links.
     let mut ids: HashMap<String, HashSet<String>> = HashMap::new();
-    let mut links: Vec<(String, Vec<String>)> = Vec::new();
+    let mut page_links: Vec<(String, Vec<String>)> = Vec::new();
     for (p, proc) in pages.iter().zip(processed) {
         if let Some(proc) = proc {
             let url = p.url().to_string();
             ids.insert(p.out.to_string_lossy().replace('\\', "/"), proc.ids);
-            links.push((url, proc.links));
+            page_links.push((url, proc.links));
         }
     }
-    let broken = output::check_links(config, &links, &files, &ids);
+    let mut broken = output::check_links(config, &page_links, &files, &ids);
+    let count = broken.len();
+    if !broken.is_empty() && config.build.repo_url.is_empty() {
+        let src: HashMap<&str, &str> = pages.iter().map(|p| (p.url(), p.src.as_str())).collect();
+        let leaves = |url: &str, link: &String| {
+            link.starts_with("..") && links::outside(config, src.get(url).unwrap_or(&""), link).is_some()
+        };
+        if page_links.iter().any(|(url, links)| links.iter().any(|l| leaves(url, l))) {
+            broken.push("some of these links lead to other files in the repository; set build.repo_url".into());
+        }
+    }
     if config.build.strict_links && !broken.is_empty() {
-        bail!("{} broken links:\n  {}", broken.len(), broken.join("\n  "));
+        bail!("{} broken links:\n  {}", count, broken.join("\n  "));
     }
     warnings.extend(broken);
 

@@ -43,7 +43,7 @@ Dates are in UTC.
 | Name | |
 | ---- | - |
 | `now()` | the time of the build, in RFC 3339 |
-| `site` | `[site]` from `ombryt.toml`, plus `site.generator` |
+| `site` | `[site]` from `ombryt.toml`, plus `site.generator` and `site.search_index` (the path of the [search index](/guide/search/)) |
 | `search.pages(query, sort, limit)` | pages matching `query`, sorted, at most `limit` (0: all) |
 | `search.page(query, sort)` | the first of them |
 | `search.next(url, query, sort)` | the page after `url` in that list |

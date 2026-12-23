@@ -59,6 +59,10 @@ pub struct Build {
     pub templates: String,
     /// Glob-free path prefixes (relative to `src`) that are neither pages nor copied.
     pub ignore: Vec<String>,
+    /// Files and directories (relative to `src`) to use although their names start with `.` or `_`.
+    pub include: Vec<String>,
+    /// Where the repository's files can be read (`https://github.com/you/project/blob/main`), for links out of `src`.
+    pub repo_url: String,
     /// Pages with `draft: true` are left out unless this is set (or `--drafts` is given).
     pub drafts: bool,
     /// Fail the build on broken internal links instead of warning.
@@ -203,6 +207,8 @@ impl Default for Build {
             out: "_site".into(),
             templates: "_includes".into(),
             ignore: Vec::new(),
+            include: Vec::new(),
+            repo_url: String::new(),
             drafts: false,
             strict_links: false,
             words_per_minute: 275,

@@ -13,11 +13,6 @@ dependencies; every item is weighed against that.
 `ombryt serve docs/` should work at once in most repositories. Before the release, try it on about ten repositories
 of others; if most need changes, the release is not ready.
 
-- [ ] Relative links out of the source directory (`../CONTRIBUTING.md`): an opt-in repository URL to point them at.
-- [ ] The docs theme's `search.js` reads `/search.json`, whatever `[search] index` says.
-- [ ] Files and directories starting with `.` or `_` are never copied: `.well-known/`, `_redirects`, `_headers`,
-  `.nojekyll`. Add opt-in `build.include`, and a hint when such files are skipped.
-
 ## 0.3.0: the docs site
 
 - [ ] A share image, a 404 page, breadcrumbs as links.

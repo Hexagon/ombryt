@@ -36,6 +36,9 @@ title = "My Project"
 The site is written to `_site/` in the folder; add that to `.gitignore`. All other files in the folder are copied to
 the site, except those whose names start with `.` or `_`, and `node_modules`.
 
+Links to files outside of the folder, such as `../CONTRIBUTING.md`, need to know [where the repository
+is](/guide/content/#links-between-files): `repo_url` under `[build]`.
+
 A project with a `src/` can have the same with [`build.infer`](/reference/configuration/#build).
 
 ## Start from scratch

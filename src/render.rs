@@ -326,6 +326,7 @@ impl Templates {
             "author": config.site.author,
             "extra": config.site.extra,
             "infer": config.build.infer,
+            "search_index": config.search.index,
             "generator": format!("ombryt {}", env!("CARGO_PKG_VERSION")),
         });
         env.add_global("site", Value::from(Serde(site)));

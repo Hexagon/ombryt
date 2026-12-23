@@ -1,4 +1,4 @@
-// Search for ombryt's docs theme: loads /search.json (made by ombryt's [search] setting) on first use and ranks
+// Search for ombryt's docs theme: loads the index (made by ombryt's [search] setting) on first use and ranks
 // pages by where the words appear. No dependencies; for big sites, give the same index to MiniSearch or FlexSearch.
 (() => {
   const input = document.getElementById("search");
@@ -8,8 +8,11 @@
   // The site may be under a path (https://user.github.io/repo): the index has URLs from the site's own root.
   const base = new URL("..", document.currentScript.src).pathname.replace(/\/$/, "");
 
+  // A project's own base.html may lack the attribute.
+  const index = (document.currentScript.dataset.index || "/search.json").replace(/^\/?/, "/");
+
   const load = () => {
-    if (!docs) docs = fetch(`${base}/search.json`).then((r) => r.json()).then((j) => j.documents);
+    if (!docs) docs = fetch(base + index).then((r) => r.json()).then((j) => j.documents);
     return docs;
   };
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

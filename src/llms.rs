@@ -52,6 +52,9 @@ fn markdown(config: &Config, targets: &Targets, with_md: &HashSet<&str>, page: &
         if link.starts_with('#') {
             return None;
         }
+        if link.contains("://") && internal(config, page.url(), &link).is_none() {
+            return Some(link);
+        }
         let path = internal(config, page.url(), &link)?;
         let (path, rest) = path.split_at(path.find(['#', '?']).unwrap_or(path.len()));
         let path = if with_md.contains(path) { md_url(path) } else { path.to_string() };

@@ -8,6 +8,13 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- `build.repo_url` (`https://github.com/you/project/blob/main`) makes links out of the source directory, such as
+  `../CONTRIBUTING.md`, lead to the file in the repository. Without it they are broken links, as before.
+- `build.include` copies files whose names start with `.` or `_`, such as `.well-known` and `_redirects`. A build that
+  skips `.well-known`, `_redirects`, `_headers` or `.nojekyll` says so; list them there or in `build.ignore`.
+- Docs theme: the search reads the index that `[search] index` names, and there is no search box without one.
+  Templates have it as `site.search_index`.
+
 ## 0.1.5 (2026-12-23)
 
 - With `[llms]`, a page's markdown is also at the address the [llms.txt](https://llmstxt.org) format gives:
