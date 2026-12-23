@@ -188,6 +188,9 @@ A template in `src/_includes/` can [replace one block](/guide/themes/#replace-a-
 | `pager` | the links to the previous and the next page |
 | `toc` | "On this page" |
 
+Pages with the navigation begin with a "Skip to content" link, shown when it gets the keyboard focus. A layout of your
+own on `base.html` gets it with `<main id="_main">`.
+
 The names of blocks, variables and fields stay the same between versions; if one has to change, the
 [release notes](/reference/releases/) say so.
 

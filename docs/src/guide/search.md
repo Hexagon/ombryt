@@ -38,14 +38,15 @@ Pages with `search: false` and taxonomy pages are left out.
 }
 ```
 
-`headings` lets a result link straight to the right section (`url#id`).
+`headings` lets a result link straight to the right section (`url#id`). `text` is without markup, to show a part of it in the results: table cells have a `·` between them, and the
+lines of directory trees and diagrams are left out.
 
 ## Using it
 
 For a few hundred pages, loading the index on the first keystroke and searching it in plain JavaScript is fast
 enough. The docs theme, which these docs use, does that:
 [`themes/docs/assets/theme/search.js`](https://github.com/Hexagon/ombryt/blob/main/themes/docs/assets/theme/search.js)
-is about 100 lines with no dependencies. Try it with <kbd>/</kbd>.
+is about 130 lines with no dependencies. Try it with <kbd>/</kbd>.
 
 For fuzzy matching, prefixes and better ranking, give the documents to a library:
 

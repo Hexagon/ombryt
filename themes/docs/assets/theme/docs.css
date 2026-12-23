@@ -28,6 +28,10 @@ th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(
 :where(.markdown-alert-important) { --c: #8b6fd6; } :where(.markdown-alert-important)::before { content: "Important"; }
 :where(.markdown-alert-warning) { --c: #c08a1e; } :where(.markdown-alert-warning)::before { content: "Warning"; }
 :where(.markdown-alert-caution) { --c: #d1504b; } :where(.markdown-alert-caution)::before { content: "Caution"; }
+/* Shown when it has the focus: the first press of Tab on a page. */
+.skip { position: fixed; top: 0.6rem; left: 1rem; z-index: 4; padding: 0.4rem 0.8rem; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-small); }
+.skip:not(:focus) { clip-path: inset(50%); }
+#_main { scroll-margin-top: 5rem; } /* below the sticky header */
 .top { display: flex; gap: 1rem; align-items: center; padding: 0.8rem 1.5rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; }
 .brand { font-family: var(--mono); font-weight: 700; font-size: 1.15rem; color: var(--fg); text-decoration: none; }
 .top nav { margin-left: auto; display: flex; gap: 1.1rem; }

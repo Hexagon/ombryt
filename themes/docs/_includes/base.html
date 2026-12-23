@@ -15,6 +15,7 @@
   {% block head %}{% include "head.html" ignore missing %}{% endblock %}
 </head>
 <body{% block body_attrs %}{% endblock %}>
+  {% if 'id="_main"' in content %}<a class="skip" href="#_main">Skip to content</a>{% endif %}
   {% block header %}<header class="top">
     {% block brand %}<a class="brand" href="/">{{ site.title }}</a>{% endblock %}
     {% if site.search_index %}<input id="search" type="search" placeholder="Search (press /)" aria-label="Search" autocomplete="off">{% endif %}

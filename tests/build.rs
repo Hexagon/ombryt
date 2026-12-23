@@ -85,6 +85,7 @@ fn docs_theme_starter_builds_cleanly() {
     assert!(page.contains("aria-current=\"page\">Installation</a>"), "the page is marked in the navigation");
     assert!(page.contains("<a href=\"/guide/usage/\">Usage →</a>"), "the next page follows nav_order");
     assert!(page.contains("<style>"), "the theme's stylesheet is inlined");
+    assert!(page.contains("<a class=\"skip\" href=\"#_main\">") && page.contains("<main id=\"_main\">"), "a skip link");
     assert!(read(dir, "theme/search.js").contains("search.json"));
     let index: serde_json::Value = serde_json::from_str(&read(dir, "search.json")).unwrap();
     assert_eq!(index["documents"].as_array().unwrap().len(), 4);

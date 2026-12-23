@@ -625,6 +625,16 @@ pub fn feeds(config: &Config, feed: &Feed, search: &Search) -> Vec<(String, Stri
     out
 }
 
+/// The text of a page for the search index, readable in a snippet: a "·" after each table cell with text, and no box
+/// drawing characters (directory trees, diagrams).
+fn searchable(html: &str) -> String {
+    let text = strip_tags(&html.replace("</td>", " · </td>").replace("</th>", " · </th>"));
+    let text = text.replace(|c| ('\u{2500}'..='\u{257f}').contains(&c), " ");
+    let mut words: Vec<&str> = text.split_whitespace().collect();
+    words.dedup_by(|a, b| *a == "·" && *b == "·");
+    words.join(" ")
+}
+
 /// The client-side search index: `{"version": 1, "documents": [{id, url, title, description, tags, date, headings,
 /// text}]}`. Small sites can load it straight into MiniSearch or Fuse.js in the browser.
 pub fn search_index(config: &Config, search: &Search, html_urls: &HashSet<String>) -> String {
@@ -675,7 +685,7 @@ pub fn search_index(config: &Config, search: &Search, html_urls: &HashSet<String
         if opts.text
             && let Some(html) = d.get("content").and_then(Json::as_str)
         {
-            let mut text = strip_tags(&without_anchors(html));
+            let mut text = searchable(&without_anchors(html));
             if opts.max_text > 0 && text.chars().count() > opts.max_text {
                 text = text.chars().take(opts.max_text).collect();
             }
@@ -796,6 +806,13 @@ mod tests {
         assert_eq!(broken, vec!["/: broken link /other/"]);
         assert_eq!(internal(&c, "/", "https://u.github.io/repo2/"), None);
         assert_eq!(internal(&c, "/", "/repo").as_deref(), Some("/"));
+    }
+
+    #[test]
+    fn searchable_text() {
+        let table = "<table><tr><th>Key</th><th></th></tr>\n<tr><td>a</td><td align=\"left\">b <b>c</b></td></tr></table><p>d</p>";
+        assert_eq!(searchable(table), "Key · a · b c · d");
+        assert_eq!(searchable("<pre>docs/\n├── index.md   home\n│   └── a.md</pre>"), "docs/ index.md home a.md");
     }
 
     #[test]
