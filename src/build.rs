@@ -199,7 +199,7 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     let pages = source.pages;
 
     // 2. Taxonomy pages.
-    let mut warnings = Vec::new();
+    let mut warnings = std::mem::take(&mut source.warnings);
     let pages = expand_taxonomies(pages, config, &mut warnings)?;
 
     // 3. Templates, in parallel; every page sees every other through `search`.
@@ -252,6 +252,16 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
         files.insert(rel);
     }
 
+    // Every file the site will have, known before any page is processed: links are resolved against them.
+    files.extend(pages.iter().map(|p| p.out.to_string_lossy().replace('\\', "/")));
+    let made = config.feeds.iter().flat_map(|f| [&f.rss, &f.atom, &f.json]).flatten().chain([&config.search.index]);
+    let made: Vec<String> = made.map(|p| p.trim_start_matches('/').to_string()).filter(|p| !p.is_empty()).collect();
+    let own_sitemap = files.contains("sitemap.xml");
+    files.extend(made);
+    if config.sitemap.enabled {
+        files.insert("sitemap.xml".into());
+    }
+
     let processed: Vec<Option<Processed>> = pages
         .par_iter()
         .zip(rendered.par_iter())
@@ -259,7 +269,7 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
             if !p.html {
                 return Ok(None);
             }
-            output::process_html(config, &p.data, html, opts.live_reload)
+            output::process_html(config, &p.data, &files, html, opts.live_reload)
                 .map(Some)
                 .with_context(|| format!("post-processing {}", p.src))
         })
@@ -268,15 +278,11 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
         let body = proc.as_ref().map(|x| x.html.as_str()).unwrap_or(html);
         output::write(&out, &p.out.to_string_lossy(), body.as_bytes())
     })?;
-    for p in &pages {
-        files.insert(p.out.to_string_lossy().replace('\\', "/"));
-    }
 
     // 5. Site-wide files.
     for feed in &config.feeds {
         for (path, text) in output::feeds(config, feed, &search) {
             output::write(&out, &path, text.as_bytes())?;
-            files.insert(path.trim_start_matches('/').to_string());
         }
     }
     if !config.search.index.is_empty() {
@@ -288,12 +294,10 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
             .collect();
         let path = config.search.index.trim_start_matches('/').to_string();
         output::write(&out, &path, output::search_index(config, &search, &urls).as_bytes())?;
-        files.insert(path);
     }
-    if config.sitemap.enabled && !files.contains("sitemap.xml") {
+    if config.sitemap.enabled && !own_sitemap {
         let html: Vec<&Map<String, Json>> = pages.iter().filter(|p| p.html).map(|p| &p.data).collect();
         output::write(&out, "sitemap.xml", output::sitemap(config, &html).as_bytes())?;
-        files.insert("sitemap.xml".into());
     }
 
     // 6. Links.

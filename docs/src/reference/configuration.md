@@ -21,7 +21,8 @@ others: `src = "."`, `theme = "docs"` and `infer = true`.
 | `author` | none | `{ name, url, email }` |
 | `extra` | `{}` | anything else, for templates as `site.extra` |
 
-If `url` has a path (`https://example.com/blog`), the `url` filter puts it in front of site paths.
+If `url` has a path (`https://example.com/blog`), links from the root get it in the built pages; see
+[A site under a path](/guide/deploying/#a-site-under-a-path).
 
 ## [build]
 

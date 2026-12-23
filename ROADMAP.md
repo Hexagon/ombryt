@@ -14,14 +14,7 @@ dependencies; every item is weighed against that.
 of others; if most need changes, the release is not ready.
 
 - [ ] Relative links out of the source directory (`../CONTRIBUTING.md`): an opt-in repository URL to point them at.
-- [ ] Sites under a path (`https://user.github.io/repo`, the usual GitHub Pages case) break: the docs theme writes
-  `/theme/docs.css`, `/search.json` and nav links without `| url`, and so do the starters. The link check
-  (`internal()` in `src/output.rs`) passes those and rejects correct `/repo/…` links.
-  - Use `| url` everywhere in themes and starters (same output for sites at a domain root); `search.js` reads the
-    index path from a `data-` attribute, so `[search] index` is honoured.
-  - Link check: accept links with the base path; warn on root links without it, an error under `--strict` a
-    release later.
-  - Opt-in `[site] rewrite_base = true`: prefix root links in HTML (markdown links too). The docs theme turns it on.
+- [ ] The docs theme's `search.js` reads `/search.json`, whatever `[search] index` says.
 - [ ] Files and directories starting with `.` or `_` are never copied: `.well-known/`, `_redirects`, `_headers`,
   `.nojekyll`. Add opt-in `build.include`, and a hint when such files are skipped.
 - [ ] Meta tags: add `<link rel="canonical">` when the page has none; `robots.txt` with a `Sitemap:` line unless
@@ -50,7 +43,7 @@ show a short script that swaps the site atomically and can roll back).
   `_data.yaml` only; the variables a theme can rely on; sharing a theme (submodule, copy); `ombryt themes` lists
   only built-in ones.
 - [ ] A "From scratch" guide: a site without starter or theme, from an empty `ombryt.toml` and one `base.html`.
-- [ ] An "SEO and AI" page, and sites under a path in "Deploying".
+- [ ] An "SEO and AI" page.
 
 ## Theme design, smaller
 
