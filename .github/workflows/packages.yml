@@ -1,0 +1,114 @@
+name: packages
+
+# Homebrew and winget, for the latest release. release.yml runs this last; it can also be run by hand. A pull request
+# that changes the packages gets the tests only.
+# - Homebrew: installs and tests the formula, then commits it to main, where `brew` reads it.
+# - winget: validates and installs the manifests, then opens a pull request in microsoft/winget-pkgs. That needs the
+#   WINGET_TOKEN secret, a classic token with the public_repo scope; without it nothing is submitted.
+on:
+  workflow_call:
+    secrets:
+      WINGET_TOKEN:
+        required: false
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/packages.yml
+      - Formula/**
+      - scripts/packages.sh
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  homebrew:
+    strategy:
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name != 'pull_request' && 'main' || '' }}
+      - name: The formula for the latest release
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          gh release download "$tag" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          scripts/packages.sh "${tag#v}" "$RUNNER_TEMP/SHA256SUMS"
+          cat Formula/ombryt.rb
+      - name: It installs and works
+        run: |
+          PATH="$PATH:/home/linuxbrew/.linuxbrew/bin"
+          git add Formula
+          git -c user.name=test -c user.email=test@localhost commit --allow-empty -q -m "Formula to test"
+          brew tap hexagon/ombryt "$PWD"
+          brew install hexagon/ombryt/ombryt
+          brew test hexagon/ombryt/ombryt
+          brew audit --strict hexagon/ombryt/ombryt
+
+  formula:
+    needs: homebrew
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Commit the formula to main
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          gh release download "$tag" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          scripts/packages.sh "${tag#v}" "$RUNNER_TEMP/SHA256SUMS"
+          git add Formula
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Homebrew formula for ${tag#v}"
+          git push || { git pull --rebase && git push; }
+
+  winget:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name != 'pull_request' && 'main' || '' }}
+      - name: The manifests for the latest release
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          gh release download "$tag" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          scripts/packages.sh "${tag#v}" "$RUNNER_TEMP/SHA256SUMS"
+          echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
+          cat dist/winget/*
+      - name: They validate and install
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          # The runner's winget is older than the manifest version that winget-pkgs asks for, and warns about that.
+          winget validate --ignore-warnings --manifest dist\winget
+          winget settings --enable LocalManifestFiles
+          winget install --manifest dist\winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+          & "$env:LOCALAPPDATA\Microsoft\WinGet\Links\ombryt.exe" --version
+      - name: Submit to winget-pkgs
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if (-not $env:WINGET_CREATE_GITHUB_TOKEN) { "No WINGET_TOKEN secret: not submitted."; exit 0 }
+          $title = "Hexagon.Ombryt version $env:VERSION"
+          $env:GH_TOKEN = $env:WINGET_CREATE_GITHUB_TOKEN
+          $earlier = gh search prs --repo microsoft/winget-pkgs --match title $title --json url --jq '.[].url'
+          if ($earlier) { "Already submitted: $earlier"; exit 0 }
+          winget install Microsoft.WingetCreate --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+          wingetcreate submit --no-open --prtitle $title dist\winget
