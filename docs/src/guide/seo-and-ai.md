@@ -33,7 +33,7 @@ Agents get further with markdown than with HTML. This writes three things:
   `<link rel="alternate" type="text/markdown">`.
 - **`/llms.txt`**: an index of those pages in the [llms.txt](https://llmstxt.org) format, with their descriptions, in
   the order of the navigation.
-- **`/llms-full.txt`**: all the pages in one file.
+- **`/llms-full.txt`**: all the pages in one file, each with its address and dates.
 
 `llms: false` or `sitemap: false` leaves a page out, and `query` in `[llms]` chooses pages, such as `query = "post"`.
 `description` in `[llms]` replaces the site's description at the top of both files.

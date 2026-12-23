@@ -293,6 +293,7 @@ fn markdown_and_tags_for_machines() {
     assert_eq!(post["@graph"][0]["headline"], "A </script> post");
     assert_eq!(post["@graph"][0]["author"], serde_json::json!({"@type": "Person", "name": "Guest"}));
     assert_eq!(post["@graph"][0]["dateModified"], "2026-01-02T00:00:00Z");
+    assert!(read(dir, "llms-full.txt").contains("URL: https://docs.test/post/\nDate: 2026-01-02\n\n# A"));
     assert!(read(dir, "post.md").starts_with("# A </script> post\n\nSee [me]"));
     assert_eq!(post["@graph"][0]["image"], "https://docs.test/x.png");
     let crumbs = &ld("guide/installation/index.html")["@graph"][0]["itemListElement"];

@@ -165,7 +165,13 @@ pub fn files(
             }
             index.push('\n');
             let body = markdown(config, targets, &with_md, p);
-            full += &format!("\n---\n\nURL: {}\n\n{body}", config.absolute(p.url()));
+            full += &format!("\n---\n\nURL: {}\n", config.absolute(p.url()));
+            for (label, key) in [("Date", "date"), ("Updated", "updated")] {
+                if let Some(day) = text(p, key).as_deref().and_then(|d| d.get(..10)) {
+                    full += &format!("{label}: {day}\n");
+                }
+            }
+            full += &format!("\n{body}");
             out.push((md_url(p.url()).trim_start_matches('/').to_string(), body));
         }
     }
