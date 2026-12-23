@@ -257,15 +257,26 @@ fn merge_toml(base: &mut toml::Table, over: toml::Table) {
 /// in it or (when it is called `docs`) further down. Not the root of a repository that has its docs in `docs/`, where
 /// all of the repository would be published.
 fn plain_folder(dir: &Path, table: &toml::Table) -> bool {
-    let src_set = table.get("build").is_some_and(|b| b.get("src").is_some());
-    if src_set || dir.join("src").is_dir() || dir.join(".git").exists() && dir.join("docs").is_dir() {
+    if table.get("build").is_some_and(|b| b.get("src").is_some()) {
         return false;
     }
     let name = dir.canonicalize().ok().and_then(|d| d.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()));
-    let depth = if matches!(name.as_deref(), Some("docs" | "doc" | "documentation")) { 8 } else { 1 };
+    let docs = matches!(name.as_deref(), Some("docs" | "doc" | "documentation"));
+    // Some docs folders have a `src/` with other things, such as scripts.
+    let src = dir.join("src");
+    if src.is_dir() && (!docs || has_pages(&src, 8) || src.join("_includes").is_dir()) {
+        return false;
+    }
+    if dir.join(".git").exists() && dir.join("docs").is_dir() {
+        return false;
+    }
+    has_pages(dir, if docs { 8 } else { 1 })
+}
+
+fn has_pages(dir: &Path, depth: usize) -> bool {
     let hidden = |e: &walkdir::DirEntry| e.depth() > 0 && e.file_name().to_string_lossy().starts_with(['.', '_']);
     let mut files = walkdir::WalkDir::new(dir).max_depth(depth).into_iter().filter_entry(|e| !hidden(e)).flatten();
-    files.any(|e| e.file_type().is_file() && e.file_name().to_string_lossy().ends_with(".md"))
+    files.any(|e| e.path().is_file() && e.path().extension().is_some_and(|x| x == "md" || x == "jinja"))
 }
 
 impl Config {
@@ -313,6 +324,19 @@ impl Config {
 
     pub fn templates_dir(&self) -> PathBuf {
         self.src_dir().join(&self.build.templates)
+    }
+
+    /// The path of `site.url`: `/repo` for `https://user.github.io/repo`, empty for a site at the root of a domain.
+    pub fn base(&self) -> &str {
+        let rest = self.site.url.split_once("://").map(|(_, rest)| rest).unwrap_or("");
+        rest.find('/').map(|i| rest[i..].trim_end_matches('/')).unwrap_or("")
+    }
+
+    /// Takes the path of `site.url` off a link that has it.
+    pub fn without_base<'a>(&self, link: &'a str) -> Option<&'a str> {
+        let base = self.base();
+        let rest = link.strip_prefix(base).filter(|_| !base.is_empty())?;
+        if rest.is_empty() { Some("/") } else { Some(rest).filter(|r| r.starts_with(['/', '?', '#'])) }
     }
 
     /// `/path` → `https://site/path`. Leaves absolute URLs alone.

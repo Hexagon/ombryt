@@ -52,7 +52,7 @@ h2:hover .anchor, h3:hover .anchor { color: var(--muted); }
 .features strong { display: block; }
 footer span { margin-left: 0.4rem; }
 footer { text-align: center; color: var(--muted); font-size: 0.88em; padding: 2rem 1rem; border-top: 1px solid var(--line); }
-main, article { min-width: 0; }
+main, article { min-width: 0; overflow-wrap: break-word; }
 pre, table { max-width: 100%; }
 @media (max-width: 1100px) { .doc { grid-template-columns: 13rem minmax(0, 1fr); } .toc { display: none; } }
 @media (max-width: 760px) {

@@ -2,6 +2,7 @@
 //! live reload), and the files made from all pages together: feeds, the sitemap and the link check.
 
 use crate::config::{Config, Feed};
+use crate::links::map_srcset;
 use crate::render::{Entry, Search, format_date};
 use crate::util::{escape_xml, json_str, one_line, strip_tags};
 use lol_html::html_content::ContentType;
@@ -23,6 +24,7 @@ pub struct Processed {
 
 /// Reads a site-relative file for inlining: from the output (already copied assets) or the source directory.
 fn read_local(config: &Config, href: &str) -> Option<String> {
+    let href = config.without_base(href).unwrap_or(href);
     let path = href.split(['?', '#']).next()?.trim_start_matches('/');
     if href.contains("://") || href.starts_with("//") || path.contains("..") {
         return None;
@@ -93,12 +95,31 @@ fn meta_tags(config: &Config, data: &Map<String, Json>) -> Vec<(String, String, 
     out
 }
 
+/// For a site under a path, the link with that path in front: `/a/` → `/repo/a/`. `None` leaves the link alone: it is
+/// not from the root, has the path already, or leads to nothing in this build (and so perhaps outside of the site).
+fn with_base(config: &Config, files: &HashSet<String>, link: &str) -> Option<String> {
+    let link = link.trim();
+    let base = config.base();
+    if base.is_empty() || !link.starts_with('/') || link.starts_with("//") || config.without_base(link).is_some() {
+        return None;
+    }
+    let path = link.split(['?', '#']).next().unwrap_or(link);
+    file_for(path, files).map(|_| format!("{base}{link}"))
+}
+
 /// Post-processes one HTML page:
 /// - `<link rel="stylesheet" href="/x.css" inline>` and `<script src="/x.js" inline>` become inline elements;
 /// - meta tags (description, Open Graph, Twitter) are added to `<head>`, except those the page already has;
+/// - links from the root get the path of `site.url`, if it has one and they lead to one of `files`;
 /// - with `live`, the live-reload script is added to `<body>`;
 /// - links and element ids are collected for the link check.
-pub fn process_html(config: &Config, data: &Map<String, Json>, html: &str, live: bool) -> anyhow::Result<Processed> {
+pub fn process_html(
+    config: &Config,
+    data: &Map<String, Json>,
+    files: &HashSet<String>,
+    html: &str,
+    live: bool,
+) -> anyhow::Result<Processed> {
     let links = Rc::new(RefCell::new(Vec::<String>::new()));
     let ids = Rc::new(RefCell::new(HashSet::<String>::new()));
     let present = Rc::new(RefCell::new(HashSet::<String>::new()));
@@ -133,6 +154,18 @@ pub fn process_html(config: &Config, data: &Map<String, Json>, html: &str, live:
         ))
         .append_element_content_handler(element!("img[src], script[src], source[src], iframe[src]", move |el| {
             l2.borrow_mut().push(el.get_attribute("src").unwrap_or_default());
+            Ok(())
+        }))
+        .append_element_content_handler(element!("[href], [src], [poster], [srcset]", |el| {
+            for attr in ["href", "src", "poster"] {
+                if let Some(new) = el.get_attribute(attr).and_then(|v| with_base(config, files, &v)) {
+                    el.set_attribute(attr, &new)?;
+                }
+            }
+            let set = el.get_attribute("srcset").and_then(|v| map_srcset(&v, |link| with_base(config, files, link)));
+            if let Some(new) = set {
+                el.set_attribute("srcset", &new)?;
+            }
             Ok(())
         }))
         .append_element_content_handler(element!("[id], a[name]", move |el| {
@@ -230,8 +263,13 @@ pub fn internal(config: &Config, page_url: &str, link: &str) -> Option<String> {
     if link.is_empty() {
         return None;
     }
-    if let Some(rest) = link.strip_prefix(&config.site.url) {
+    if let Some(rest) = link.strip_prefix(&config.site.url)
+        && (rest.is_empty() || rest.starts_with(['/', '?', '#']))
+    {
         return Some(if rest.is_empty() { "/".into() } else { rest.to_string() });
+    }
+    if let Some(rest) = config.without_base(link) {
+        return Some(rest.to_string());
     }
     if link.starts_with("//") || link.contains(':') && !link.starts_with('/') && !link.starts_with('#') {
         return None;
@@ -595,6 +633,24 @@ mod tests {
     }
 
     #[test]
+    fn links_under_a_path() {
+        let mut c = config();
+        c.site.url = "https://u.github.io/repo".into();
+        let files: HashSet<String> = ["index.html", "a/index.html", "x.png"].map(String::from).into();
+        let html = "<a href=\"/\">1</a><a href=\"/a/#b\">2</a><a href=\"/repo/a/\">3</a><a href=\"/other/\">4</a>\
+                    <a href=\"a/\">5</a><a href=\"//x.org/a/\">6</a><img src=\"/x.png\" srcset=\"/x.png 2x\">";
+        let p = process_html(&c, &Map::new(), &files, html, false).unwrap();
+        let expected = "<a href=\"/repo/\">1</a><a href=\"/repo/a/#b\">2</a><a href=\"/repo/a/\">3</a>\
+                        <a href=\"/other/\">4</a><a href=\"a/\">5</a><a href=\"//x.org/a/\">6</a>\
+                        <img src=\"/repo/x.png\" srcset=\"/repo/x.png 2x\">";
+        assert_eq!(p.html, expected);
+        let broken = check_links(&c, &[("/".into(), p.links)], &files, &HashMap::new());
+        assert_eq!(broken, vec!["/: broken link /other/"]);
+        assert_eq!(internal(&c, "/", "https://u.github.io/repo2/"), None);
+        assert_eq!(internal(&c, "/", "/repo").as_deref(), Some("/"));
+    }
+
+    #[test]
     fn inlines_and_adds_metas() {
         let c = config();
         let data: Map<String, Json> = serde_json::from_value(
@@ -602,7 +658,7 @@ mod tests {
         )
         .unwrap();
         let html = "<html><head><meta name=\"description\" content=\"mine\"></head><body><a href=\"/x\">x</a><h2 id=\"h\">h</h2></body></html>";
-        let p = process_html(&c, &data, html, true).unwrap();
+        let p = process_html(&c, &data, &HashSet::new(), html, true).unwrap();
         assert!(p.html.contains("og:title"), "{}", p.html);
         assert!(p.html.contains("content=\"https://example.com/i.png\""), "{}", p.html);
         assert_eq!(p.html.matches("name=\"description\"").count(), 1, "{}", p.html);

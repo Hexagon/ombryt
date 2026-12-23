@@ -217,3 +217,44 @@ fn a_plain_folder_builds() {
     assert!(read(&docs, "guide/02-setup/index.html").contains("<title>Setup · Named</title>"));
     assert!(!docs.join("_site/ombryt.toml").exists() && !docs.join("_site/_site").exists());
 }
+
+#[test]
+fn a_site_under_a_path() {
+    // Every link of both starters, from the root in themes and templates, has to get the path.
+    for args in [&["init"][..], &["init", "--theme", "docs"]] {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        ombryt(dir, args);
+        ombryt(dir, &["build", "--strict", "--url", "https://u.github.io/repo"]);
+        for entry in walkdir::WalkDir::new(dir.join("_site")).into_iter().flatten() {
+            if entry.path().extension().is_none_or(|e| e != "html") {
+                continue;
+            }
+            let html = std::fs::read_to_string(entry.path()).unwrap();
+            for attr in ["href=\"/", "src=\"/"] {
+                for (i, _) in html.match_indices(attr) {
+                    let link = &html[i + attr.len() - 1..];
+                    assert!(link.starts_with("/repo/"), "{}: {}", entry.path().display(), &link[..40]);
+                }
+            }
+            assert!(html.contains("rel=\"canonical\" href=\"https://u.github.io/repo/"), "{html}");
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn symbolic_links() {
+    let tmp = tempfile::tempdir().unwrap();
+    let docs = tmp.path().join("docs");
+    std::fs::create_dir_all(docs.join("src")).unwrap();
+    std::fs::write(docs.join("src/tool.js"), "").unwrap();
+    std::fs::write(tmp.path().join("README.md"), "# Linked\n").unwrap();
+    std::os::unix::fs::symlink("../README.md", docs.join("index.md")).unwrap();
+    std::os::unix::fs::symlink("../GONE.md", docs.join("gone.md")).unwrap();
+    std::os::unix::fs::symlink("..", docs.join("loop")).unwrap();
+    let report = ombryt(tmp.path(), &["build", "docs"]);
+    assert!(report.contains("gone.md: skipped, a symbolic link to a missing file"), "{report}");
+    assert!(report.contains("loop: skipped, a symbolic link to a directory"), "{report}");
+    assert!(read(&docs, "index.html").contains("<title>Linked</title>"));
+}

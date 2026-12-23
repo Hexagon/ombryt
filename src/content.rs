@@ -43,6 +43,8 @@ pub struct Source {
     pub pages: Vec<Page>,
     /// Static files: (absolute source path, path relative to the output directory).
     pub assets: Vec<(PathBuf, PathBuf)>,
+    /// Files that were skipped.
+    pub warnings: Vec<String>,
     /// With `build.infer`: directories (relative to the source directory) and the URLs of their index pages.
     pub dirs: Vec<(String, String)>,
 }
@@ -143,6 +145,12 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
         let rel = path.strip_prefix(&src).unwrap();
         let rel_str = rel_string(rel);
         if entry.depth() == 0 || config.build.ignore.iter().any(|i| rel_str.starts_with(i.trim_start_matches('/'))) {
+            continue;
+        }
+        // Links to files are read as the file. Links to directories are not followed: they can go round in circles.
+        if entry.file_type().is_symlink() && !path.is_file() {
+            let what = if path.is_dir() { "a directory" } else { "a missing file" };
+            source.warnings.push(format!("{rel_str}: skipped, a symbolic link to {what}"));
             continue;
         }
         let parent = path.parent().unwrap().to_path_buf();

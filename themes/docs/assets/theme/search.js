@@ -5,9 +5,11 @@
   const box = document.getElementById("results");
   if (!input || !box) return;
   let docs = null;
+  // The site may be under a path (https://user.github.io/repo): the index has URLs from the site's own root.
+  const base = new URL("..", document.currentScript.src).pathname.replace(/\/$/, "");
 
   const load = () => {
-    if (!docs) docs = fetch("/search.json").then((r) => r.json()).then((j) => j.documents);
+    if (!docs) docs = fetch(`${base}/search.json`).then((r) => r.json()).then((j) => j.documents);
     return docs;
   };
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -43,7 +45,7 @@
 
   const anchor = (doc, terms) => {
     const h = (doc.headings || []).find((h) => terms.some((t) => h.text.toLowerCase().includes(t)));
-    return h && h.id ? `${doc.url}#${h.id}` : doc.url;
+    return base + (h && h.id ? `${doc.url}#${h.id}` : doc.url);
   };
 
   const run = async () => {
