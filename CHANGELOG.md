@@ -8,6 +8,8 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+## 0.2.1 (2026-12-23)
+
 - Docs theme: on narrow screens the header is the title and the search on one row, and `top_links` are in the menu
   (those that are not already in the navigation). Pages without the menu keep them in the header. So does a project
   with its own `page.html`, until it has the theme's `top-links` list.
