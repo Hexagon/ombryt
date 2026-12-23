@@ -30,6 +30,11 @@ fn starter_site_builds_cleanly() {
     assert!(post.contains("January 1, 2026"));
     assert!(!post.contains("rel=\"stylesheet\" href=\"/css/style.css\""), "style.css is inlined");
 
+    assert!(post.contains("\"keywords\":\"meta\"") && post.contains("\"publisher\":{"), "{post}");
+    let index = read(dir, "llms.txt");
+    assert!(index.contains("Full text of all pages: https://example.com/llms-full.txt\n"), "{index}");
+    assert!(index.contains("## Optional\n\n- [RSS feed](https://example.com/feed.rss)\n"), "{index}");
+
     let archive = read(dir, "archive/meta/index.html");
     assert!(archive.contains("/posts/hello-world/"));
     assert!(archive.contains("<title>Posts tagged meta · ") && archive.contains("content=\"All posts tagged meta.\""));
@@ -278,7 +283,11 @@ fn markdown_and_tags_for_machines() {
     let index = read(dir, "llms.txt");
     assert!(index.contains("\n## Guide\n") && index.contains("](https://docs.test/guide/installation.md)"), "{index}");
     assert!(!index.contains("Hidden") && !read(dir, "sitemap.xml").contains("hidden"));
-    assert!(read(dir, "guide/installation.md").starts_with("# Installation\n"));
+    assert!(
+        read(dir, "guide/installation.md")
+            .starts_with("URL: https://docs.test/guide/installation/\n\n# Installation\n")
+    );
+    assert_eq!(read(dir, "guide/installation.md"), read(dir, "guide/installation/index.md"));
     assert!(read(dir, "llms-full.txt").contains("URL: https://docs.test/guide/installation/\n"));
     assert_eq!(read(dir, "robots.txt"), "User-agent: *\nAllow: /\n\nSitemap: https://docs.test/sitemap.xml\n");
 
@@ -294,7 +303,10 @@ fn markdown_and_tags_for_machines() {
     assert_eq!(post["@graph"][0]["author"], serde_json::json!({"@type": "Person", "name": "Guest"}));
     assert_eq!(post["@graph"][0]["dateModified"], "2026-01-02T00:00:00Z");
     assert!(read(dir, "llms-full.txt").contains("URL: https://docs.test/post/\nDate: 2026-01-02\n\n# A"));
-    assert!(read(dir, "post.md").starts_with("# A </script> post\n\nSee [me]"));
+    assert!(
+        read(dir, "post.md")
+            .starts_with("URL: https://docs.test/post/\nDate: 2026-01-02\n\n# A </script> post\n\nSee [me]")
+    );
     assert_eq!(post["@graph"][0]["image"], "https://docs.test/x.png");
     let crumbs = &ld("guide/installation/index.html")["@graph"][0]["itemListElement"];
     assert_eq!((&crumbs[0]["name"], &crumbs[0]["item"]), (&"Guide".into(), &"https://docs.test/guide/".into()));

@@ -138,8 +138,12 @@ fn json_ld(config: &Config, data: &Map<String, Json>, trail: &[(String, String)]
                 Some(json!({"@type": "Person", "name": name}))
             }
             Some(Json::Object(a)) => Some(json!({"@type": "Person", "name": a.get("name"), "url": a.get("url")})),
-            _ => site,
+            _ => site.clone(),
         };
+        // Tags that a feed does not list as categories are for the site itself, not for readers.
+        let internal = |tag: &String| config.feeds.iter().any(|f| f.exclude_tags.contains(tag));
+        let tags = data.get("tags").and_then(Json::as_array).into_iter().flatten().map(json_str);
+        let keywords: Vec<String> = tags.filter(|t| !internal(t)).collect();
         graph.push(json!({
             "@type": "BlogPosting",
             "headline": meta("og:title"),
@@ -148,7 +152,9 @@ fn json_ld(config: &Config, data: &Map<String, Json>, trail: &[(String, String)]
             "datePublished": date,
             "dateModified": meta("article:modified_time").unwrap_or(date),
             "image": meta("og:image"),
+            "keywords": keywords.join(", "),
             "author": author,
+            "publisher": site,
         }));
     }
     if !trail.is_empty() {
@@ -168,8 +174,8 @@ fn json_ld(config: &Config, data: &Map<String, Json>, trail: &[(String, String)]
     }
     for item in graph.iter_mut().filter_map(Json::as_object_mut) {
         item.retain(|_, v| !v.is_null() && v != "");
-        if let Some(author) = item.get_mut("author").and_then(Json::as_object_mut) {
-            author.retain(|_, v| !v.is_null());
+        for person in item.values_mut().filter_map(Json::as_object_mut) {
+            person.retain(|_, v| !v.is_null());
         }
     }
     let text = json!({"@context": "https://schema.org", "@graph": graph}).to_string().replace('<', "\\u003c");

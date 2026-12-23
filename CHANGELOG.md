@@ -8,6 +8,16 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+## 0.1.5 (2026-12-23)
+
+- With `[llms]`, a page's markdown is also at the address the [llms.txt](https://llmstxt.org) format gives:
+  `/guide/setup/index.md`, next to `/guide/setup.md`.
+- Markdown pages start with the address of the page they are made from, and its dates.
+- JSON-LD for pages with a date also has `publisher` (`site.author`) and `keywords` (the tags, except a feed's
+  `exclude_tags`).
+- `llms.txt` links to `llms-full.txt` and to the site's feeds.
+- Links in HTML inside markdown get absolute addresses in the markdown pages, as links in markdown do.
+
 ## 0.1.4 (2026-12-23)
 
 - For AI agents, `[llms] enabled = true` writes a markdown version of every markdown page (`/guide/setup.md` for
