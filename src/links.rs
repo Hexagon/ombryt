@@ -7,6 +7,7 @@ use crate::util::percent_decode;
 use anyhow::Result;
 use lol_html::{RewriteStrSettings, element, rewrite_str};
 use std::collections::HashMap;
+use std::path::PathBuf;
 
 /// Source path → URL, for every page and static file (and, with `build.infer`, every directory with pages).
 pub type Targets = HashMap<String, String>;
@@ -39,6 +40,42 @@ fn source_path(src: &str, link: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
+/// The file or directory a relative link names outside of the source directory, when it is in the same git repository:
+/// its path on disk, and from the root of the repository.
+pub fn outside(config: &Config, src: &str, link: &str) -> Option<(PathBuf, String)> {
+    let path = percent_decode(link.split(['#', '?']).next()?);
+    if path.is_empty() || path.starts_with('/') || path.contains(':') || source_path(src, &path).is_some() {
+        return None;
+    }
+    let dir = config.src_dir().join(src).parent()?.canonicalize().ok()?;
+    let file = dir.join(&path).canonicalize().ok()?;
+    let root = dir.ancestors().find(|d| d.join(".git").exists())?;
+    let rel = file.strip_prefix(root).ok()?.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>();
+    let rel = rel.join("/");
+    Some((file, rel))
+}
+
+/// The address of a file outside of the source directory, under `build.repo_url`. GitHub and GitLab have the page of a
+/// file under `blob`, the file itself (which an image needs) under `raw`, and directories under `tree`.
+fn repo_url(config: &Config, src: &str, path: &str) -> Option<String> {
+    let base = config.build.repo_url.trim_end_matches('/');
+    if base.is_empty() {
+        return None;
+    }
+    let (file, rel) = outside(config, src, path)?;
+    let ext = file.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    let media = ["png", "jpg", "jpeg", "gif", "svg", "webp", "avif", "mp4", "webm"].contains(&ext.as_str());
+    let kind = if file.is_dir() {
+        "/tree/"
+    } else if media {
+        "/raw/"
+    } else {
+        "/blob/"
+    };
+    let base = base.replacen("/blob/", kind, 1);
+    Some(format!("{base}{}", asset_url(&rel)).trim_end_matches('/').to_string())
+}
+
 /// The URL for a relative link to a source file (or one from the root of the repository, when `targets` has those).
 /// `None` leaves the link alone: it names no source file, or already leads to the right place.
 pub fn resolve(config: &Config, targets: &Targets, src: &str, page_url: &str, link: &str) -> Option<String> {
@@ -48,6 +85,9 @@ pub fn resolve(config: &Config, targets: &Targets, src: &str, page_url: &str, li
         return None;
     }
     let decoded = percent_decode(&path.replace("&amp;", "&"));
+    if let Some(url) = repo_url(config, src, &path.replace("&amp;", "&")) {
+        return Some(format!("{}{rest}", url.replace('&', "&amp;")));
+    }
     let url =
         if decoded.starts_with('/') { targets.get(&decoded)? } else { targets.get(&source_path(src, &decoded)?)? };
     if internal(config, page_url, path).is_some_and(|now| percent_decode(&now) == percent_decode(url)) {

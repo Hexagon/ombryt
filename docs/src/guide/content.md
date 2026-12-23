@@ -16,6 +16,8 @@ Everything ombryt builds comes from the source directory (`src/` by default).
 | Anything else | Copied to the output as it is |
 
 Files and directories whose names start with `_` or `.` are skipped, as is the template directory (`_includes/`).
+To copy some anyway, such as `_redirects` or `.well-known`, list them in
+[`build.include`](/reference/configuration/#build).
 `build.ignore` in `ombryt.toml` skips more paths.
 
 ## Front matter
@@ -82,8 +84,19 @@ See [installation](guide/installation.md#linux).
 ombryt turns a relative path to a source file into the URL it gets on the site (`/guide/installation/#linux`), so the
 same markdown works in the repository, in an editor and on the site. This also covers `href`, `src` and `srcset` in
 HTML inside markdown. Other links are left as they are: URLs, paths from the root (`/guide/installation/`), and
-relative paths that name no source file. A path that leads out of the source directory, or to a draft, is reported
-by the [link check](/guide/features/#link-check).
+relative paths that name no source file. A path to a draft is reported by the
+[link check](/guide/features/#link-check).
+
+A path that leads out of the source directory, such as `../CONTRIBUTING.md` from `docs/`, has no page on the site. Say
+where the repository can be read, and such links go there:
+
+```toml
+[build]
+repo_url = "https://github.com/you/project/blob/main"
+```
+
+The file must exist, in the same git repository. Links to directories get `tree` and images `raw` in place of `blob`,
+as GitHub and GitLab have them. Without the setting the link check reports the links.
 
 ## Dates
 

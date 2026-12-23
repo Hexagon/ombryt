@@ -94,7 +94,7 @@ ombryt is small, and leaves some things out. Check this list before you move.
 | Several languages | A directory per language works, but nothing links the translations |
 | Several versions of the docs | Build each version to a (sub)domain of its own |
 | Image resizing | Resize before the build, or let the host or CDN do it |
-| Redirects | The host's own. ombryt does not copy files that start with `_`, so for Netlify and Cloudflare Pages run `cp _redirects _site/` after the build |
+| Redirects | The host's own. For Netlify and Cloudflare Pages, put `_redirects` in `src/` and set `include = ["_redirects"]` under `[build]` |
 | Pagination | One long list, or [a page per tag](/guide/templates/#taxonomy-pages) |
 | Comments | Paste the service's script into the layout |
 | Mermaid diagrams | [A script in the page head](#mermaid) |

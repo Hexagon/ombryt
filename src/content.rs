@@ -129,6 +129,25 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
     merge(&mut root_data, &dir_data(&src, "")?);
     cascade.insert(src.clone(), root_data);
 
+    let plain = |p: &String| p.trim_matches('/').to_string();
+    let include: Vec<String> = config.build.include.iter().map(plain).collect();
+    for path in include.iter().filter(|p| !src.join(p).exists()) {
+        source.warnings.push(format!("build.include: {path} does not exist"));
+    }
+    // Hosts look for these, so leaving them out without a word is a trap.
+    for name in [".well-known", "_redirects", "_headers", ".nojekyll"] {
+        let known = include
+            .iter()
+            .chain(&config.build.ignore.iter().map(plain).collect::<Vec<_>>())
+            .any(|p| p.split('/').next() == Some(name));
+        if !known && src.join(name).exists() {
+            source.warnings.push(format!(
+                "{name}: skipped, as its name starts with {:?}; add it to build.include to copy it, or to build.ignore",
+                &name[..1]
+            ));
+        }
+    }
+
     let walker = walkdir::WalkDir::new(&src).sort_by_file_name().into_iter().filter_entry(|e| {
         let name = e.file_name().to_string_lossy();
         // When the source is the project itself, its config, theme and output are in there too.
@@ -137,7 +156,13 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
             || e.path() == config.root.join(crate::config::FILE_NAME)
             || config.theme.as_ref().and_then(|t| t.dir()).is_some_and(|d| e.path() == d)
             || config.build.infer && name == "node_modules";
-        e.depth() == 0 || !(name.starts_with('.') || name.starts_with('_') || own)
+        // Included: the path itself, what is in it, and the directories on the way to it.
+        let included = || {
+            let rel = rel_string(e.path().strip_prefix(&src).unwrap_or(e.path()));
+            let within = |a: &str, b: &str| a == b || a.strip_prefix(b).is_some_and(|rest| rest.starts_with('/'));
+            include.iter().any(|i| within(&rel, i) || within(i, &rel))
+        };
+        e.depth() == 0 || !own && (!name.starts_with(['.', '_']) || included())
     });
     for entry in walker {
         let entry = entry?;

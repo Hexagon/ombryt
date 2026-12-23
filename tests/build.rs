@@ -331,3 +331,70 @@ fn markdown_and_tags_for_machines() {
     ombryt(dir, &["build", "--strict", "--url", "https://u.github.io/repo"]);
     assert!(!dir.join("_site/robots.txt").exists());
 }
+
+#[test]
+fn links_out_of_the_source_directory() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path();
+    for dir in [".git", "docs/guide", "examples", "img"] {
+        std::fs::create_dir_all(repo.join(dir)).unwrap();
+    }
+    let write = |path: &str, text: &str| std::fs::write(repo.join(path), text).unwrap();
+    write("CONTRIBUTING.md", "# Contributing\n");
+    write("img/a b.png", "");
+    write("docs/README.md", "# Home\n");
+    write(
+        "docs/guide/use.md",
+        "# Use\n\n[c](../../CONTRIBUTING.md#tests) [e](../../examples/) ![i](../../img/a%20b.png)\n",
+    );
+    let docs = repo.join("docs");
+    let report = ombryt(&docs, &["build"]);
+    assert!(
+        report.contains("broken link ../../CONTRIBUTING.md#tests") && report.contains("set build.repo_url"),
+        "{report}"
+    );
+
+    let toml = "[site]\nurl = \"https://x.test\"\n[build]\nrepo_url = \"https://github.com/u/r/blob/main/\"\n";
+    write("docs/ombryt.toml", toml);
+    ombryt(&docs, &["build", "--strict"]);
+    for page in ["guide/use/index.html", "guide/use.md"] {
+        let text = read(&docs, page);
+        for url in ["blob/main/CONTRIBUTING.md#tests", "tree/main/examples", "raw/main/img/a%20b.png"] {
+            assert!(text.contains(&format!("https://github.com/u/r/{url}")), "{url}: {text}");
+        }
+    }
+    write("docs/guide/gone.md", "[x](../../GONE.md)\n");
+    let report = ombryt(&docs, &["build"]);
+    assert!(report.contains("broken link ../../GONE.md") && !report.contains("repo_url"), "{report}");
+}
+
+#[test]
+fn include_hidden_files() {
+    let tmp = tempfile::tempdir().unwrap();
+    let docs = tmp.path().join("docs");
+    std::fs::create_dir_all(docs.join(".well-known/_x")).unwrap();
+    let write = |path: &str, text: &str| std::fs::write(docs.join(path), text).unwrap();
+    write("index.md", "# Home\n");
+    write("_redirects", "/a /b\n");
+    write("_other", "");
+    write(".well-known/security.txt", "");
+    write(".well-known/_x/y.txt", "");
+    let report = ombryt(&docs, &["build"]);
+    assert!(report.contains("_redirects: skipped") && report.contains(".well-known: skipped"), "{report}");
+    assert!(!report.contains("_other"), "{report}");
+
+    write(
+        "ombryt.toml",
+        "[build]\ninclude = [\"_redirects\", \"/.well-known/security.txt\", \"_gone\"]\n[search]\nindex = \"\"\n",
+    );
+    let report = ombryt(&docs, &["build"]);
+    assert!(!report.contains("skipped") && report.contains("build.include: _gone does not exist"), "{report}");
+    let site = docs.join("_site");
+    assert!(site.join("_redirects").exists() && site.join(".well-known/security.txt").exists());
+    assert!(!site.join("_other").exists() && !site.join(".well-known/_x").exists());
+    // Without an index there is nothing to search.
+    assert!(!read(&docs, "index.html").contains("id=\"search\""));
+    write("ombryt.toml", "[build]\nignore = [\"_redirects\", \".well-known\"]\n[search]\nindex = \"/s/i.json\"\n");
+    assert!(!ombryt(&docs, &["build"]).contains("skipped"));
+    assert!(read(&docs, "index.html").contains("data-index=\"/s/i.json\""));
+}

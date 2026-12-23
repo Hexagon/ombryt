@@ -36,6 +36,9 @@ title = "My Project"
 The site is written to `_site/` in the folder; add that to `.gitignore`. All other files in the folder are copied to
 the site, except those whose names start with `.` or `_`, and `node_modules`.
 
+Links to files outside of the folder, such as `../CONTRIBUTING.md`, need to know [where the repository
+is](/guide/content/#links-between-files): `repo_url` under `[build]`.
+
 A project with a `src/` can have the same with [`build.infer`](/reference/configuration/#build).
 
 ## Start from scratch
@@ -137,13 +140,16 @@ jobs:
       path: docs
 ```
 
+Docs that have never been checked often have a few broken links, and those stop the workflow. `ombryt build docs` lists
+them; `strict: false` under `with:` publishes anyway.
+
 Then pick "GitHub Actions" as the source under Settings → Pages. A custom domain is set there as well, with a
 `CNAME` DNS record pointing at `<user>.github.io`.
 
 | Input | Default | |
 | ----- | ------- | - |
 | `path` | `docs` | the directory with `ombryt.toml`, or [a folder of markdown](#a-folder-you-already-have) |
-| `version` | `latest` | the ombryt version, such as `0.1.5` |
+| `version` | `latest` | the ombryt version, such as `0.2.0` |
 | `strict` | `true` | fail on broken links |
 | `deploy` | `true` | `false` builds (and checks) without deploying, for pull requests |
 | `url` | the site's | override `site.url`, e.g. for a preview. Without either, the address GitHub Pages has for the repository |
@@ -176,7 +182,7 @@ steps:
 
 | Input | Default | What it does |
 | ----- | ------- | ------------ |
-| `version` | `latest` | the version to install, such as `0.1.5` |
+| `version` | `latest` | the version to install, such as `0.2.0` |
 | `verify-attestation` | `true` | check the build provenance with `gh attestation verify` |
 | `token` | `github.token` | the token `gh` uses for that check |
 

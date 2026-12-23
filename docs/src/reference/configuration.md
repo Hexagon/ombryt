@@ -34,6 +34,8 @@ If `url` has a path (`https://example.com/blog`), links from the root get it in 
 | `infer` | `false` | for plain markdown: README files as index pages, titles from headings, GitHub's heading ids, and a navigation (in the docs theme) from the directories |
 | `templates` | `"_includes"` | template directory, relative to `src` |
 | `ignore` | `[]` | paths relative to `src` that are neither pages nor copied |
+| `include` | `[]` | paths relative to `src` that are used although their names start with `.` or `_`, such as `.well-known` |
+| `repo_url` | `""` | where the repository's files can be read, such as `https://github.com/you/project/blob/main`, for [links out of `src`](/guide/content/#links-between-files) |
 | `drafts` | `false` | include `draft: true` pages |
 | `strict_links` | `false` | fail on broken internal links and on taxonomy terms whose pages clash |
 | `words_per_minute` | `275` | for `reading.minutes` |
