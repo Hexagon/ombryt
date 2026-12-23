@@ -8,6 +8,9 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- With `[llms]`, pages point to `/llms.txt` with `<link rel="describedby">`, and its section with the feeds is called
+  "Feeds" and no longer "Optional", as in version 2.1 of the [llms.txt](https://llmstxt.org/changes.html) format.
+
 ## 0.3.0 (2026-12-23)
 
 - A site can change a part of its theme and keep the rest: a `base.html` or `page.html` of its own that starts with
