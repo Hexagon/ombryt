@@ -8,6 +8,8 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+## 0.1.4 (2026-12-23)
+
 - For AI agents, `[llms] enabled = true` writes a markdown version of every markdown page (`/guide/setup.md` for
   `/guide/setup/`), `/llms.txt` and `/llms-full.txt`. On in the docs theme and in new sites. Files of your own at the
   same paths win. See [Search engines and AI](https://ombryt.56k.guru/guide/seo-and-ai/).
