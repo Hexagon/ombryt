@@ -103,6 +103,12 @@ pub fn print_report(report: &build::Report) {
     );
 }
 
+pub fn print_note(config: &config::Config) {
+    if let Some(note) = infer::note(config) {
+        eprintln!("note: {note}");
+    }
+}
+
 fn run() -> Result<()> {
     let cli = Cli::parse();
     let root = |dir: Option<PathBuf>| dir.map(|d| cli.root.join(d)).unwrap_or_else(|| cli.root.clone());
@@ -112,6 +118,7 @@ fn run() -> Result<()> {
             config.build.strict_links |= strict;
             let report = build::build(&config, &build::Options { drafts, site_url: url, ..Default::default() })?;
             print_report(&report);
+            print_note(&config);
         }
         Command::Serve { dir, port, host, drafts, open } => serve::serve(&root(dir), &host, port, drafts, open)?,
         Command::Init { dir, force, theme } => scaffold::init(&cli.root.join(dir), force, theme.as_deref())?,

@@ -18,6 +18,36 @@ pub fn title_from_name(name: &str) -> String {
     chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default()
 }
 
+/// For a plain folder that has another generator's configuration file, in it or in the folder above: that what the
+/// generator adds to markdown is not read here, and where its migration guide is.
+pub fn note(config: &Config) -> Option<String> {
+    const SIGNS: &[(&str, &str, &[&str])] = &[
+        ("MkDocs", "mkdocs", &["mkdocs.yml", "mkdocs.yaml"]),
+        (
+            "Docusaurus",
+            "docusaurus",
+            &["docusaurus.config.js", "docusaurus.config.ts", "docusaurus.config.mjs", "docusaurus.config.cjs"],
+        ),
+        ("VitePress", "vitepress", &[".vitepress"]),
+        ("Jekyll", "jekyll", &["_config.yml"]),
+        ("Hugo", "hugo", &["hugo.toml", "hugo.yaml", "hugo.yml", "hugo.json"]),
+        ("Sphinx", "", &["conf.py"]),
+    ];
+    if !config.build.infer {
+        return None;
+    }
+    let src = config.src_dir().canonicalize().ok()?;
+    let has = |files: &[&str]| {
+        [Some(src.as_path()), src.parent()].iter().flatten().any(|d| files.iter().any(|f| d.join(f).exists()))
+    };
+    let (name, guide, _) = SIGNS.iter().find(|(_, _, files)| has(files))?;
+    let mut note = format!("this folder looks written for {name}: what {name} adds to markdown is shown as text here");
+    if !guide.is_empty() {
+        note += &format!("; `migrate.py` moves a site: https://ombryt.56k.guru/guide/migrating-from-{guide}/");
+    }
+    Some(note)
+}
+
 /// The site's title when nothing else gives one: the name of its directory, or of the project for `docs/`.
 fn title_from_dir(root: &Path) -> String {
     let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
