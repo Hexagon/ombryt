@@ -41,6 +41,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked
 
+  corpus:
+    # The documentation of other projects, built as it is. tests/corpus/projects has the list.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Other projects' docs folders build, with the pages and warnings they had
+        run: tests/corpus/run.sh
+
   msrv:
     runs-on: ubuntu-latest
     steps:

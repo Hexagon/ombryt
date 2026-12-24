@@ -35,7 +35,7 @@ If `url` has a path (`https://example.com/blog`), links from the root get it in 
 | `templates` | `"_includes"` | template directory, relative to `src` |
 | `ignore` | `[]` | paths relative to `src` that are neither pages nor copied |
 | `include` | `[]` | paths relative to `src` that are used although their names start with `.` or `_`, such as `.well-known` |
-| `repo_url` | `""` | where the repository's files can be read, such as `https://github.com/you/project/blob/main`, for [links out of `src`](/guide/content/#links-between-files) |
+| `repo_url` | `""` | where the repository's files can be read, such as `https://github.com/you/project/blob/main`, for [links out of `src`](/guide/content/#links-between-files). With `infer`, the default is worked out from the `origin` remote on GitHub or GitLab |
 | `drafts` | `false` | include `draft: true` pages |
 | `strict_links` | `false` | fail on broken internal links, on taxonomy terms whose pages clash, and on blocks that the theme does not have |
 | `words_per_minute` | `275` | for `reading.minutes` |

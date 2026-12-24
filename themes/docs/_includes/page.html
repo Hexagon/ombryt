@@ -13,14 +13,28 @@ layout: base.html
   {%- set ns.flat = ns.flat + [p] -%}
   {%- if loop.depth < depth %}{{ loop(search.pages('nav_exclude!=true ' ~ by ~ '="' ~ p[key] ~ '"', order)) }}{% endif -%}
 {%- endfor -%}
+{#- With many pages, a section is folded unless it is on the way to this page (or has nav_open). Below the first
+    level, the pages of a folded section are left out: its link leads to where they are shown. -#}
+{%- set fold = nav_fold if nav_fold is defined else ns.flat | length > 30 -%}
+{%- set path = namespace(keys=[url if site.infer else title], next=parent_url if site.infer else parent) -%}
+{%- for _ in range(10) if fold and path.next -%}
+  {%- set path.keys = path.keys + [path.next] -%}
+  {%- set page = ns.flat | selectattr(key, "eq", path.next) | first -%}
+  {%- set path.next = page[by] if page else "" -%}
+{%- endfor -%}
 <div class="doc">
   <input type="checkbox" id="menu" class="menu-toggle" aria-label="Menu"><label for="menu" class="menu-button">Menu</label>
   <aside class="side">{% block sidebar %}
     <ul>
     {%- for p in top if p.title recursive %}
-      <li><a href="{{ p.url }}"{% if p.url == url %} aria-current="page"{% endif %}>{{ p.nav_title or p.title }}</a>
-        {%- set kids = search.pages('nav_exclude!=true ' ~ by ~ '="' ~ p[key] ~ '"', order) if loop.depth < depth else [] %}
-        {%- if kids %}
+      {%- set kids = search.pages('nav_exclude!=true ' ~ by ~ '="' ~ p[key] ~ '"', order) if loop.depth < depth else [] %}
+      {%- set open = fold and (p[key] in path.keys or p.nav_open) %}
+      <li{% if kids and fold %} class="{{ 'fold' if open or loop.depth < 2 else 'more' }}"{% endif %}><a href="{{ p.url }}"{% if p.url == url %} aria-current="page"{% endif %}>{{ p.nav_title or p.title }}</a>
+        {%- if kids and fold and (open or loop.depth < 2) %}
+        <details{% if open %} open{% endif %}><summary aria-label="{{ p.nav_title or p.title }}"></summary>
+        <ul>{{ loop(kids) }}
+        </ul></details>
+        {%- elif kids and not fold %}
         <ul>{{ loop(kids) }}
         </ul>
         {%- endif %}
@@ -41,6 +55,8 @@ layout: base.html
     </ul>
     {%- endif %}
   {% endblock %}</aside>
+  {#- A long navigation opens at the current page, not at its top. #}
+  <script>{ const s = document.querySelector(".side"), a = s.querySelector("[aria-current]"); if (a) s.scrollTop = a.getBoundingClientRect().top - s.getBoundingClientRect().top - s.clientHeight / 2; }</script>
   <main id="_main">
     <article>{% block breadcrumbs %}
       {#- The pages above this one, from the top. A parent that is not in the navigation is shown as text. #}
@@ -59,8 +75,9 @@ layout: base.html
       {%- endblock %}
       {% block heading %}{% if not hide_title %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
       {% block before_content %}{% endblock %}{{ content }}{% block after_content %}{% endblock %}
+      {% block edit %}{% if edit_url and edit_link != false %}<p class="edit"><a href="{{ edit_url }}">Edit this page</a></p>{% endif %}{% endblock %}
     </article>
-    {% block pager %}<nav class="pager">
+    {% block pager %}<nav class="pager" aria-label="Previous and next page">
       {%- set ns2 = namespace(prev=none, next=none, seen=false) %}
       {%- for p in ns.flat %}
         {%- if ns2.seen and ns2.next is none %}{% set ns2.next = p %}{% endif %}
@@ -73,7 +90,7 @@ layout: base.html
   </main>
   {%- block toc %}{% if toc | length > 1 and not hide_toc %}
   <nav class="toc" aria-label="On this page">
-    <h4>On this page</h4>
+    <h4 aria-hidden="true">On this page</h4>
     <ul>{% for item in toc %}<li><a href="#{{ item.id }}">{{ item.text }}</a></li>{% endfor %}</ul>
   </nav>
   {%- endif %}{% endblock %}

@@ -6,12 +6,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% if seo_title %}{{ seo_title }}{% else %}{% if url != "/" and title %}{{ title }} · {% endif %}{{ site.title }}{% endif %}{% endblock %}</title>
-  <link rel="canonical" href="{{ url | url(true) }}">
   <link rel="icon" href="{{ favicon or '/favicon.svg' }}">
   {% block styles %}<link rel="stylesheet" href="/theme/docs.css" inline>
-  <link rel="stylesheet" href="/css/highlight.css">
+  {% if site.highlight_css %}<link rel="stylesheet" href="{{ site.highlight_css }}">{% endif %}
   <link rel="stylesheet" href="/theme/custom.css" inline>{% endblock %}
   {% if site.search_index %}<script src="/theme/search.js" data-index="{{ site.search_index }}" defer></script>{% endif %}
+  {% if code_copy != false %}<script src="/theme/code.js" defer></script>{% endif %}
+  {% if 'class="tabs"' in content %}<script src="/theme/tabs.js" defer></script>{% endif %}
   {% block head %}{% include "head.html" ignore missing %}{% endblock %}
 </head>
 <body{% block body_attrs %}{% endblock %}>
@@ -19,10 +20,11 @@
   {% block header %}<header class="top">
     {% block brand %}<a class="brand" href="/">{{ site.title }}</a>{% endblock %}
     {% if site.search_index %}<input id="search" type="search" placeholder="Search (press /)" aria-label="Search" autocomplete="off">{% endif %}
-    {% block header_links %}<nav>{% for link in top_links %}<a href="{{ link.url }}">{{ link.title }}</a>{% endfor %}</nav>{% endblock %}
+    {% block header_links %}<nav aria-label="Site">{% for link in top_links %}<a href="{{ link.url }}">{{ link.title }}</a>{% endfor %}</nav>{% endblock %}
   </header>{% endblock %}
   <div id="results" hidden></div>
-  {{ content }}
+  {#- A page without page.html, such as a front page of its own, is the main part as it is. #}
+  {% if "<main" in content %}{{ content }}{% else %}<main>{{ content }}</main>{% endif %}
   {% block before_footer %}{% endblock %}<footer>{% block footer %}{% include "footer.html" ignore missing %}{% if not footer_hide_generator %}<span>Built with <a href="https://ombryt.56k.guru">ombryt</a>.</span>{% endif %}{% endblock %}</footer>
 </body>
 </html>

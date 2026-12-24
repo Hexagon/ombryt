@@ -607,8 +607,13 @@ class Site:
         image = image.get("path") or image.get("image") if isinstance(image, dict) else image
         if isinstance(image, str):
             new["metas"] = {"image": self.resolve(image, page) or image}
-        if old.get("aliases") or old.get("redirect_from"):
-            note("Redirects (aliases, redirect_from): set them up at your host", page.src)
+        moved = as_list(old.get("aliases")) + as_list(old.get("redirect_from"))
+        if moved:  # ombryt's aliases are from the root of the site
+            new["aliases"] = [m for m in moved if m.startswith("/")]
+            if len(new["aliases"]) < len(moved):
+                note("Redirects that do not start with / (aliases, redirect_from): write them from the root", page.src)
+            if not new["aliases"]:
+                del new["aliases"]
         if not self.blog:
             if page.label and page.label != page.title:
                 new["nav_title"] = str(page.label)

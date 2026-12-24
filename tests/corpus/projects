@@ -1,0 +1,10 @@
+# The documentation folders that tests/corpus/run.sh builds: a name, the archive (an npm package or a source
+# distribution from PyPI, which has the project's docs as they are in its repository), its SHA-256, the folder to
+# build, and the pages and warnings that the build makes. Update the numbers when a change is meant to move them.
+fastify   https://registry.npmjs.org/fastify/-/fastify-5.12.10.tgz ad908fe57e74704e46390f789e23a6f1526043cad76103b8afbcadd4d0df1131 docs 41 16
+pino      https://registry.npmjs.org/pino/-/pino-10.4.0.tgz f745d3dee0bddd39f11226335ee6dbbe3d49cc037168f2b31a8cdbe78f0e6216 docs 15 3
+undici    https://registry.npmjs.org/undici/-/undici-8.14.1.tgz 9819815615cee4bb63cdab40ae6cc46b5956970c001ba6b27670338de42c1979 docs 49 18
+npm       https://registry.npmjs.org/npm/-/npm-12.2.3.tgz fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897 docs/content 91 3
+black     https://files.pythonhosted.org/packages/ae/75/6e8df782e8cb88333caac12ec491cd45e350acb6829d6287015fa0f2257e/black-26.12.0.tar.gz 2b60cd9e63f3d3e792766392fcefc6319a5d061d087a923e4d794df908c53824 docs 28 36
+hatch     https://files.pythonhosted.org/packages/4d/55/45033136574fc89bce07e2c64e4ffb151df5007518b2739b54c95838e14f/hatch-1.18.2.tar.gz 7f365f1a5b8f1a8162813daed9bf9fce83f15dc933fc99c6d04cbb942e64f4d0 docs 113 87
+starlette https://files.pythonhosted.org/packages/91/87/250059077b15ef8892c054aa12a5cf4c7dc9e546c5d91bc07ccfb04c6e56/starlette-1.11.2.tar.gz 1b1fea89bb142be4c71d5f5570ad4f113a418c5909c5bb351a69a041a4cd89dc docs 24 1

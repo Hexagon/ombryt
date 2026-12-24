@@ -12,7 +12,7 @@ use anyhow::{Context, Result, bail};
 use rayon::prelude::*;
 use serde_json::{Map, Value as Json};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -197,13 +197,49 @@ fn render_page(tpl: &Templates, entry: &Entry, page: &Page) -> Result<String> {
 
 use minijinja::Value;
 
+/// Where a link of a page is in its source: the file, as a path from where ombryt runs, and the first line that has
+/// the link or its `#fragment` (0 when none has, as for a link that a layout makes). `None` for a page without a file.
+fn place(config: &Config, page: &Page, link: &str) -> Option<(String, usize)> {
+    let path = config.src_dir().join(&page.src);
+    let text = std::fs::read_to_string(&path).ok().filter(|_| !page.generated)?;
+    let fragment = link.find('#').map(|i| &link[i..]).filter(|f| f.len() > 1);
+    let line = |needle: &str| text.lines().position(|l| l.contains(needle)).map(|i| i + 1);
+    let line = line(link).or_else(|| fragment.and_then(line)).unwrap_or(0);
+    let path: PathBuf = path.components().filter(|c| !matches!(c, std::path::Component::CurDir)).collect();
+    Some((path.to_string_lossy().replace('\\', "/"), line))
+}
+
+/// In GitHub Actions, a problem in a file of the repository is also shown at its line in the pull request.
+fn annotate(level: &str, file: &str, line: usize, message: &str) {
+    if std::env::var("GITHUB_ACTIONS").is_ok_and(|v| v == "true")
+        && let Ok(root) = Path::new(&std::env::var("GITHUB_WORKSPACE").unwrap_or_default()).canonicalize()
+        && let Ok(path) = Path::new(file).canonicalize()
+        && let Ok(path) = path.strip_prefix(root)
+    {
+        let escape = |s: &str| s.replace('%', "%25").replace('\r', "%0D").replace('\n', "%0A");
+        let file = escape(&path.to_string_lossy().replace('\\', "/")).replace(':', "%3A").replace(',', "%2C");
+        let line = if line > 0 { format!(",line={line}") } else { String::new() };
+        println!("::{level} file={file}{line}::{}", escape(message));
+    }
+}
+
 pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     let start = Instant::now();
     let mut config = config.clone();
     if let Some(url) = &opts.site_url {
         config.site.url = url.trim_end_matches('/').to_string();
     }
+    if config.build.infer && config.build.repo_url.is_empty() {
+        // Links to files outside of the folder work on GitHub, and need no setting to work here.
+        config.build.repo_url = crate::fetch::repo_url(&config.src_dir()).unwrap_or_default();
+    }
     let mut source = content::load(&config, opts.drafts || config.build.drafts)?;
+    if let Some(base) = links::edit_base(&config) {
+        for p in source.pages.iter_mut().filter(|p| !p.generated && !p.data.contains_key("edit_url")) {
+            let url = format!("{}{}", base.trim_end_matches('/'), links::asset_url(&p.src));
+            p.data.insert("edit_url".into(), Json::String(url));
+        }
+    }
     let md = Renderer::new(&config);
 
     // 1. Markdown bodies, in parallel. Their HTML and toc become page data, so listings and feeds can use them.
@@ -239,6 +275,14 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
 
     // 2. Taxonomy pages.
     let mut warnings = std::mem::take(&mut source.warnings);
+    // A site that is built to be published needs its address, and the default is this computer's.
+    if !opts.live_reload && opts.site_url.is_none() && config.is_local() {
+        warnings.push(format!(
+            "site.url is not set: the sitemap, feeds, llms.txt and link previews have addresses at {}, and pages have \
+             no canonical link; set url under [site] in ombryt.toml, or build with --url",
+            config.site.url
+        ));
+    }
     let unused = crate::render::check(config);
     if config.build.strict_links && !unused.is_empty() {
         bail!("{}", unused.join("\n  "));
@@ -324,6 +368,35 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     files.extend(texts.iter().map(|(path, _)| path.clone()));
     let with_md: HashSet<&str> = with_md.iter().map(|p| p.url()).collect();
 
+    // Old addresses of pages (`aliases`): a small page at each that leads to where the page is now.
+    let mut redirects: Vec<(String, String)> = Vec::new();
+    for p in pages.iter().filter(|p| p.html) {
+        let aliases = match p.data.get("aliases") {
+            Some(Json::Array(list)) => list.iter().map(json_str).collect(),
+            Some(Json::String(one)) => vec![one.clone()],
+            _ => Vec::new(),
+        };
+        for alias in aliases {
+            let last = alias.rsplit('/').next().unwrap_or("");
+            let path =
+                if last.contains('.') { alias.clone() } else { format!("{}/index.html", alias.trim_end_matches('/')) };
+            let path = path.trim_start_matches('/').to_string();
+            let problem = if !alias.starts_with('/') {
+                "must start with /"
+            } else if files.contains(&path) {
+                "is already a page, a file or the alias of another page"
+            } else {
+                files.insert(path.clone());
+                redirects.push((path, output::redirect(config, &p.data)));
+                continue;
+            };
+            if config.build.strict_links {
+                bail!("{}: the alias {alias} {problem}", p.src);
+            }
+            warnings.push(format!("{}: the alias {alias} {problem}; it is left out", p.src));
+        }
+    }
+
     let processed: Vec<Option<Processed>> = pages
         .par_iter()
         .zip(rendered.par_iter())
@@ -348,6 +421,9 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     // 5. Site-wide files.
     for (path, text) in &texts {
         output::write(&out, path, text.as_bytes())?;
+    }
+    for (path, html) in &redirects {
+        output::write(&out, path, html.as_bytes())?;
     }
     for feed in &config.feeds {
         for (path, text) in output::feeds(config, feed, &search) {
@@ -379,13 +455,29 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
             page_links.push((url, proc.links));
         }
     }
-    let mut broken = output::check_links(config, &page_links, &files, &ids);
-    let count = broken.len();
+    // Each with the file it is in, and the line where that can be found.
+    let by_url: HashMap<&str, &Page> = pages.iter().map(|p| (p.url(), p)).collect();
+    let mut found: Vec<(String, usize, String)> = output::check_links(config, &page_links, &files, &ids)
+        .into_iter()
+        .map(|b| {
+            let (file, line) =
+                by_url.get(b.page.as_str()).and_then(|p| place(config, p, &b.link)).unwrap_or((b.page, 0));
+            (file, line, b.what)
+        })
+        .collect();
+    found.sort();
+    found.dedup();
+    let count = found.len();
+    let level = if config.build.strict_links { "error" } else { "warning" };
+    let mut broken: Vec<String> = Vec::new();
+    for (file, line, what) in &found {
+        annotate(level, file, *line, what);
+        broken.push(if *line > 0 { format!("{file}:{line}: {what}") } else { format!("{file}: {what}") });
+    }
     if !broken.is_empty() && config.build.repo_url.is_empty() {
-        let src: HashMap<&str, &str> = pages.iter().map(|p| (p.url(), p.src.as_str())).collect();
-        let leaves = |url: &str, link: &String| {
-            link.starts_with("..") && links::outside(config, src.get(url).unwrap_or(&""), link).is_some()
-        };
+        let src = |url: &str| by_url.get(url).map_or("", |p| p.src.as_str());
+        let leaves =
+            |url: &str, link: &String| link.starts_with("..") && links::outside(config, src(url), link).is_some();
         if page_links.iter().any(|(url, links)| links.iter().any(|l| leaves(url, l))) {
             broken.push("some of these links lead to other files in the repository; set build.repo_url".into());
         }
@@ -395,6 +487,7 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     }
     warnings.extend(broken);
 
+    crate::highlight::sweep();
     Ok(Report { pages: pages.len(), assets: source.assets.len(), warnings, elapsed: start.elapsed() })
 }
 

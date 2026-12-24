@@ -98,10 +98,118 @@ fn blocks_that_the_theme_does_not_have() {
         "{% extends \"theme/base.html\" %}{% block footer %}{% block mine %}{% endblock %}{% endblock %}\
          {% block foter %}x{% endblock %}",
     );
-    let out = run(dir, &["build"], &[]);
+    let out = run(dir, &["build", "--url", "https://example.com"], &[]);
     let report = text(&out);
     assert!(out.status.success() && report.contains("no block \"foter\"") && report.contains("1 warning"), "{report}");
     assert!(!run(dir, &["build", "--strict"], &[]).status.success());
+}
+
+#[test]
+fn the_highlight_stylesheet_is_linked_where_it_is() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    let config = std::fs::read_to_string(dir.join("ombryt.toml")).unwrap();
+    let url = ["--url", "https://example.com"];
+    assert!(run(dir, &[&["build", "--strict"], &url[..]].concat(), &[]).status.success());
+    assert!(page(dir).contains("<link rel=\"stylesheet\" href=\"/css/highlight.css\">"));
+    for (setting, link) in [("css = \"/assets/code.css\"", Some("/assets/code.css")), ("enabled = false", None)] {
+        write(dir, "ombryt.toml", &format!("{config}[highlight]\n{setting}\n"));
+        let out = run(dir, &[&["build", "--strict"], &url[..]].concat(), &[]);
+        assert!(out.status.success(), "{}", text(&out));
+        let html = page(dir);
+        assert!(!html.contains("/css/highlight.css"), "{html}");
+        assert_eq!(link.is_some_and(|l| html.contains(&format!("href=\"{l}\""))), link.is_some());
+    }
+}
+
+#[test]
+fn landmarks_and_labels() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    write(
+        dir,
+        "src/front.md",
+        "---\ntitle: Front\nlayout: base.html\n---\n\n<div class=\"hero\">\n\n# Front\n\n</div>\n",
+    );
+    build(dir);
+    let html = page(dir);
+    assert_eq!(html.matches("<main").count(), 1, "{html}");
+    for part in
+        ["<nav aria-label=\"Site\">", "<nav class=\"pager\" aria-label=", "<h4 aria-hidden=\"true\">On this page</h4>"]
+    {
+        assert!(html.contains(part), "{part}: {html}");
+    }
+    // A page on base.html alone is the main part as it is.
+    let front = std::fs::read_to_string(dir.join("_site/front/index.html")).unwrap();
+    assert!(front.contains("<main><div class=\"hero\">") && front.matches("<main").count() == 1, "{front}");
+}
+
+#[test]
+fn the_copy_button_can_be_turned_off() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    build(dir);
+    assert!(page(dir).contains("<script src=\"/theme/code.js\" defer></script>"));
+    assert!(dir.join("_site/theme/code.js").is_file());
+    write(dir, "src/_data.yaml", "code_copy: false\n");
+    build(dir);
+    assert!(!page(dir).contains("<script src=\"/theme/code.js\""));
+}
+
+#[test]
+fn tabs_for_code_blocks() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    let tabs = "<div class=\"tabs\" data-labels=\"a,b\">\n\n```sh\na\n```\n\n```sh\nb\n```\n\n</div>\n";
+    write(dir, "src/tabs.md", &format!("---\ntitle: Tabs\n---\n\n{tabs}"));
+    build(dir);
+    let script = "<script src=\"/theme/tabs.js\" defer></script>";
+    let html = std::fs::read_to_string(dir.join("_site/tabs/index.html")).unwrap();
+    assert!(html.contains(script) && html.matches("<pre").count() == 2, "{html}");
+    assert!(html.contains("<div class=\"tabs\" data-labels=\"a,b\">"), "{html}");
+    assert!(dir.join("_site/theme/tabs.js").is_file());
+    assert!(!page(dir).contains("<script src=\"/theme/tabs.js\""), "only on pages with tabs");
+}
+
+#[test]
+fn the_navigation_folds_its_sections() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    for (path, title, parent) in [
+        ("a.md", "A", ""),
+        ("a1.md", "A1", "A"),
+        ("a2.md", "A2", "A1"),
+        ("b.md", "B", ""),
+        ("b1.md", "B1", "B"),
+        ("b2.md", "B2", "B1"),
+    ] {
+        write(dir, &format!("src/{path}"), &format!("---\ntitle: {title}\nparent: {parent}\n---\n"));
+    }
+    build(dir);
+    let read = |path: &str| std::fs::read_to_string(dir.join("_site").join(path)).unwrap();
+    assert!(!read("a2/index.html").contains("<details"), "a small site has all of it");
+
+    write(dir, "src/_data.yaml", "nav_fold: true\n");
+    build(dir);
+    let html = read("a2/index.html");
+    let item = |title: &str| html.split("<li").find(|li| li.contains(&format!(">{title}</a>"))).unwrap().to_string();
+    // The way to the page is open. Another section is closed, and has its first level only.
+    assert!(item("A").contains("class=\"fold\"") && item("A").contains("<details open>"), "{html}");
+    assert!(item("A1").contains("<details open><summary aria-label=\"A1\">"), "{html}");
+    assert!(item("A2").contains("aria-current=\"page\""), "{html}");
+    assert!(item("B").contains("<details><summary"), "{html}");
+    assert!(item("B1").contains("class=\"more\"") && !item("B1").contains("<details"), "{html}");
+    assert!(!html.contains("/b2/"), "{html}");
+    assert!(read("b1/index.html").contains(">B2 →</a>"), "the pager has every page");
+
+    write(dir, "src/b1.md", "---\ntitle: B1\nparent: B\nnav_open: true\n---\n");
+    build(dir);
+    assert!(read("a2/index.html").contains(">B2</a>"));
 }
 
 const THEME: &[(&str, &str)] = &[

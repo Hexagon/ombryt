@@ -227,6 +227,44 @@ fn a_plain_folder_builds() {
 }
 
 #[test]
+fn a_folder_with_markdown_only_in_subfolders() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("content");
+    for (path, text) in [("commands/npm-install.md", "# npm install\n"), ("using/scripts.md", "# Scripts\n")] {
+        std::fs::create_dir_all(dir.join(path).parent().unwrap()).unwrap();
+        std::fs::write(dir.join(path), text).unwrap();
+    }
+    let report = ombryt(tmp.path(), &["build", "content"]);
+    // The two files, and index pages for the folder and its two subfolders.
+    assert!(report.contains("built 5 pages"), "{report}");
+    assert!(read(&dir, "commands/npm-install/index.html").contains("<h1 id=\"npm-install\">"));
+
+    // The root of a repository is not a folder of documentation because there is markdown somewhere in it.
+    std::fs::create_dir(dir.join(".git")).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_ombryt")).arg("-C").arg(&dir).args(["build"]).output().unwrap();
+    assert!(!out.status.success() && String::from_utf8_lossy(&out.stderr).contains("ombryt serve <folder>"));
+}
+
+#[test]
+fn a_build_without_an_address_says_so() {
+    for args in [&["init"][..], &["init", "--theme", "docs"]] {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        ombryt(dir, args);
+        let config = std::fs::read_to_string(dir.join("ombryt.toml")).unwrap();
+        assert!(!ombryt(dir, &["build"]).contains("site.url is not set"));
+        // By lines: a checkout on Windows may have other line endings.
+        let without: Vec<&str> = config.lines().filter(|l| *l != "url = \"https://example.com\"").collect();
+        assert!(without.len() < config.lines().count());
+        std::fs::write(dir.join("ombryt.toml"), without.join("\n")).unwrap();
+        assert!(ombryt(dir, &["build"]).contains("warning: site.url is not set"));
+        assert!(!read(dir, "index.html").contains("rel=\"canonical\""));
+        assert!(!ombryt(dir, &["build", "--url", "https://example.org"]).contains("site.url is not set"));
+        assert!(read(dir, "index.html").contains("rel=\"canonical\" href=\"https://example.org/\""));
+    }
+}
+
+#[test]
 fn a_site_under_a_path() {
     // Every link of both starters, from the root in themes and templates, has to get the path.
     for args in [&["init"][..], &["init", "--theme", "docs"]] {
@@ -245,7 +283,9 @@ fn a_site_under_a_path() {
                     assert!(link.starts_with("/repo/"), "{}: {}", entry.path().display(), &link[..40]);
                 }
             }
-            assert!(html.contains("rel=\"canonical\" href=\"https://u.github.io/repo/"), "{html}");
+            // The page for missing addresses has no address of its own.
+            let missing = entry.path().ends_with("404.html");
+            assert_eq!(html.contains("rel=\"canonical\" href=\"https://u.github.io/repo/"), !missing, "{html}");
         }
     }
 }
@@ -338,6 +378,50 @@ fn markdown_and_tags_for_machines() {
 }
 
 #[test]
+fn aliases_are_pages_that_lead_on() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    ombryt(dir, &["init", "--theme", "docs"]);
+    let write = |path: &str, text: &str| std::fs::write(dir.join("src").join(path), text).unwrap();
+    write("new.md", "---\ntitle: New & better\naliases: [/old/, /older.html, /oldest]\n---\n\n[self](/old/)\n");
+    ombryt(dir, &["build", "--strict", "--url", "https://u.github.io/repo"]);
+    for path in ["old/index.html", "older.html", "oldest/index.html"] {
+        let html = read(dir, path);
+        for part in [
+            "<title>New &amp; better</title>",
+            "<link rel=\"canonical\" href=\"https://u.github.io/repo/new/\">",
+            "<meta name=\"robots\" content=\"noindex\">",
+            "<meta http-equiv=\"refresh\" content=\"0; url=/repo/new/\">",
+            "<a href=\"/repo/new/\">New &amp; better</a>",
+        ] {
+            assert!(html.contains(part), "{path} has no {part}: {html}");
+        }
+    }
+    for path in ["sitemap.xml", "search.json", "llms.txt"] {
+        assert!(!read(dir, path).contains("old"), "{path}");
+    }
+
+    // An address that is taken, by a page or by another alias, and one that is not from the root.
+    write("other.md", "---\ntitle: Other\naliases: [/new/, /old/, old.html]\n---\n");
+    let config = std::fs::read_to_string(dir.join("ombryt.toml")).unwrap();
+    assert!(config.contains("strict_links = true"));
+    let lenient: Vec<&str> = config.lines().filter(|l| !l.contains("strict_links")).collect();
+    std::fs::write(dir.join("ombryt.toml"), lenient.join("\n")).unwrap();
+    let report = ombryt(dir, &["build"]);
+    for problem in [
+        "other.md: the alias /new/ is already a page, a file or the alias of another page; it is left out",
+        "other.md: the alias /old/ is already a page",
+        "other.md: the alias old.html must start with /",
+    ] {
+        assert!(report.contains(problem), "{problem}: {report}");
+    }
+    assert!(read(dir, "old/index.html").contains("url=/new/") && read(dir, "new/index.html").contains("<h1"));
+    let out =
+        Command::new(env!("CARGO_BIN_EXE_ombryt")).arg("-C").arg(dir).args(["build", "--strict"]).output().unwrap();
+    assert!(!out.status.success());
+}
+
+#[test]
 fn links_out_of_the_source_directory() {
     let tmp = tempfile::tempdir().unwrap();
     let repo = tmp.path();
@@ -374,6 +458,87 @@ fn links_out_of_the_source_directory() {
 }
 
 #[test]
+fn the_repository_of_a_plain_folder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path();
+    let docs = repo.join("docs");
+    std::fs::create_dir_all(&docs).unwrap();
+    std::fs::write(repo.join("SECURITY.md"), "# Security\n").unwrap();
+    std::fs::write(docs.join("README.md"), "# Home\n\n[s](../SECURITY.md#reporting)\n").unwrap();
+    let git = |args: &[&str]| {
+        let out = Command::new("git").arg("-C").arg(repo).args(args).output().unwrap();
+        assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    };
+    git(&["init", "-q"]);
+    git(&["symbolic-ref", "HEAD", "refs/heads/main"]);
+    git(&["remote", "add", "origin", "git@github.com:you/project.git"]);
+    ombryt(&docs, &["build", "--strict", "--url", "https://x.test"]);
+    let link = "href=\"https://github.com/you/project/blob/main/SECURITY.md#reporting\"";
+    assert!(read(&docs, "index.html").contains(link), "{}", read(&docs, "index.html"));
+
+    // Pages can be edited where they are, in the docs theme. Not a page that is made for a directory.
+    std::fs::create_dir_all(docs.join("guide")).unwrap();
+    std::fs::write(docs.join("guide/a b.md"), "# Use\n").unwrap();
+    ombryt(&docs, &["build", "--strict", "--url", "https://x.test"]);
+    let edit = "<p class=\"edit\"><a href=\"https://github.com/you/project/edit/main/docs/";
+    assert!(read(&docs, "index.html").contains(&format!("{edit}README.md\">Edit this page</a>")));
+    assert!(read(&docs, "guide/a-b/index.html").contains(&format!("{edit}guide/a%20b.md\">")));
+    assert!(!read(&docs, "guide/index.html").contains("class=\"edit\""));
+    std::fs::write(docs.join("_data.yaml"), "edit_link: false\n").unwrap();
+    ombryt(&docs, &["build", "--strict", "--url", "https://x.test"]);
+    assert!(!read(&docs, "index.html").contains("class=\"edit\""));
+    std::fs::remove_file(docs.join("_data.yaml")).unwrap();
+    std::fs::remove_dir_all(docs.join("guide")).unwrap();
+
+    // The setting wins, and a remote that is not GitHub or GitLab gives no address.
+    std::fs::write(docs.join("ombryt.toml"), "[build]\nrepo_url = \"https://example.com/src\"\n").unwrap();
+    ombryt(&docs, &["build", "--strict", "--url", "https://x.test"]);
+    assert!(read(&docs, "index.html").contains("href=\"https://example.com/src/SECURITY.md#reporting\""));
+    assert!(!read(&docs, "index.html").contains("class=\"edit\""), "only where the address has /blob/");
+    std::fs::remove_file(docs.join("ombryt.toml")).unwrap();
+    git(&["remote", "set-url", "origin", "https://git.example.com/you/project.git"]);
+    let report = ombryt(&docs, &["build", "--url", "https://x.test"]);
+    assert!(
+        report.contains("broken link ../SECURITY.md#reporting") && report.contains("set build.repo_url"),
+        "{report}"
+    );
+}
+
+#[test]
+fn a_folder_written_for_another_generator() {
+    let tmp = tempfile::tempdir().unwrap();
+    let docs = tmp.path().join("docs");
+    std::fs::create_dir_all(&docs).unwrap();
+    std::fs::write(docs.join("README.md"), "# Home\n").unwrap();
+    let url = ["build", "--url", "https://x.test"];
+    assert!(!ombryt(&docs, &url).contains("note:"));
+    for (file, says) in [
+        (
+            "mkdocs.yml",
+            "note: this folder looks written for MkDocs: what MkDocs adds to markdown is shown as text \
+                        here; `migrate.py` moves a site: https://ombryt.56k.guru/guide/migrating-from-mkdocs/\n",
+        ),
+        ("docs/_config.yml", "written for Jekyll"),
+        (
+            "docs/conf.py",
+            "note: this folder looks written for Sphinx: what Sphinx adds to markdown is shown as text here\n",
+        ),
+    ] {
+        std::fs::write(tmp.path().join(file), "").unwrap();
+        let report = ombryt(&docs, &url);
+        assert!(report.contains(says) && report.matches("note:").count() == 1, "{file}: {report}");
+        std::fs::remove_file(tmp.path().join(file)).unwrap();
+    }
+
+    // A project of its own says nothing about the files that are left.
+    std::fs::write(tmp.path().join("mkdocs.yml"), "").unwrap();
+    std::fs::create_dir_all(docs.join("src")).unwrap();
+    std::fs::rename(docs.join("README.md"), docs.join("src/index.md")).unwrap();
+    std::fs::write(docs.join("ombryt.toml"), "[build]\ntheme = \"docs\"\n").unwrap();
+    assert!(!ombryt(&docs, &url).contains("note:"));
+}
+
+#[test]
 fn include_hidden_files() {
     let tmp = tempfile::tempdir().unwrap();
     let docs = tmp.path().join("docs");
@@ -402,4 +567,37 @@ fn include_hidden_files() {
     write("ombryt.toml", "[build]\nignore = [\"_redirects\", \".well-known\"]\n[search]\nindex = \"/s/i.json\"\n");
     assert!(!ombryt(&docs, &["build"]).contains("skipped"));
     assert!(read(&docs, "index.html").contains("data-index=\"/s/i.json\""));
+}
+
+#[test]
+fn link_problems_name_the_file_and_the_line() {
+    let tmp = tempfile::tempdir().unwrap();
+    let docs = tmp.path().join("docs");
+    std::fs::create_dir_all(docs.join("guide")).unwrap();
+    std::fs::write(docs.join("README.md"), "# Home\n\n## Start\n").unwrap();
+    let text = "---\ntitle: Use\n---\n\nSee [this](missing.md),\n[that](../README.md#nowhere) and [the start](../README.md#start).\n";
+    std::fs::write(docs.join("guide/use.md"), text).unwrap();
+    let run = |args: &[&str], actions: bool| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ombryt"));
+        command.arg("-C").arg(&docs).args(args).args(["--url", "https://x.test"]);
+        command.env("GITHUB_ACTIONS", if actions { "true" } else { "" }).env("GITHUB_WORKSPACE", tmp.path());
+        let out = command.output().unwrap();
+        (
+            out.status.success(),
+            format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)),
+        )
+    };
+    let (ok, report) = run(&["build"], false);
+    assert!(ok && !report.contains("::"), "{report}");
+    for line in ["/docs/guide/use.md:5: broken link missing.md\n", "/docs/guide/use.md:6: no #nowhere in /#nowhere\n"] {
+        assert!(report.contains(line), "{line}: {report}");
+    }
+    assert!(report.contains("2 warnings"), "{report}");
+
+    // In GitHub Actions they are also annotations, on the file as the repository has it.
+    let (ok, report) = run(&["build"], true);
+    assert!(ok && report.contains("::warning file=docs/guide/use.md,line=5::broken link missing.md\n"), "{report}");
+    let (ok, report) = run(&["build", "--strict"], true);
+    assert!(!ok && report.contains("::error file=docs/guide/use.md,line=6::no #nowhere in /#nowhere\n"), "{report}");
+    assert!(report.contains("2 broken links:"), "{report}");
 }

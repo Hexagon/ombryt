@@ -366,14 +366,48 @@ pub fn process_html(
     Ok(Processed { html, links, ids })
 }
 
+/// The page at an old address of `page` (`aliases`): it sends the reader on, and tells search engines where the page
+/// is. For hosts without redirects of their own, such as GitHub Pages.
+pub fn redirect(config: &Config, page: &Map<String, Json>) -> String {
+    let field = |key: &str| page.get(key).map(json_str).unwrap_or_default();
+    let (url, title) = (field("url"), escape_xml(&field("title")));
+    let to = escape_xml(&format!("{}{url}", config.base()));
+    let canonical = if config.is_local() {
+        String::new()
+    } else {
+        format!("<link rel=\"canonical\" href=\"{}\">\n", escape_xml(&config.absolute(&url)))
+    };
+    format!(
+        "<!doctype html>\n<html lang=\"{}\">\n<meta charset=\"utf-8\">\n<title>{title}</title>\n{canonical}\
+         <meta name=\"robots\" content=\"noindex\">\n<meta http-equiv=\"refresh\" content=\"0; url={to}\">\n\
+         <p><a href=\"{to}\">{}</a></p>\n",
+        escape_xml(&config.site.language),
+        if title.is_empty() { &to } else { &title },
+    )
+}
+
+/// A link that leads nowhere: the URL of the page it is on, the link as the page has it, and what is wrong with it.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Broken {
+    pub page: String,
+    pub what: String,
+    pub link: String,
+}
+
+impl Broken {
+    fn new(page: &str, link: &str, what: String) -> Broken {
+        Broken { page: page.to_string(), what, link: link.to_string() }
+    }
+}
+
 /// Checks the internal links of every page: that the target exists and, for `#fragment`s into a page made by this
-/// build, that it has an element with that id. Returns one message per broken link.
+/// build, that it has an element with that id.
 pub fn check_links(
     config: &Config,
     pages: &[(String, Vec<String>)],
     files: &HashSet<String>,
     ids: &HashMap<String, HashSet<String>>,
-) -> Vec<String> {
+) -> Vec<Broken> {
     let mut problems = Vec::new();
     for (page_url, links) in pages {
         let page_file = file_for(page_url, files).unwrap_or_default();
@@ -386,13 +420,13 @@ pub fn check_links(
             let path = path.split('?').next().unwrap_or("").to_string();
             let file = if path.is_empty() { Some(page_file.clone()) } else { file_for(&path, files) };
             let Some(file) = file else {
-                problems.push(format!("{page_url}: broken link {link}"));
+                problems.push(Broken::new(page_url, link, format!("broken link {link}")));
                 continue;
             };
             if let (Some(fragment), Some(known)) = (fragment, ids.get(&file)) {
                 let fragment = crate::util::percent_decode(&fragment);
                 if !fragment.is_empty() && fragment != "top" && !known.contains(&fragment) {
-                    problems.push(format!("{page_url}: no #{fragment} in {link}"));
+                    problems.push(Broken::new(page_url, link, format!("no #{fragment} in {link}")));
                 }
             }
         }
@@ -787,6 +821,7 @@ mod tests {
             vec!["/a/".into(), "/a/#intro".into(), "/a/#nope".into(), "/img/x.png".into(), "/missing/".into()],
         )];
         let problems = check_links(&c, &pages, &files, &ids);
+        let problems: Vec<_> = problems.iter().map(|b| format!("{}: {}", b.page, b.what)).collect();
         assert_eq!(problems, vec!["/: broken link /missing/", "/: no #nope in /a/#nope"]);
     }
 
@@ -803,7 +838,7 @@ mod tests {
                         <img src=\"/repo/x.png\" srcset=\"/repo/x.png 2x\">";
         assert_eq!(p.html, expected);
         let broken = check_links(&c, &[("/".into(), p.links)], &files, &HashMap::new());
-        assert_eq!(broken, vec!["/: broken link /other/"]);
+        assert_eq!(broken, vec![Broken::new("/", "/other/", "broken link /other/".into())]);
         assert_eq!(internal(&c, "/", "https://u.github.io/repo2/"), None);
         assert_eq!(internal(&c, "/", "/repo").as_deref(), Some("/"));
     }
