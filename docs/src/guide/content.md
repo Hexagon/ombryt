@@ -71,6 +71,17 @@ A page's URL comes from its path. Directory and file names are made into slugs (
 `url: /somewhere/` in the front matter sets the URL directly; `url: /404.html` writes that file. Two pages with the
 same URL stop the build.
 
+When a page moves, `aliases` keeps its old addresses working, also on hosts without redirects of their own, such as
+GitHub Pages:
+
+```yaml
+aliases: [/old/address/, /older.html]
+```
+
+Each gets a small page that sends the reader on to the page, with a canonical link to it and `noindex`. They are not
+in the sitemap, the search index or `llms.txt`. An alias where there already is a page, a file or another alias is
+a warning, and an error with `--strict`.
+
 ## Links between files
 
 Link to another page or file as you would on GitHub, by its path from the file you are writing in:

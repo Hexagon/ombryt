@@ -42,7 +42,8 @@ becomes a blog, any other becomes documentation. `--as docs` or `--as blog` deci
   your subscribers.
 - **Tag pages** are at `/archive/<tag>/`. For Hugo's `/tags/<tag>/`, change both `url` lines in `src/archive.jinja`,
   and the links in `src/_includes/`.
-- **`aliases`**: set up redirects at your host.
+- **`aliases`** that start with `/` are kept. For the others, which Hugo reads from the page's own address, the
+  script lists the pages.
 - **Other languages** than the main one are not copied.
 - **Publishing**: replace the Hugo workflow with [the ombryt one](/guide/migrating/#publish-with-github-actions).
 
