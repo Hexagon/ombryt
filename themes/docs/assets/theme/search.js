@@ -7,6 +7,13 @@
   // No "/" key to press on a touch screen.
   if (matchMedia("(pointer: coarse)").matches) input.placeholder = input.placeholder.replace(" (press /)", "");
   let docs = null;
+  // Tells screen readers how many results there are, instead of reading all of them at each key.
+  const status = document.createElement("div");
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  status.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+  box.after(status);
+
   // The site may be under a path (https://user.github.io/repo): the index has URLs from the site's own root.
   const base = new URL("..", document.currentScript.src).pathname.replace(/\/$/, "");
 
@@ -19,7 +26,11 @@
   };
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const words = (q) => q.toLowerCase().split(/\s+/).filter((w) => w.length > 1);
-  const re = (t) => new RegExp(`(${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
+  // One expression for all of the words, the longest first, with the match as a group for split().
+  const re = (terms) => {
+    const parts = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    return new RegExp(`(${parts.sort((a, b) => b.length - a.length).join("|")})`, "gi");
+  };
 
   const score = (doc, terms) => {
     let total = 0;
@@ -40,12 +51,19 @@
   };
 
   const snippet = (doc, terms) => {
-    const text = doc.text || doc.description || "";
-    const i = Math.max(0, text.toLowerCase().indexOf(terms[0]));
-    const start = Math.max(0, i - 60);
-    let s = esc(text.slice(start, start + 160));
-    for (const t of terms) s = s.replace(re(t), "<mark>$1</mark>");
-    return (start > 0 ? "…" : "") + s + "…";
+    const body = doc.text || "";
+    const term = terms.find((t) => body.toLowerCase().includes(t));
+    const text = term ? body : doc.description || body;
+    const i = term ? text.toLowerCase().indexOf(term) : 0;
+    // About 160 characters around the word, cut between words where there is a space to cut at.
+    const start = i > 60 ? Math.min(text.indexOf(" ", i - 60) + 1 || i, i) : 0;
+    let end = start + 160;
+    if (end < text.length) end = Math.max(text.lastIndexOf(" ", end), i + (term || "").length) || end;
+    let s = text.slice(start, end);
+    if (start > 0) s = "…" + s.replace(/^[\s.,:;·…]+/, "");
+    if (end < text.length) s = s.replace(/[\s.,:;·…]+$/, "") + "…";
+    // Every other part is a match.
+    return s.split(re(terms)).map((part, n) => (n % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join("");
   };
 
   const anchor = (doc, terms) => {
@@ -57,6 +75,7 @@
     const terms = words(input.value);
     if (!terms.length) {
       box.hidden = true;
+      status.textContent = "";
       return;
     }
     const found = (await load())
@@ -70,10 +89,12 @@
           .join("")
       : `<p>No pages match “${esc(input.value)}”.</p>`;
     box.hidden = false;
+    status.textContent = found.length ? `${found.length} ${found.length === 1 ? "result" : "results"}` : "No results";
   };
 
   const close = () => {
     input.value = "";
+    status.textContent = "";
     box.hidden = true;
     input.blur();
   };

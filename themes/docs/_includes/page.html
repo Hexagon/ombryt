@@ -41,7 +41,7 @@ layout: base.html
     </ul>
     {%- endif %}
   {% endblock %}</aside>
-  <main>
+  <main id="_main">
     <article>{% block breadcrumbs %}
       {#- The pages above this one, from the top. A parent that is not in the navigation is shown as text. #}
       {%- set up = namespace(pages=[], next=parent_url if site.infer else parent) %}
