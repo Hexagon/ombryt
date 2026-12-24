@@ -20,10 +20,11 @@
   {% block header %}<header class="top">
     {% block brand %}<a class="brand" href="/">{{ site.title }}</a>{% endblock %}
     {% if site.search_index %}<input id="search" type="search" placeholder="Search (press /)" aria-label="Search" autocomplete="off">{% endif %}
-    {% block header_links %}<nav>{% for link in top_links %}<a href="{{ link.url }}">{{ link.title }}</a>{% endfor %}</nav>{% endblock %}
+    {% block header_links %}<nav aria-label="Site">{% for link in top_links %}<a href="{{ link.url }}">{{ link.title }}</a>{% endfor %}</nav>{% endblock %}
   </header>{% endblock %}
   <div id="results" hidden></div>
-  {{ content }}
+  {#- A page without page.html, such as a front page of its own, is the main part as it is. #}
+  {% if "<main" in content %}{{ content }}{% else %}<main>{{ content }}</main>{% endif %}
   {% block before_footer %}{% endblock %}<footer>{% block footer %}{% include "footer.html" ignore missing %}{% if not footer_hide_generator %}<span>Built with <a href="https://ombryt.56k.guru">ombryt</a>.</span>{% endif %}{% endblock %}</footer>
 </body>
 </html>

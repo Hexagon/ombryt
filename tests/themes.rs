@@ -124,6 +124,29 @@ fn the_highlight_stylesheet_is_linked_where_it_is() {
 }
 
 #[test]
+fn landmarks_and_labels() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    write(
+        dir,
+        "src/front.md",
+        "---\ntitle: Front\nlayout: base.html\n---\n\n<div class=\"hero\">\n\n# Front\n\n</div>\n",
+    );
+    build(dir);
+    let html = page(dir);
+    assert_eq!(html.matches("<main").count(), 1, "{html}");
+    for part in
+        ["<nav aria-label=\"Site\">", "<nav class=\"pager\" aria-label=", "<h4 aria-hidden=\"true\">On this page</h4>"]
+    {
+        assert!(html.contains(part), "{part}: {html}");
+    }
+    // A page on base.html alone is the main part as it is.
+    let front = std::fs::read_to_string(dir.join("_site/front/index.html")).unwrap();
+    assert!(front.contains("<main><div class=\"hero\">") && front.matches("<main").count() == 1, "{front}");
+}
+
+#[test]
 fn the_copy_button_can_be_turned_off() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();
