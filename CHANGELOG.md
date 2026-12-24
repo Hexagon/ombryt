@@ -38,6 +38,10 @@ its section, and puts the section in the release notes.
 - `ombryt build` warns when `site.url` is not set. The docs theme and the starter no longer write a canonical link of
   their own, which was to `http://localhost:8000` then; ombryt adds the link when the site has an address. A site with a
   copy of the starter's `base.html` can remove its `<link rel="canonical">` line.
+- `aliases: [/old/address/, /older.html]` in a page's front matter keeps its old addresses working: each gets a small
+  page that sends the reader on, with a canonical link and `noindex`, on any host. They are not in the sitemap, the
+  search index or `llms.txt`. An alias that is taken is a warning, and an error with `--strict`. `migrate.py` keeps
+  Hugo's `aliases` and Jekyll's `redirect_from`.
 - A build of a plain folder that has the configuration file of MkDocs, Docusaurus, VitePress, Jekyll, Hugo or Sphinx,
   in it or in the folder above, ends with a note: what that generator adds to markdown is shown as text, and where the
   guide for moving the site is.
