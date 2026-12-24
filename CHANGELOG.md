@@ -6,7 +6,7 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
-## Unreleased
+## 0.4.1 (2026-12-24)
 
 - Docs theme: the page scrolls when the finger or the pointer is over the menu, on phones and beside the text. In
   0.4.0 it stood still there.
