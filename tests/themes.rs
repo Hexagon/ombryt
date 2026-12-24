@@ -136,6 +136,43 @@ fn the_copy_button_can_be_turned_off() {
     assert!(!page(dir).contains("<script src=\"/theme/code.js\""));
 }
 
+#[test]
+fn the_navigation_folds_its_sections() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    for (path, title, parent) in [
+        ("a.md", "A", ""),
+        ("a1.md", "A1", "A"),
+        ("a2.md", "A2", "A1"),
+        ("b.md", "B", ""),
+        ("b1.md", "B1", "B"),
+        ("b2.md", "B2", "B1"),
+    ] {
+        write(dir, &format!("src/{path}"), &format!("---\ntitle: {title}\nparent: {parent}\n---\n"));
+    }
+    build(dir);
+    let read = |path: &str| std::fs::read_to_string(dir.join("_site").join(path)).unwrap();
+    assert!(!read("a2/index.html").contains("<details"), "a small site has all of it");
+
+    write(dir, "src/_data.yaml", "nav_fold: true\n");
+    build(dir);
+    let html = read("a2/index.html");
+    let item = |title: &str| html.split("<li").find(|li| li.contains(&format!(">{title}</a>"))).unwrap().to_string();
+    // The way to the page is open. Another section is closed, and has its first level only.
+    assert!(item("A").contains("class=\"fold\"") && item("A").contains("<details open>"), "{html}");
+    assert!(item("A1").contains("<details open><summary aria-label=\"A1\">"), "{html}");
+    assert!(item("A2").contains("aria-current=\"page\""), "{html}");
+    assert!(item("B").contains("<details><summary"), "{html}");
+    assert!(item("B1").contains("class=\"more\"") && !item("B1").contains("<details"), "{html}");
+    assert!(!html.contains("/b2/"), "{html}");
+    assert!(read("b1/index.html").contains(">B2 →</a>"), "the pager has every page");
+
+    write(dir, "src/b1.md", "---\ntitle: B1\nparent: B\nnav_open: true\n---\n");
+    build(dir);
+    assert!(read("a2/index.html").contains(">B2</a>"));
+}
+
 const THEME: &[(&str, &str)] = &[
     ("theme.toml", "description = \"Mine\"\nextends = \"docs\"\n\n[metas]\ntwitter = \"@mine\"\n"),
     ("_data.yaml", "greeting: Hello\n"),
