@@ -227,6 +227,22 @@ fn a_plain_folder_builds() {
 }
 
 #[test]
+fn a_build_without_an_address_says_so() {
+    for args in [&["init"][..], &["init", "--theme", "docs"]] {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        ombryt(dir, args);
+        let config = std::fs::read_to_string(dir.join("ombryt.toml")).unwrap();
+        assert!(!ombryt(dir, &["build"]).contains("site.url is not set"));
+        std::fs::write(dir.join("ombryt.toml"), config.replace("url = \"https://example.com\"\n", "")).unwrap();
+        assert!(ombryt(dir, &["build"]).contains("warning: site.url is not set"));
+        assert!(!read(dir, "index.html").contains("rel=\"canonical\""));
+        assert!(!ombryt(dir, &["build", "--url", "https://example.org"]).contains("site.url is not set"));
+        assert!(read(dir, "index.html").contains("rel=\"canonical\" href=\"https://example.org/\""));
+    }
+}
+
+#[test]
 fn a_site_under_a_path() {
     // Every link of both starters, from the root in themes and templates, has to get the path.
     for args in [&["init"][..], &["init", "--theme", "docs"]] {
@@ -245,7 +261,9 @@ fn a_site_under_a_path() {
                     assert!(link.starts_with("/repo/"), "{}: {}", entry.path().display(), &link[..40]);
                 }
             }
-            assert!(html.contains("rel=\"canonical\" href=\"https://u.github.io/repo/"), "{html}");
+            // The page for missing addresses has no address of its own.
+            let missing = entry.path().ends_with("404.html");
+            assert_eq!(html.contains("rel=\"canonical\" href=\"https://u.github.io/repo/"), !missing, "{html}");
         }
     }
 }
