@@ -58,7 +58,55 @@ fn alias(lang: &str) -> &str {
 }
 
 /// `<pre><code class="language-x">…</code></pre>` with highlighted tokens, or `None` if the language is unknown.
+/// Highlighted blocks, kept between the builds of `ombryt serve`: highlighting is most of a build's time, and a save
+/// changes few blocks. Each has the number of the build that used it last.
+#[derive(Default)]
+struct Kept {
+    on: bool,
+    build: u64,
+    blocks: HashMap<(String, String, String), (u64, Option<String>)>,
+}
+
+fn kept() -> std::sync::MutexGuard<'static, Kept> {
+    static KEPT: OnceLock<std::sync::Mutex<Kept>> = OnceLock::new();
+    KEPT.get_or_init(Default::default).lock().unwrap()
+}
+
+/// Keeps highlighted blocks from now on, for the builds that follow.
+pub fn keep() {
+    kept().on = true;
+}
+
+/// After a build: forgets the blocks that it did not use.
+pub fn sweep() {
+    let mut kept = kept();
+    let build = kept.build;
+    kept.blocks.retain(|_, (used, _)| *used == build);
+    kept.build += 1;
+}
+
 pub fn highlight(code: &str, lang: &str, prefix: &str) -> Option<String> {
+    if !kept().on {
+        return highlight_now(code, lang, prefix);
+    }
+    let key = (lang.to_string(), prefix.to_string(), code.to_string());
+    {
+        let mut kept = kept();
+        let build = kept.build;
+        if let Some((used, html)) = kept.blocks.get_mut(&key) {
+            *used = build;
+            return html.clone();
+        }
+    }
+    // Outside of the lock: other pages are highlighted at the same time.
+    let html = highlight_now(code, lang, prefix);
+    let mut kept = kept();
+    let build = kept.build;
+    kept.blocks.insert(key, (build, html.clone()));
+    html
+}
+
+fn highlight_now(code: &str, lang: &str, prefix: &str) -> Option<String> {
     let set = syntaxes();
     let lang = alias(lang.trim());
     let syntax = set
@@ -171,6 +219,20 @@ mod tests {
     fn indented_comment_after_return_ends() {
         // The JavaScript grammar in two-face 0.5.2 never got past this.
         assert!(highlight("return x\n  /* a\n b */\n", "js", "hl-").is_some());
+    }
+
+    #[test]
+    fn kept_blocks() {
+        keep();
+        let first = highlight("let kept = 1;\n", "rust", "hl-");
+        assert!(first.is_some() && first == highlight("let kept = 1;\n", "rust", "hl-"));
+        assert_eq!(highlight("x", "no-such-language", "hl-"), None);
+        let key = ("rust".to_string(), "hl-".to_string(), "let kept = 1;\n".to_string());
+        assert!(kept().blocks.contains_key(&key));
+        // Used by the build that ends here, so kept for the next one, and gone after a build without it.
+        sweep();
+        sweep();
+        assert!(!kept().blocks.contains_key(&key));
     }
 
     #[test]

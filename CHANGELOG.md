@@ -30,6 +30,8 @@ its section, and puts the section in the release notes.
   and the starter link to it only then: with `[highlight] enabled = false`, or another `css`, every page had a broken
   link to `/css/highlight.css`.
 - The search index has a "·" between table cells, and leaves out the lines of directory trees and diagrams.
+- `ombryt serve` keeps highlighted code between builds, so a save no longer highlights every block of the site again.
+  A folder with many examples (fastify's docs, 41 pages) rebuilds in about 100 ms instead of 760.
 
 ## 0.3.1 (2026-12-23)
 
