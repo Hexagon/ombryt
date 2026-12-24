@@ -19,6 +19,11 @@ its section, and puts the section in the release notes.
   `nav_open: true` in a page keeps its section open. Smaller sites are as before. A site with a whole copy of
   `docs.css` needs the rules for `.fold`, `.more` and `summary` in `.side`; one with its own `sidebar` block keeps its
   own navigation.
+- Docs theme, for screen readers and keyboards: a page without `page.html`, such as a front page of its own, is in a
+  `<main>`; the header's links and the previous and next links are `nav` elements with labels; and "On this page" is
+  the label of its `nav` and no longer a heading out of order. Code in a link has a lighter background, so that the
+  link colour can be read on it (4.6 to 1, was 4.0). A site with a whole copy of `base.html` gets the first with
+  `<main>` around `{{ content }}`.
 - A folder whose markdown is all in subfolders is built as it is: `ombryt serve handbook` works without a markdown file
   at the top of `handbook`, whatever the folder is called. Before, only a folder called `docs` was searched that deep.
   The root of a repository is still not taken for a folder of documentation, and the error says what to do.
