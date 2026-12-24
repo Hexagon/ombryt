@@ -475,3 +475,36 @@ fn include_hidden_files() {
     assert!(!ombryt(&docs, &["build"]).contains("skipped"));
     assert!(read(&docs, "index.html").contains("data-index=\"/s/i.json\""));
 }
+
+#[test]
+fn link_problems_name_the_file_and_the_line() {
+    let tmp = tempfile::tempdir().unwrap();
+    let docs = tmp.path().join("docs");
+    std::fs::create_dir_all(docs.join("guide")).unwrap();
+    std::fs::write(docs.join("README.md"), "# Home\n\n## Start\n").unwrap();
+    let text = "---\ntitle: Use\n---\n\nSee [this](missing.md),\n[that](../README.md#nowhere) and [the start](../README.md#start).\n";
+    std::fs::write(docs.join("guide/use.md"), text).unwrap();
+    let run = |args: &[&str], actions: bool| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ombryt"));
+        command.arg("-C").arg(&docs).args(args).args(["--url", "https://x.test"]);
+        command.env("GITHUB_ACTIONS", if actions { "true" } else { "" }).env("GITHUB_WORKSPACE", tmp.path());
+        let out = command.output().unwrap();
+        (
+            out.status.success(),
+            format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)),
+        )
+    };
+    let (ok, report) = run(&["build"], false);
+    assert!(ok && !report.contains("::"), "{report}");
+    for line in ["/docs/guide/use.md:5: broken link missing.md\n", "/docs/guide/use.md:6: no #nowhere in /#nowhere\n"] {
+        assert!(report.contains(line), "{line}: {report}");
+    }
+    assert!(report.contains("2 warnings"), "{report}");
+
+    // In GitHub Actions they are also annotations, on the file as the repository has it.
+    let (ok, report) = run(&["build"], true);
+    assert!(ok && report.contains("::warning file=docs/guide/use.md,line=5::broken link missing.md\n"), "{report}");
+    let (ok, report) = run(&["build", "--strict"], true);
+    assert!(!ok && report.contains("::error file=docs/guide/use.md,line=6::no #nowhere in /#nowhere\n"), "{report}");
+    assert!(report.contains("2 broken links:"), "{report}");
+}
