@@ -5,6 +5,7 @@ name: packages
 # - Homebrew: installs and tests the formula, then commits it to main, where `brew` reads it.
 # - winget: validates and installs the manifests, then opens a pull request in microsoft/winget-pkgs. That needs the
 #   WINGET_TOKEN secret, a classic token with the public_repo scope; without it nothing is submitted.
+#   Nor is anything while an earlier pull request for the package is open: run this by hand when that one is merged.
 on:
   workflow_call:
     secrets:
@@ -98,8 +99,21 @@ jobs:
           winget settings --enable LocalManifestFiles
           winget install --manifest dist\winget --accept-package-agreements --accept-source-agreements --disable-interactivity
           & "$env:LOCALAPPDATA\Microsoft\WinGet\Links\ombryt.exe" --version
+      - name: Is an earlier pull request still open?
+        id: earlier
+        run: |
+          prs() { gh search prs --repo microsoft/winget-pkgs --match title --json url --jq '.[].url' "$@" | tr '\n' ' '; }
+          open=$(prs --state open "Hexagon.Ombryt")
+          merged=$(prs --merged "Hexagon.Ombryt version $VERSION")
+          if [ -n "$open" ]; then
+            echo "::notice::winget: $VERSION is not submitted, an earlier pull request is open: $open. Run this workflow when it is merged."
+          elif [ -n "$merged" ]; then
+            echo "::notice::winget: $VERSION is already in: $merged"
+          else
+            echo "submit=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Submit to winget-pkgs
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.earlier.outputs.submit == 'true'
         shell: pwsh
         env:
           WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
@@ -107,8 +121,5 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           if (-not $env:WINGET_CREATE_GITHUB_TOKEN) { "No WINGET_TOKEN secret: not submitted."; exit 0 }
           $title = "Hexagon.Ombryt version $env:VERSION"
-          $env:GH_TOKEN = $env:WINGET_CREATE_GITHUB_TOKEN
-          $earlier = gh search prs --repo microsoft/winget-pkgs --match title $title --json url --jq '.[].url'
-          if ($earlier) { "Already submitted: $earlier"; exit 0 }
           winget install Microsoft.WingetCreate --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity
           wingetcreate submit --no-open --prtitle $title dist\winget
