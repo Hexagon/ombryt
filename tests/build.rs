@@ -227,6 +227,25 @@ fn a_plain_folder_builds() {
 }
 
 #[test]
+fn a_folder_with_markdown_only_in_subfolders() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("content");
+    for (path, text) in [("commands/npm-install.md", "# npm install\n"), ("using/scripts.md", "# Scripts\n")] {
+        std::fs::create_dir_all(dir.join(path).parent().unwrap()).unwrap();
+        std::fs::write(dir.join(path), text).unwrap();
+    }
+    let report = ombryt(tmp.path(), &["build", "content"]);
+    // The two files, and index pages for the folder and its two subfolders.
+    assert!(report.contains("built 5 pages"), "{report}");
+    assert!(read(&dir, "commands/npm-install/index.html").contains("<h1 id=\"npm-install\">"));
+
+    // The root of a repository is not a folder of documentation because there is markdown somewhere in it.
+    std::fs::create_dir(dir.join(".git")).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_ombryt")).arg("-C").arg(&dir).args(["build"]).output().unwrap();
+    assert!(!out.status.success() && String::from_utf8_lossy(&out.stderr).contains("ombryt serve <folder>"));
+}
+
+#[test]
 fn a_site_under_a_path() {
     // Every link of both starters, from the root in themes and templates, has to get the path.
     for args in [&["init"][..], &["init", "--theme", "docs"]] {
