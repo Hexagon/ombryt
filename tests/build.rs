@@ -432,10 +432,25 @@ fn the_repository_of_a_plain_folder() {
     let link = "href=\"https://github.com/you/project/blob/main/SECURITY.md#reporting\"";
     assert!(read(&docs, "index.html").contains(link), "{}", read(&docs, "index.html"));
 
+    // Pages can be edited where they are, in the docs theme. Not a page that is made for a directory.
+    std::fs::create_dir_all(docs.join("guide")).unwrap();
+    std::fs::write(docs.join("guide/a b.md"), "# Use\n").unwrap();
+    ombryt(&docs, &["build", "--strict", "--url", "https://x.test"]);
+    let edit = "<p class=\"edit\"><a href=\"https://github.com/you/project/edit/main/docs/";
+    assert!(read(&docs, "index.html").contains(&format!("{edit}README.md\">Edit this page</a>")));
+    assert!(read(&docs, "guide/a-b/index.html").contains(&format!("{edit}guide/a%20b.md\">")));
+    assert!(!read(&docs, "guide/index.html").contains("class=\"edit\""));
+    std::fs::write(docs.join("_data.yaml"), "edit_link: false\n").unwrap();
+    ombryt(&docs, &["build", "--strict", "--url", "https://x.test"]);
+    assert!(!read(&docs, "index.html").contains("class=\"edit\""));
+    std::fs::remove_file(docs.join("_data.yaml")).unwrap();
+    std::fs::remove_dir_all(docs.join("guide")).unwrap();
+
     // The setting wins, and a remote that is not GitHub or GitLab gives no address.
     std::fs::write(docs.join("ombryt.toml"), "[build]\nrepo_url = \"https://example.com/src\"\n").unwrap();
     ombryt(&docs, &["build", "--strict", "--url", "https://x.test"]);
     assert!(read(&docs, "index.html").contains("href=\"https://example.com/src/SECURITY.md#reporting\""));
+    assert!(!read(&docs, "index.html").contains("class=\"edit\""), "only where the address has /blob/");
     std::fs::remove_file(docs.join("ombryt.toml")).unwrap();
     git(&["remote", "set-url", "origin", "https://git.example.com/you/project.git"]);
     let report = ombryt(&docs, &["build", "--url", "https://x.test"]);

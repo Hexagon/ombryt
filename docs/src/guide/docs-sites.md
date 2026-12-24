@@ -40,6 +40,9 @@ Links to files outside of the folder, such as `../CONTRIBUTING.md`, lead to the 
 from GitHub or GitLab the address comes from the `origin` remote and the current branch. Anywhere else, or to
 name another branch, [say where the repository is](/guide/content/#links-between-files): `repo_url` under `[build]`.
 
+When the address of the repository is known, each page ends with an "Edit this page" link to its file there.
+`edit_link: false` in `_data.yaml`, or in a page, leaves it out.
+
 A folder that is written for another generator builds too, but what that generator adds to markdown, such as the
 `!!! note` of MkDocs, is shown as text. When the folder or the one above has the configuration file of MkDocs,
 Docusaurus, VitePress, Jekyll, Hugo or Sphinx, the build ends with a note that says so, with a link to the
@@ -92,6 +95,7 @@ each page follow the same order. Other fields the theme reads:
 | `nav_exclude: true` | leave the page out of the navigation |
 | `hide_title: true` | no `<h1>` from the title (when the page has its own) |
 | `hide_toc: true` | no "On this page" list |
+| `edit_link: false` | no "Edit this page" link |
 | `grand_parent` | shown in the breadcrumb when the parent has no `parent` of its own |
 
 With more than 30 pages in the navigation, sections are folded: a page that has pages below it gets an arrow that
@@ -246,6 +250,7 @@ A template in `src/_includes/` can [replace one block](/guide/themes/#replace-a-
 | `breadcrumbs` | the pages above |
 | `heading` | the `<h1>`, unless `hide_title` is set |
 | `before_content`, `after_content` | empty; around the page's text |
+| `edit` | the "Edit this page" link |
 | `pager` | the links to the previous and the next page |
 | `toc` | "On this page" |
 
