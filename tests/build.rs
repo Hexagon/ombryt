@@ -414,6 +414,38 @@ fn links_out_of_the_source_directory() {
 }
 
 #[test]
+fn the_repository_of_a_plain_folder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path();
+    let docs = repo.join("docs");
+    std::fs::create_dir_all(&docs).unwrap();
+    std::fs::write(repo.join("SECURITY.md"), "# Security\n").unwrap();
+    std::fs::write(docs.join("README.md"), "# Home\n\n[s](../SECURITY.md#reporting)\n").unwrap();
+    let git = |args: &[&str]| {
+        let out = Command::new("git").arg("-C").arg(repo).args(args).output().unwrap();
+        assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    };
+    git(&["init", "-q"]);
+    git(&["symbolic-ref", "HEAD", "refs/heads/main"]);
+    git(&["remote", "add", "origin", "git@github.com:you/project.git"]);
+    ombryt(&docs, &["build", "--strict", "--url", "https://x.test"]);
+    let link = "href=\"https://github.com/you/project/blob/main/SECURITY.md#reporting\"";
+    assert!(read(&docs, "index.html").contains(link), "{}", read(&docs, "index.html"));
+
+    // The setting wins, and a remote that is not GitHub or GitLab gives no address.
+    std::fs::write(docs.join("ombryt.toml"), "[build]\nrepo_url = \"https://example.com/src\"\n").unwrap();
+    ombryt(&docs, &["build", "--strict", "--url", "https://x.test"]);
+    assert!(read(&docs, "index.html").contains("href=\"https://example.com/src/SECURITY.md#reporting\""));
+    std::fs::remove_file(docs.join("ombryt.toml")).unwrap();
+    git(&["remote", "set-url", "origin", "https://git.example.com/you/project.git"]);
+    let report = ombryt(&docs, &["build", "--url", "https://x.test"]);
+    assert!(
+        report.contains("broken link ../SECURITY.md#reporting") && report.contains("set build.repo_url"),
+        "{report}"
+    );
+}
+
+#[test]
 fn include_hidden_files() {
     let tmp = tempfile::tempdir().unwrap();
     let docs = tmp.path().join("docs");

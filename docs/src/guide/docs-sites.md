@@ -36,8 +36,9 @@ title = "My Project"
 The site is written to `_site/` in the folder; add that to `.gitignore`. All other files in the folder are copied to
 the site, except those whose names start with `.` or `_`, and `node_modules`.
 
-Links to files outside of the folder, such as `../CONTRIBUTING.md`, need to know [where the repository
-is](/guide/content/#links-between-files): `repo_url` under `[build]`.
+Links to files outside of the folder, such as `../CONTRIBUTING.md`, lead to the file in the repository. For a clone
+from GitHub or GitLab the address comes from the `origin` remote and the current branch. Anywhere else, or to
+name another branch, [say where the repository is](/guide/content/#links-between-files): `repo_url` under `[build]`.
 
 A project with a `src/` can have the same with [`build.infer`](/reference/configuration/#build).
 
