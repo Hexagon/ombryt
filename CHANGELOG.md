@@ -21,6 +21,9 @@ its section, and puts the section in the release notes.
 - `ombryt build` warns when `site.url` is not set. The docs theme and the starter no longer write a canonical link of
   their own, which was to `http://localhost:8000` then; ombryt adds the link when the site has an address. A site with a
   copy of the starter's `base.html` can remove its `<link rel="canonical">` line.
+- A build of a plain folder that has the configuration file of MkDocs, Docusaurus, VitePress, Jekyll, Hugo or Sphinx,
+  in it or in the folder above, ends with a note: what that generator adds to markdown is shown as text, and where the
+  guide for moving the site is.
 - Docs theme: a navigation or an "On this page" list that is taller than the window scrolls by itself, and opens at the
   current page. Before, the links below the edge of the window could only be reached at the end of the page. A site
   with a whole copy of `docs.css` needs the rule for `.side, .toc` with `max-height`.
