@@ -94,6 +94,16 @@ each page follow the same order. Other fields the theme reads:
 | `hide_toc: true` | no "On this page" list |
 | `grand_parent` | shown in the breadcrumb when the parent has no `parent` of its own |
 
+With more than 30 pages in the navigation, sections are folded: a page that has pages below it gets an arrow that
+opens and closes them, and is open when it leads to the page that is shown. Below the first level, the pages of a
+folded section are not in the page at all, and the arrow is a part of the link to the section, where they are shown.
+That keeps the pages of a large site small. To decide yourself, in `src/_data.yaml` (`_data.yaml` in a plain folder):
+
+| Field | |
+| ----- | - |
+| `nav_fold: true` | fold the sections, however few the pages are (`false`: never) |
+| `nav_open: true` | in a page's front matter: its section is open on every page |
+
 `parent: Guide` in `src/guide/_data.yaml` saves writing it in every page of a directory. The directory's own
 `index.md` then needs `parent: ""`.
 
