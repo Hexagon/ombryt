@@ -8,6 +8,10 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- Docs theme: code blocks have a "Copy" button. From a block that starts with `$ `, the commands are copied without the
+  `$ ` and without their output. `code_copy: false` in `src/_data.yaml` turns it off. A site with a whole copy of
+  `base.html` gets it with `<script src="/theme/code.js" defer></script>`, and one with a copy of `docs.css` needs the
+  rules for `.copy`.
 - A folder whose markdown is all in subfolders is built as it is: `ombryt serve handbook` works without a markdown file
   at the top of `handbook`, whatever the folder is called. Before, only a folder called `docs` was searched that deep.
   The root of a repository is still not taken for a folder of documentation, and the error says what to do.
