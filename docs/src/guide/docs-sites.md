@@ -121,6 +121,50 @@ have a colour and a label, as on GitHub. The kinds are `NOTE`, `TIP`, `IMPORTANT
 > This deletes the output directory.
 ```
 
+## Tabs for code
+
+The same thing for several package managers or languages: put the code blocks in a `<div class="tabs">` with a label
+for each, and leave empty lines around them:
+
+````markdown
+<div class="tabs" data-labels="npm,pnpm,yarn">
+
+```sh
+npm install croner
+```
+
+```sh
+pnpm add croner
+```
+
+```sh
+yarn add croner
+```
+
+</div>
+````
+
+<div class="tabs" data-labels="npm,pnpm,yarn">
+
+```sh
+npm install croner
+```
+
+```sh
+pnpm add croner
+```
+
+```sh
+yarn add croner
+```
+
+</div>
+
+One block is shown at a time. A choice is made in every group on the page that has the label, and the browser
+remembers it for the other pages of the site (in its `localStorage`, as `tab`). On GitHub, and where scripts are off,
+the blocks are shown one after another, without the labels. The script, `theme/tabs.js`, is only on pages that have
+tabs.
+
 ## A page for missing addresses
 
 GitHub Pages and most other hosts show `/404.html` when there is no page at an address. Make one as `src/404.md`:
