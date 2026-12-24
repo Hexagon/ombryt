@@ -51,6 +51,10 @@ What it is good for: tools that read documentation while they work, such as codi
 A page can often be reached at several addresses. `<link rel="canonical">` with the page's address under `site.url` is
 added to each page that has none. It needs `site.url`, so set that first.
 
+Without `site.url`, the addresses in the sitemap, the feeds, `llms.txt` and the link previews are
+`http://localhost:8000`, and there are no canonical links. `ombryt build` warns about it. Set `url` under `[site]`, or
+build with `--url https://example.com` where the address is known only when the site is built.
+
 ## robots.txt
 
 A site at the root of a domain gets a `robots.txt` that allows everything and names the sitemap. Crawlers do not
