@@ -17,6 +17,8 @@ code { font-family: var(--mono); font-size: 0.88em; }
 :not(pre) > code { background: var(--line); padding: 0.1em 0.35em; border-radius: 4px; }
 /* Over the highlight theme's own background, which in light mode is the page's colour. */
 pre, pre.hl-code { background: var(--code-bg); border: 1px solid var(--line); padding: 0.9rem 1rem; border-radius: var(--radius); overflow-x: auto; line-height: 1.5; }
+/* Placeholders such as <NAME> are not mistakes: no alarm colours for what a grammar does not know. */
+pre[class] code [class*=invalid] { color: inherit; background: none; }
 table { border-collapse: collapse; width: 100%; font-size: 0.95em; display: block; overflow-x: auto; }
 th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 /* GitHub's alerts: > [!NOTE]. With :where(), a site's own style for blockquotes or alerts wins. */
