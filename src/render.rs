@@ -496,6 +496,7 @@ impl Templates {
             "extra": config.site.extra,
             "infer": config.build.infer,
             "search_index": config.search.index,
+            "highlight_css": if config.highlight.enabled { config.highlight.css.as_str() } else { "" },
             "generator": format!("ombryt {}", env!("CARGO_PKG_VERSION")),
         });
         env.add_global("site", Value::from(Serde(site)));
