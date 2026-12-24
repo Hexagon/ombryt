@@ -8,6 +8,9 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- Docs theme: a navigation or an "On this page" list that is taller than the window scrolls by itself, and opens at the
+  current page. Before, the links below the edge of the window could only be reached at the end of the page. A site
+  with a whole copy of `docs.css` needs the rule for `.side, .toc` with `max-height`.
 - Docs theme: a "Skip to content" link, first on pages with the navigation, for those who use the keyboard. A site with
   a whole copy of `docs.css` needs the rules for `.skip` too. A layout of your own gets the link with
   `<main id="_main">`.

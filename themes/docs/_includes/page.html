@@ -41,6 +41,8 @@ layout: base.html
     </ul>
     {%- endif %}
   {% endblock %}</aside>
+  {#- A long navigation opens at the current page, not at its top. #}
+  <script>{ const s = document.querySelector(".side"), a = s.querySelector("[aria-current]"); if (a) s.scrollTop = a.offsetTop - s.clientHeight / 2; }</script>
   <main id="_main">
     <article>{% block breadcrumbs %}
       {#- The pages above this one, from the top. A parent that is not in the navigation is shown as text. #}
