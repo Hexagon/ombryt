@@ -12,6 +12,13 @@ its section, and puts the section in the release notes.
   `$ ` and without their output. `code_copy: false` in `src/_data.yaml` turns it off. A site with a whole copy of
   `base.html` gets it with `<script src="/theme/code.js" defer></script>`, and one with a copy of `docs.css` needs the
   rules for `.copy`.
+- Docs theme: with more than 30 pages in the navigation, its sections are folded. A page with pages below it has an
+  arrow that opens and closes them, without script, and is open on the way to the current page. Below the first level
+  the pages of a folded section are left out of the page, and the section's link leads to them: a folder of 905 pages
+  makes 86 MB where it made 145. `nav_fold: true` or `false` in `src/_data.yaml` decides for the site, and
+  `nav_open: true` in a page keeps its section open. Smaller sites are as before. A site with a whole copy of
+  `docs.css` needs the rules for `.fold`, `.more` and `summary` in `.side`; one with its own `sidebar` block keeps its
+  own navigation.
 - A folder whose markdown is all in subfolders is built as it is: `ombryt serve handbook` works without a markdown file
   at the top of `handbook`, whatever the folder is called. Before, only a folder called `docs` was searched that deep.
   The root of a repository is still not taken for a folder of documentation, and the error says what to do.

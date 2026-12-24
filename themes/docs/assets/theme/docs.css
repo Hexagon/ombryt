@@ -57,6 +57,17 @@ mark { background: #e8ac4c55; color: inherit; }
 /* Taller than the window: they scroll by themselves, so that every link can be reached. */
 .side, .toc { max-height: calc(100vh - 6rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 1rem; }
 .side ul ul { margin-left: 0.8rem; border-left: 1px solid var(--line); padding-left: 0.6rem; }
+/* A folded section: the arrow after its link opens and closes the pages below it. Deeper down (.more), the pages are
+   not on this page, and the arrow is a part of the link to where they are. */
+.side .fold { position: relative; }
+.side .fold > a { margin-right: 1.6rem; }
+.side summary { position: absolute; top: 0; right: 0; width: 1.6rem; padding: 0.15rem 0; text-align: center; color: var(--muted); cursor: pointer; list-style: none; }
+.side summary::-webkit-details-marker { display: none; }
+.side summary::before { content: "›"; display: inline-block; }
+.side details[open] > summary::before { transform: rotate(90deg); }
+.side summary:hover { color: var(--fg); }
+.side .more > a { display: flex; justify-content: space-between; }
+.side .more > a::after { content: "›"; flex: none; width: 1.6rem; text-align: center; color: var(--muted); }
 .side .nav-links { margin-top: 1rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
 .crumbs { color: var(--muted); font-size: 0.88em; margin: 0.6rem 0 -0.6rem; }
 .crumbs a { color: inherit; text-decoration: none; }
