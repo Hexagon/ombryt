@@ -395,6 +395,7 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     }
     warnings.extend(broken);
 
+    crate::highlight::sweep();
     Ok(Report { pages: pages.len(), assets: source.assets.len(), warnings, elapsed: start.elapsed() })
 }
 
