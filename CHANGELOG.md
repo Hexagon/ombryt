@@ -20,6 +20,9 @@ its section, and puts the section in the release notes.
 - Docs theme: screen readers are told how many results a search has. The text of a result is cut between words, has no
   "…" where nothing is left out, and is the page's description when the words are only in its title, headings or
   description. Searching for words such as "mark" or "amp" no longer breaks the results.
+- Templates have the path of the highlight stylesheet as `site.highlight_css`, empty when there is none. The docs theme
+  and the starter link to it only then: with `[highlight] enabled = false`, or another `css`, every page had a broken
+  link to `/css/highlight.css`.
 - The search index has a "·" between table cells, and leaves out the lines of directory trees and diagrams.
 
 ## 0.3.1 (2026-12-23)
