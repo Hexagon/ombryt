@@ -98,6 +98,10 @@ repo_url = "https://github.com/you/project/blob/main"
 The file must exist, in the same git repository. Links to directories get `tree` and images `raw` in place of `blob`,
 as GitHub and GitLab have them. Without the setting the link check reports the links.
 
+A [folder of plain markdown](/guide/docs-sites/#a-folder-you-already-have) needs the setting only when the guess is
+wrong: for a repository on GitHub or GitLab the address is worked out with `git`, from the `origin` remote and the
+branch that is checked out.
+
 ## Dates
 
 `date` and `updated` can be given in the front matter as `2023-09-21`, `2023-09-21 10:00:00`, or RFC 3339

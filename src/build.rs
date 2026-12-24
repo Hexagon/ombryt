@@ -203,6 +203,10 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     if let Some(url) = &opts.site_url {
         config.site.url = url.trim_end_matches('/').to_string();
     }
+    if config.build.infer && config.build.repo_url.is_empty() {
+        // Links to files outside of the folder work on GitHub, and need no setting to work here.
+        config.build.repo_url = crate::fetch::repo_url(&config.src_dir()).unwrap_or_default();
+    }
     let mut source = content::load(&config, opts.drafts || config.build.drafts)?;
     let md = Renderer::new(&config);
 
