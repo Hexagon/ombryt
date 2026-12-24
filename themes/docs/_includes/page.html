@@ -75,6 +75,7 @@ layout: base.html
       {%- endblock %}
       {% block heading %}{% if not hide_title %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
       {% block before_content %}{% endblock %}{{ content }}{% block after_content %}{% endblock %}
+      {% block edit %}{% if edit_url and edit_link != false %}<p class="edit"><a href="{{ edit_url }}">Edit this page</a></p>{% endif %}{% endblock %}
     </article>
     {% block pager %}<nav class="pager">
       {%- set ns2 = namespace(prev=none, next=none, seen=false) %}

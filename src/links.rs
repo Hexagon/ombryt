@@ -76,6 +76,22 @@ fn repo_url(config: &Config, src: &str, path: &str) -> Option<String> {
     Some(format!("{base}{}", asset_url(&rel)).trim_end_matches('/').to_string())
 }
 
+/// Where the files of the source directory can be edited: `build.repo_url` with `edit` for `blob`, as GitHub and
+/// GitLab have it, and the path of the source directory in its git repository. A page's `src` comes after it.
+/// `None` when the address is of another kind, or the directory is in no repository.
+pub fn edit_base(config: &Config) -> Option<String> {
+    let base = config.build.repo_url.trim_end_matches('/');
+    let dir = config.src_dir().canonicalize().ok()?;
+    let root = dir.ancestors().find(|d| d.join(".git").exists())?;
+    let rel: Vec<_> = dir.strip_prefix(root).ok()?.components().map(|c| c.as_os_str().to_string_lossy()).collect();
+    // A commit, which is what a checkout without a branch gives, can not be edited.
+    let (_, at) = base.split_once("/blob/")?;
+    if at.len() == 40 && at.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    Some(format!("{}{}", base.replacen("/blob/", "/edit/", 1), asset_url(&rel.join("/"))))
+}
+
 /// The URL for a relative link to a source file (or one from the root of the repository, when `targets` has those).
 /// `None` leaves the link alone: it names no source file, or already leads to the right place.
 pub fn resolve(config: &Config, targets: &Targets, src: &str, page_url: &str, link: &str) -> Option<String> {
