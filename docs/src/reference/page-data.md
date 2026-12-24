@@ -11,6 +11,7 @@ nav_order: 3
 | `title` | used by feeds, the sitemap's neighbours, meta tags and search |
 | `layout` | the template to render the page with |
 | `url` | the page's URL instead of the one from its path; must start with `/` |
+| `aliases` | old addresses of the page, which [lead to it](/guide/content/#urls) |
 | `date`, `updated` | see [Dates](/guide/content/#dates) |
 | `tags` | a list (or a comma-separated string); queries match on it |
 | `draft` | `true` leaves the page out |

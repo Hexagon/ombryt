@@ -378,6 +378,50 @@ fn markdown_and_tags_for_machines() {
 }
 
 #[test]
+fn aliases_are_pages_that_lead_on() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    ombryt(dir, &["init", "--theme", "docs"]);
+    let write = |path: &str, text: &str| std::fs::write(dir.join("src").join(path), text).unwrap();
+    write("new.md", "---\ntitle: New & better\naliases: [/old/, /older.html, /oldest]\n---\n\n[self](/old/)\n");
+    ombryt(dir, &["build", "--strict", "--url", "https://u.github.io/repo"]);
+    for path in ["old/index.html", "older.html", "oldest/index.html"] {
+        let html = read(dir, path);
+        for part in [
+            "<title>New &amp; better</title>",
+            "<link rel=\"canonical\" href=\"https://u.github.io/repo/new/\">",
+            "<meta name=\"robots\" content=\"noindex\">",
+            "<meta http-equiv=\"refresh\" content=\"0; url=/repo/new/\">",
+            "<a href=\"/repo/new/\">New &amp; better</a>",
+        ] {
+            assert!(html.contains(part), "{path} has no {part}: {html}");
+        }
+    }
+    for path in ["sitemap.xml", "search.json", "llms.txt"] {
+        assert!(!read(dir, path).contains("old"), "{path}");
+    }
+
+    // An address that is taken, by a page or by another alias, and one that is not from the root.
+    write("other.md", "---\ntitle: Other\naliases: [/new/, /old/, old.html]\n---\n");
+    let config = std::fs::read_to_string(dir.join("ombryt.toml")).unwrap();
+    assert!(config.contains("strict_links = true"));
+    let lenient: Vec<&str> = config.lines().filter(|l| !l.contains("strict_links")).collect();
+    std::fs::write(dir.join("ombryt.toml"), lenient.join("\n")).unwrap();
+    let report = ombryt(dir, &["build"]);
+    for problem in [
+        "other.md: the alias /new/ is already a page, a file or the alias of another page; it is left out",
+        "other.md: the alias /old/ is already a page",
+        "other.md: the alias old.html must start with /",
+    ] {
+        assert!(report.contains(problem), "{problem}: {report}");
+    }
+    assert!(read(dir, "old/index.html").contains("url=/new/") && read(dir, "new/index.html").contains("<h1"));
+    let out =
+        Command::new(env!("CARGO_BIN_EXE_ombryt")).arg("-C").arg(dir).args(["build", "--strict"]).output().unwrap();
+    assert!(!out.status.success());
+}
+
+#[test]
 fn links_out_of_the_source_directory() {
     let tmp = tempfile::tempdir().unwrap();
     let repo = tmp.path();

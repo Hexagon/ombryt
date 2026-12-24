@@ -368,6 +368,35 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     files.extend(texts.iter().map(|(path, _)| path.clone()));
     let with_md: HashSet<&str> = with_md.iter().map(|p| p.url()).collect();
 
+    // Old addresses of pages (`aliases`): a small page at each that leads to where the page is now.
+    let mut redirects: Vec<(String, String)> = Vec::new();
+    for p in pages.iter().filter(|p| p.html) {
+        let aliases = match p.data.get("aliases") {
+            Some(Json::Array(list)) => list.iter().map(json_str).collect(),
+            Some(Json::String(one)) => vec![one.clone()],
+            _ => Vec::new(),
+        };
+        for alias in aliases {
+            let last = alias.rsplit('/').next().unwrap_or("");
+            let path =
+                if last.contains('.') { alias.clone() } else { format!("{}/index.html", alias.trim_end_matches('/')) };
+            let path = path.trim_start_matches('/').to_string();
+            let problem = if !alias.starts_with('/') {
+                "must start with /"
+            } else if files.contains(&path) {
+                "is already a page, a file or the alias of another page"
+            } else {
+                files.insert(path.clone());
+                redirects.push((path, output::redirect(config, &p.data)));
+                continue;
+            };
+            if config.build.strict_links {
+                bail!("{}: the alias {alias} {problem}", p.src);
+            }
+            warnings.push(format!("{}: the alias {alias} {problem}; it is left out", p.src));
+        }
+    }
+
     let processed: Vec<Option<Processed>> = pages
         .par_iter()
         .zip(rendered.par_iter())
@@ -392,6 +421,9 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     // 5. Site-wide files.
     for (path, text) in &texts {
         output::write(&out, path, text.as_bytes())?;
+    }
+    for (path, html) in &redirects {
+        output::write(&out, path, html.as_bytes())?;
     }
     for feed in &config.feeds {
         for (path, text) in output::feeds(config, feed, &search) {

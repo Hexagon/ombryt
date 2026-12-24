@@ -37,6 +37,7 @@ From Lume or Eleventy, the templates can come along: see [Coming from Lume](/gui
 - **Callouts, tabs and collapsible blocks.** Callouts become [alerts](/guide/content/#markdown), tabs become
   headings in bold, one after the other.
 - **Navigation**, for documentation: from `mkdocs.yml`, or from the directories.
+- **Redirects** that are in the front matter: Hugo's `aliases` and Jekyll's `redirect_from` become `aliases`.
 
 The design does not move. Documentation gets the [docs theme](/guide/docs-sites/), and a blog gets the starter that
 `ombryt init` makes. `--as docs` or `--as blog` overrides the guess for Jekyll and Hugo.
@@ -45,7 +46,8 @@ The design does not move. Documentation gets the [docs theme](/guide/docs-sites/
 
 1. Fix the broken links that the build lists, and set `strict_links = true` in `ombryt.toml`.
 2. Compare a few addresses with the old site.
-3. If pages moved, set up redirects at your host.
+3. If pages moved, give them their old addresses as [`aliases`](/guide/content/#urls), or set up redirects at your
+   host.
 
 ## Publish with GitHub Actions
 
@@ -94,7 +96,7 @@ ombryt is small, and leaves some things out. Check this list before you move.
 | Several languages | A directory per language works, but nothing links the translations |
 | Several versions of the docs | Build each version to a (sub)domain of its own |
 | Image resizing | Resize before the build, or let the host or CDN do it |
-| Redirects | The host's own. For Netlify and Cloudflare Pages, put `_redirects` in `src/` and set `include = ["_redirects"]` under `[build]` |
+| Redirects | [`aliases`](/guide/content/#urls) in a page's front matter, or the host's own. For Netlify and Cloudflare Pages, put `_redirects` in `src/` and set `include = ["_redirects"]` under `[build]` |
 | Pagination | One long list, or [a page per tag](/guide/templates/#taxonomy-pages) |
 | Comments | Paste the service's script into the layout |
 | Mermaid diagrams | [A script in the page head](#mermaid) |

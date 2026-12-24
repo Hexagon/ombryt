@@ -366,6 +366,26 @@ pub fn process_html(
     Ok(Processed { html, links, ids })
 }
 
+/// The page at an old address of `page` (`aliases`): it sends the reader on, and tells search engines where the page
+/// is. For hosts without redirects of their own, such as GitHub Pages.
+pub fn redirect(config: &Config, page: &Map<String, Json>) -> String {
+    let field = |key: &str| page.get(key).map(json_str).unwrap_or_default();
+    let (url, title) = (field("url"), escape_xml(&field("title")));
+    let to = escape_xml(&format!("{}{url}", config.base()));
+    let canonical = if config.is_local() {
+        String::new()
+    } else {
+        format!("<link rel=\"canonical\" href=\"{}\">\n", escape_xml(&config.absolute(&url)))
+    };
+    format!(
+        "<!doctype html>\n<html lang=\"{}\">\n<meta charset=\"utf-8\">\n<title>{title}</title>\n{canonical}\
+         <meta name=\"robots\" content=\"noindex\">\n<meta http-equiv=\"refresh\" content=\"0; url={to}\">\n\
+         <p><a href=\"{to}\">{}</a></p>\n",
+        escape_xml(&config.site.language),
+        if title.is_empty() { &to } else { &title },
+    )
+}
+
 /// A link that leads nowhere: the URL of the page it is on, the link as the page has it, and what is wrong with it.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Broken {
