@@ -8,6 +8,9 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- A folder whose markdown is all in subfolders is built as it is: `ombryt serve handbook` works without a markdown file
+  at the top of `handbook`, whatever the folder is called. Before, only a folder called `docs` was searched that deep.
+  The root of a repository is still not taken for a folder of documentation, and the error says what to do.
 - `ombryt build` warns when `site.url` is not set. The docs theme and the starter no longer write a canonical link of
   their own, which was to `http://localhost:8000` then; ombryt adds the link when the site has an address. A site with a
   copy of the starter's `base.html` can remove its `<link rel="canonical">` line.
