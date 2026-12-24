@@ -15,6 +15,9 @@ its section, and puts the section in the release notes.
 - A folder whose markdown is all in subfolders is built as it is: `ombryt serve handbook` works without a markdown file
   at the top of `handbook`, whatever the folder is called. Before, only a folder called `docs` was searched that deep.
   The root of a repository is still not taken for a folder of documentation, and the error says what to do.
+- A plain folder of markdown in a clone from GitHub or GitLab needs no `build.repo_url`: links to files outside of the
+  folder, such as `../SECURITY.md`, lead to the file in the repository, at the address of the `origin` remote and the
+  branch that is checked out. Before, they were broken links until the setting was made. A `repo_url` that is set wins.
 - `ombryt build` warns when `site.url` is not set. The docs theme and the starter no longer write a canonical link of
   their own, which was to `http://localhost:8000` then; ombryt adds the link when the site has an address. A site with a
   copy of the starter's `base.html` can remove its `<link rel="canonical">` line.
