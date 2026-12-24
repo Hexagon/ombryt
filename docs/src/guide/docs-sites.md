@@ -140,6 +140,7 @@ Other things to change without a template of your own:
 | tags in `<head>` (analytics, scripts) | `src/_includes/head.html` |
 | the footer | `src/_includes/footer.html` (`footer_hide_generator: true` drops the "Built with" line) |
 | highlighting, search | the same settings in `ombryt.toml` |
+| no "Copy" button on code blocks | `code_copy: false` |
 
 For the rest, [replace a block](#blocks) of the theme's templates.
 

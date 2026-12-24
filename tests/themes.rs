@@ -104,6 +104,19 @@ fn blocks_that_the_theme_does_not_have() {
     assert!(!run(dir, &["build", "--strict"], &[]).status.success());
 }
 
+#[test]
+fn the_copy_button_can_be_turned_off() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    build(dir);
+    assert!(page(dir).contains("<script src=\"/theme/code.js\" defer></script>"));
+    assert!(dir.join("_site/theme/code.js").is_file());
+    write(dir, "src/_data.yaml", "code_copy: false\n");
+    build(dir);
+    assert!(!page(dir).contains("<script src=\"/theme/code.js\""));
+}
+
 const THEME: &[(&str, &str)] = &[
     ("theme.toml", "description = \"Mine\"\nextends = \"docs\"\n\n[metas]\ntwitter = \"@mine\"\n"),
     ("_data.yaml", "greeting: Hello\n"),

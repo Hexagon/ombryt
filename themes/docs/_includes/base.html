@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/css/highlight.css">
   <link rel="stylesheet" href="/theme/custom.css" inline>{% endblock %}
   {% if site.search_index %}<script src="/theme/search.js" data-index="{{ site.search_index }}" defer></script>{% endif %}
+  {% if code_copy != false %}<script src="/theme/code.js" defer></script>{% endif %}
   {% block head %}{% include "head.html" ignore missing %}{% endblock %}
 </head>
 <body{% block body_attrs %}{% endblock %}>
