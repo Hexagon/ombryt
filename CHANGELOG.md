@@ -30,6 +30,11 @@ its section, and puts the section in the release notes.
   that label and is remembered. See [Tabs for code](https://ombryt.56k.guru/guide/docs-sites/#tabs-for-code). A site
   with its own script for such tabs keeps it; one with a whole copy of `docs.css` needs the rules for `.tab-bar` and
   `.tabs`, and one with a whole copy of `base.html` the line for `theme/tabs.js`.
+- Pages have `edit_url`, where their file can be edited, when `build.repo_url` is an address on GitHub or GitLab (set,
+  or worked out for a plain folder). The docs theme ends each page with an "Edit this page" link to it, in a block
+  called `edit`; `edit_link: false` in `src/_data.yaml` or in a page leaves it out. This shows on a site that has set
+  `build.repo_url`. A site with a whole copy of `page.html` gets the link with
+  `<a href="{{ edit_url }}">Edit this page</a>`.
 - `ombryt build` warns when `site.url` is not set. The docs theme and the starter no longer write a canonical link of
   their own, which was to `http://localhost:8000` then; ombryt adds the link when the site has an address. A site with a
   copy of the starter's `base.html` can remove its `<link rel="canonical">` line.

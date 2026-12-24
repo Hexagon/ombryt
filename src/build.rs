@@ -234,6 +234,12 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
         config.build.repo_url = crate::fetch::repo_url(&config.src_dir()).unwrap_or_default();
     }
     let mut source = content::load(&config, opts.drafts || config.build.drafts)?;
+    if let Some(base) = links::edit_base(&config) {
+        for p in source.pages.iter_mut().filter(|p| !p.generated && !p.data.contains_key("edit_url")) {
+            let url = format!("{}{}", base.trim_end_matches('/'), links::asset_url(&p.src));
+            p.data.insert("edit_url".into(), Json::String(url));
+        }
+    }
     let md = Renderer::new(&config);
 
     // 1. Markdown bodies, in parallel. Their HTML and toc become page data, so listings and feeds can use them.
