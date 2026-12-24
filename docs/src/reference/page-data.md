@@ -11,6 +11,7 @@ nav_order: 3
 | `title` | used by feeds, the sitemap's neighbours, meta tags and search |
 | `layout` | the template to render the page with |
 | `url` | the page's URL instead of the one from its path; must start with `/` |
+| `aliases` | old addresses of the page, which [lead to it](/guide/content/#urls) |
 | `date`, `updated` | see [Dates](/guide/content/#dates) |
 | `tags` | a list (or a comma-separated string); queries match on it |
 | `draft` | `true` leaves the page out |
@@ -31,6 +32,7 @@ nav_order: 3
 | ----- | - |
 | `url` | the page's URL, such as `/posts/hello/` |
 | `src` | its path in the source directory |
+| `edit_url` | where the page's file can be edited, when [`build.repo_url`](/reference/configuration/#build) is an address on GitHub or GitLab with `/blob/<branch>` and the source directory is in a git repository. A value of your own is kept |
 | `slug` | the last part of its URL |
 | `date`, `updated` | in RFC 3339, UTC |
 | `content` | the HTML of a markdown page |

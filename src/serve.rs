@@ -148,7 +148,9 @@ pub fn serve(root: &Path, host: &str, port: u16, drafts: bool, open: bool) -> Re
     let local = format!("http://{}:{port}", if host == "0.0.0.0" { "localhost" } else { host });
     let opts = Options { drafts, live_reload: true, site_url: Some(local.clone()) };
     let config = Config::load(root)?;
+    crate::highlight::keep();
     rebuild(root, &opts);
+    crate::print_note(&config);
 
     let server = tiny_http::Server::http(&address).map_err(|e| anyhow::anyhow!("can not listen on {address}: {e}"))?;
     let clients: Clients = Default::default();

@@ -71,6 +71,17 @@ A page's URL comes from its path. Directory and file names are made into slugs (
 `url: /somewhere/` in the front matter sets the URL directly; `url: /404.html` writes that file. Two pages with the
 same URL stop the build.
 
+When a page moves, `aliases` keeps its old addresses working, also on hosts without redirects of their own, such as
+GitHub Pages:
+
+```yaml
+aliases: [/old/address/, /older.html]
+```
+
+Each gets a small page that sends the reader on to the page, with a canonical link to it and `noindex`. They are not
+in the sitemap, the search index or `llms.txt`. An alias where there already is a page, a file or another alias is
+a warning, and an error with `--strict`.
+
 ## Links between files
 
 Link to another page or file as you would on GitHub, by its path from the file you are writing in:
@@ -97,6 +108,10 @@ repo_url = "https://github.com/you/project/blob/main"
 
 The file must exist, in the same git repository. Links to directories get `tree` and images `raw` in place of `blob`,
 as GitHub and GitLab have them. Without the setting the link check reports the links.
+
+A [folder of plain markdown](/guide/docs-sites/#a-folder-you-already-have) needs the setting only when the guess is
+wrong: for a repository on GitHub or GitLab the address is worked out with `git`, from the `origin` remote and the
+branch that is checked out.
 
 ## Dates
 

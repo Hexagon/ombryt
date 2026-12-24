@@ -6,17 +6,76 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
-## Unreleased
+## 0.4.1 (2026-12-24)
 
-- winget: `winget install Hexagon.Ombryt`.
+- Docs theme: the page scrolls when the finger or the pointer is over the menu, on phones and beside the text. In
+  0.4.0 it stood still there.
+
+## 0.4.0 (2026-12-24)
+
+- `aliases: [/old/address/, /older.html]` in a page's front matter keeps its old addresses working: each gets a small
+  page that sends the reader on, with a canonical link and `noindex`, on any host. They are not in the sitemap, the
+  search index or `llms.txt`. An alias that is taken is a warning, and an error with `--strict`. `migrate.py` keeps
+  Hugo's `aliases` and Jekyll's `redirect_from`.
+- A plain folder of markdown in a clone from GitHub or GitLab needs no `build.repo_url`: links to files outside of the
+  folder, such as `../SECURITY.md`, lead to the file in the repository, at the address of the `origin` remote and the
+  branch that is checked out. Before, they were broken links until the setting was made. A `repo_url` that is set wins.
+- A build of a plain folder that has the configuration file of MkDocs, Docusaurus, VitePress, Jekyll, Hugo or Sphinx,
+  in it or in the folder above, ends with a note: what that generator adds to markdown is shown as text, and where the
+  guide for moving the site is.
+- The link check names the file and the line of a problem, `docs/guide/use.md:12: broken link missing.md`, where it
+  named the page's address. The problems are sorted by file. In GitHub Actions they are annotations too, so a pull
+  request shows them at their lines.
+- A folder whose markdown is all in subfolders is built as it is: `ombryt serve handbook` works without a markdown file
+  at the top of `handbook`, whatever the folder is called. Before, only a folder called `docs` was searched that deep.
+  The root of a repository is still not taken for a folder of documentation, and the error says what to do.
+- `ombryt build` warns when `site.url` is not set. The docs theme and the starter no longer write a canonical link of
+  their own, which was to `http://localhost:8000` then; ombryt adds the link when the site has an address. A site with a
+  copy of the starter's `base.html` can remove its `<link rel="canonical">` line.
+- `ombryt serve` keeps highlighted code between builds, so a save no longer highlights every block of the site again.
+  A folder with many examples (fastify's docs, 41 pages) rebuilds in about 100 ms instead of 760.
+- Docs theme: tabs for code blocks. `<div class="tabs" data-labels="npm,pnpm,yarn">` around the blocks shows one at a
+  time, with a button for each label; on GitHub the blocks are one after another. A choice applies to every group with
+  that label and is remembered. See [Tabs for code](https://ombryt.56k.guru/guide/docs-sites/#tabs-for-code). A site
+  with its own script for such tabs keeps it; one with a whole copy of `docs.css` needs the rules for `.tab-bar` and
+  `.tabs`, and one with a whole copy of `base.html` the line for `theme/tabs.js`.
+- Docs theme: code blocks have a "Copy" button. From a block that starts with `$ `, the commands are copied without the
+  `$ ` and without their output. `code_copy: false` in `src/_data.yaml` turns it off. A site with a whole copy of
+  `base.html` gets it with `<script src="/theme/code.js" defer></script>`, and one with a copy of `docs.css` needs the
+  rules for `.copy`.
+- Docs theme: with more than 30 pages in the navigation, its sections are folded. A page with pages below it has an
+  arrow that opens and closes them, without script, and is open on the way to the current page. Below the first level
+  the pages of a folded section are left out of the page, and the section's link leads to them: a folder of 905 pages
+  makes 86 MB where it made 145. `nav_fold: true` or `false` in `src/_data.yaml` decides for the site, and
+  `nav_open: true` in a page keeps its section open. Smaller sites are as before. A site with a whole copy of
+  `docs.css` needs the rules for `.fold`, `.more` and `summary` in `.side`; one with its own `sidebar` block keeps its
+  own navigation.
+- Pages have `edit_url`, where their file can be edited, when `build.repo_url` is an address on GitHub or GitLab (set,
+  or worked out for a plain folder). The docs theme ends each page with an "Edit this page" link to it, in a block
+  called `edit`; `edit_link: false` in `src/_data.yaml` or in a page leaves it out. This shows on a site that has set
+  `build.repo_url`. A site with a whole copy of `page.html` gets the link with
+  `<a href="{{ edit_url }}">Edit this page</a>`.
+- Docs theme: a navigation or an "On this page" list that is taller than the window scrolls by itself, and opens at the
+  current page. Before, the links below the edge of the window could only be reached at the end of the page. A site
+  with a whole copy of `docs.css` needs the rule for `.side, .toc` with `max-height`.
+- Docs theme, for screen readers and keyboards: a page without `page.html`, such as a front page of its own, is in a
+  `<main>`; the header's links and the previous and next links are `nav` elements with labels; and "On this page" is
+  the label of its `nav` and no longer a heading out of order. Code in a link has a lighter background, so that the
+  link colour can be read on it (4.6 to 1, was 4.0). A site with a whole copy of `base.html` gets the first with
+  `<main>` around `{{ content }}`.
 - Docs theme: a "Skip to content" link, first on pages with the navigation, for those who use the keyboard. A site with
   a whole copy of `docs.css` needs the rules for `.skip` too. A layout of your own gets the link with
   `<main id="_main">`.
 - Docs theme: screen readers are told how many results a search has. The text of a result is cut between words, has no
   "…" where nothing is left out, and is the page's description when the words are only in its title, headings or
   description. Searching for words such as "mark" or "amp" no longer breaks the results.
+- With a `light_theme`, the colours of the dark highlight theme no longer show in light mode for tokens that the light
+  theme has no rule for (TOML table names were pale yellow on a light background). Docs theme: what a grammar calls
+  invalid, such as a `<PLACEHOLDER>`, has no alarm colour.
+- Templates have the path of the highlight stylesheet as `site.highlight_css`, empty when there is none. The docs theme
+  and the starter link to it only then: with `[highlight] enabled = false`, or another `css`, every page had a broken
+  link to `/css/highlight.css`.
 - The search index has a "·" between table cells, and leaves out the lines of directory trees and diagrams.
-
 ## 0.3.1 (2026-12-23)
 
 - With `[llms]`, pages point to `/llms.txt` with `<link rel="describedby">`, and its section with the feeds is called

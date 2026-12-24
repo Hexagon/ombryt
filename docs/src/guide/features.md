@@ -75,6 +75,13 @@ absolute links to `site.url`, must lead to a file of the build, and a `#fragment
 id there. Problems are printed as warnings. `ombryt build --strict` or `build.strict_links = true` makes them
 errors.
 
+```
+warning: docs/guide/use.md:12: broken link missing.md
+```
+
+A problem names the file it is in, and the first line that has the link. A link that a layout makes has no line. In
+GitHub Actions the problems are annotations too, so a pull request shows them where they are.
+
 ## Live reload
 
 `ombryt serve` adds a small script to each page that reloads it after a rebuild. Nothing is added by

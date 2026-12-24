@@ -114,6 +114,35 @@ fn git(dir: &Path, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
+/// Where the files of the repository that `dir` is in can be read, as `build.repo_url` has it: from the `origin`
+/// remote and the branch that is checked out (the commit, when there is none).
+pub fn repo_url(dir: &Path) -> Option<String> {
+    let remote = git(dir, &["remote", "get-url", "origin"]).ok()?;
+    let head = git(dir, &["symbolic-ref", "--short", "-q", "HEAD"]).or_else(|_| git(dir, &["rev-parse", "HEAD"]));
+    blob_url(remote.trim(), head.ok()?.trim())
+}
+
+/// `git@github.com:you/project.git` and `main` → `https://github.com/you/project/blob/main`. Only for GitHub and
+/// GitLab, whose addresses are known, and without the user name or token that a remote can have.
+fn blob_url(remote: &str, head: &str) -> Option<String> {
+    let rest = remote.trim_end_matches('/');
+    let rest = rest.strip_suffix(".git").unwrap_or(rest);
+    let (host, path) = match rest.split_once("://") {
+        Some((_, rest)) => rest.split_once('/')?,
+        None => rest.split_once(':')?,
+    };
+    let host = host.rsplit('@').next()?.split(':').next()?;
+    let plain = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c));
+    if !plain(path) || !path.contains('/') || !plain(head) {
+        return None;
+    }
+    match host {
+        "github.com" => Some(format!("https://github.com/{path}/blob/{head}")),
+        "gitlab.com" => Some(format!("https://gitlab.com/{path}/-/blob/{head}")),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -140,6 +169,34 @@ mod tests {
             "ext::sh://x@v1",
         ] {
             assert!(Remote::parse(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_address_of_a_repository() {
+        let github = Some("https://github.com/you/project/blob/main".to_string());
+        for remote in [
+            "https://github.com/you/project.git",
+            "https://github.com/you/project/",
+            "https://name:token@github.com/you/project",
+            "git@github.com:you/project.git",
+            "ssh://git@github.com:22/you/project.git",
+        ] {
+            assert_eq!(blob_url(remote, "main"), github, "{remote}");
+        }
+        assert_eq!(
+            blob_url("git@gitlab.com:group/sub/project.git", "fix/a-1").unwrap(),
+            "https://gitlab.com/group/sub/project/-/blob/fix/a-1"
+        );
+        for (remote, head) in [
+            ("https://example.com/you/project.git", "main"),
+            ("/srv/git/project.git", "main"),
+            ("C:\\git\\project", "main"),
+            ("https://github.com/project", "main"),
+            ("https://github.com/you/project", "a b"),
+            ("https://github.com/you/pro\"ject", "main"),
+        ] {
+            assert_eq!(blob_url(remote, head), None, "{remote}");
         }
     }
 }

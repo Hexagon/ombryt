@@ -13,13 +13,7 @@ brew tap hexagon/ombryt https://github.com/Hexagon/ombryt
 brew install hexagon/ombryt/ombryt
 ```
 
-With winget, on Windows (open a new terminal afterwards, so that it finds `ombryt`):
-
-```sh
-winget install Hexagon.Ombryt
-```
-
-`brew upgrade ombryt` and `winget upgrade Hexagon.Ombryt` get later versions.
+`brew upgrade ombryt` gets later versions.
 
 Or download the archive for your system from the
 [latest release](https://github.com/Hexagon/ombryt/releases/latest), unpack it and put `ombryt` somewhere on your

@@ -15,8 +15,23 @@ body { margin: 0; font: 16px/1.65 var(--font); color: var(--fg); background: var
 a { color: var(--accent); text-underline-offset: 2px; }
 code { font-family: var(--mono); font-size: 0.88em; }
 :not(pre) > code { background: var(--line); padding: 0.1em 0.35em; border-radius: 4px; }
+a > code { background: var(--code-bg); } /* the link colour needs a lighter background than other code */
 /* Over the highlight theme's own background, which in light mode is the page's colour. */
 pre, pre.hl-code { background: var(--code-bg); border: 1px solid var(--line); padding: 0.9rem 1rem; border-radius: var(--radius); overflow-x: auto; line-height: 1.5; }
+/* Placeholders such as <NAME> are not mistakes: no alarm colours for what a grammar does not know. */
+pre[class] code [class*=invalid] { color: inherit; background: none; }
+/* The button that theme/code.js adds to each code block. Shown when the pointer is over the block, or it has the focus. */
+pre { position: relative; }
+.copy { position: absolute; top: 0.4rem; right: 0.4rem; padding: 0.1rem 0.5rem; font: 0.75rem/1.5 var(--font); color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-small); cursor: pointer; opacity: 0; user-select: none; }
+pre:hover .copy, .copy:focus-visible { opacity: 1; }
+.copy:hover { color: var(--fg); }
+@media (hover: none) { .copy { opacity: 1; } }
+/* Tabs for code blocks: theme/tabs.js adds .tab-bar and .ready to <div class="tabs" data-labels="…">. */
+.tab-bar { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 1rem; }
+.tab-bar button { font: inherit; font-size: 0.9em; padding: 0.3rem 0.8rem; border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius-small) var(--radius-small) 0 0; background: transparent; color: var(--muted); cursor: pointer; }
+.tab-bar button[aria-selected="true"] { background: var(--code-bg); color: var(--fg); position: relative; z-index: 1; box-shadow: 0 1px 0 var(--code-bg); }
+.tabs.ready pre { margin-top: 0; border-top-left-radius: 0; }
+.tabs.ready pre[hidden] { display: none; }
 table { border-collapse: collapse; width: 100%; font-size: 0.95em; display: block; overflow-x: auto; }
 th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 /* GitHub's alerts: > [!NOTE]. With :where(), a site's own style for blockquotes or alerts wins. */
@@ -46,7 +61,21 @@ th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(
 mark { background: #e8ac4c55; color: inherit; }
 .doc { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, var(--content-width)) 13rem; gap: 2.5rem; max-width: var(--page-width); margin: 0 auto; padding: 1.5rem; }
 .side, .toc { position: sticky; top: 4.5rem; align-self: start; font-size: 0.92em; }
+/* Taller than the window: they scroll by themselves, so that every link can be reached. No overscroll-behavior: contain,
+   which stops the page from scrolling over them, also when they have nothing to scroll. */
+.side, .toc { max-height: calc(100vh - 6rem); overflow-y: auto; scrollbar-width: thin; padding-bottom: 1rem; }
 .side ul ul { margin-left: 0.8rem; border-left: 1px solid var(--line); padding-left: 0.6rem; }
+/* A folded section: the arrow after its link opens and closes the pages below it. Deeper down (.more), the pages are
+   not on this page, and the arrow is a part of the link to where they are. */
+.side .fold { position: relative; }
+.side .fold > a { margin-right: 1.6rem; }
+.side summary { position: absolute; top: 0; right: 0; width: 1.6rem; padding: 0.15rem 0; text-align: center; color: var(--muted); cursor: pointer; list-style: none; }
+.side summary::-webkit-details-marker { display: none; }
+.side summary::before { content: "›"; display: inline-block; }
+.side details[open] > summary::before { transform: rotate(90deg); }
+.side summary:hover { color: var(--fg); }
+.side .more > a { display: flex; justify-content: space-between; }
+.side .more > a::after { content: "›"; flex: none; width: 1.6rem; text-align: center; color: var(--muted); }
 .side .nav-links { margin-top: 1rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
 .crumbs { color: var(--muted); font-size: 0.88em; margin: 0.6rem 0 -0.6rem; }
 .crumbs a { color: inherit; text-decoration: none; }
@@ -61,6 +90,8 @@ article h1 { font-size: 2.1rem; line-height: 1.2; margin-top: 0.5rem; }
 article h2 { margin-top: 2.4rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
 .anchor { color: var(--line); text-decoration: none; margin-left: 0.3rem; }
 h2:hover .anchor, h3:hover .anchor { color: var(--muted); }
+.edit { margin: 2.5rem 0 0; font-size: 0.88em; }
+.edit a { color: var(--muted); }
 .pager { display: flex; justify-content: space-between; margin: 3rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .hero { max-width: var(--content-width); margin: 3rem auto 1rem; padding: 0 1.5rem; }
 .hero h1 { font-size: 2.6rem; line-height: 1.15; margin-bottom: 0.5rem; }
@@ -88,7 +119,7 @@ pre, table { max-width: 100%; }
   .menu-button { display: inline-flex; align-items: center; gap: 0.4rem; justify-self: start; cursor: pointer;
     color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-small); padding: 0.3rem 0.7rem; font-size: 0.9em; }
   .menu-button::before { content: "☰"; }
-  .side { position: static; display: none; margin: 0.6rem 0 0.4rem; padding: 0.2rem 0.8rem 0.6rem;
+  .side { position: static; display: none; max-height: none; overflow: visible; margin: 0.6rem 0 0.4rem; padding: 0.2rem 0.8rem 0.6rem;
     border: 1px solid var(--line); border-radius: var(--radius); }
   .menu-toggle:checked ~ .side { display: block; }
   article h1 { font-size: 1.7rem; margin-top: 1.2rem; }

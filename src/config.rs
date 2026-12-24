@@ -277,9 +277,9 @@ pub fn merge_toml(base: &mut toml::Table, over: toml::Table) {
     }
 }
 
-/// Whether `dir` is a folder of markdown to build as it is: no `src/` and none configured, but markdown files, right
-/// in it or (when it is called `docs`) further down. Not the root of a repository that has its docs in `docs/`, where
-/// all of the repository would be published.
+/// Whether `dir` is a folder of markdown to build as it is: no `src/` and none configured, but markdown files, in it
+/// or further down. Not the root of a repository that has its docs in `docs/` or has markdown only in subfolders,
+/// where all of the repository would be published.
 fn plain_folder(dir: &Path, table: &toml::Table) -> bool {
     if table.get("build").is_some_and(|b| b.get("src").is_some()) {
         return false;
@@ -291,14 +291,18 @@ fn plain_folder(dir: &Path, table: &toml::Table) -> bool {
     if src.is_dir() && (!docs || has_pages(&src, 8) || src.join("_includes").is_dir()) {
         return false;
     }
-    if dir.join(".git").exists() && dir.join("docs").is_dir() {
+    let repository = dir.join(".git").exists();
+    if repository && dir.join("docs").is_dir() {
         return false;
     }
-    has_pages(dir, if docs { 8 } else { 1 })
+    has_pages(dir, if docs || !repository { 8 } else { 1 })
 }
 
-fn has_pages(dir: &Path, depth: usize) -> bool {
-    let hidden = |e: &walkdir::DirEntry| e.depth() > 0 && e.file_name().to_string_lossy().starts_with(['.', '_']);
+pub fn has_pages(dir: &Path, depth: usize) -> bool {
+    let hidden = |e: &walkdir::DirEntry| {
+        let name = e.file_name().to_string_lossy();
+        e.depth() > 0 && (name.starts_with(['.', '_']) || name == "node_modules")
+    };
     let mut files = walkdir::WalkDir::new(dir).max_depth(depth).into_iter().filter_entry(|e| !hidden(e)).flatten();
     files.any(|e| e.path().is_file() && e.path().extension().is_some_and(|x| x == "md" || x == "jinja"))
 }

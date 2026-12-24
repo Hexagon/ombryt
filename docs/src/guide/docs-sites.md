@@ -36,8 +36,17 @@ title = "My Project"
 The site is written to `_site/` in the folder; add that to `.gitignore`. All other files in the folder are copied to
 the site, except those whose names start with `.` or `_`, and `node_modules`.
 
-Links to files outside of the folder, such as `../CONTRIBUTING.md`, need to know [where the repository
-is](/guide/content/#links-between-files): `repo_url` under `[build]`.
+Links to files outside of the folder, such as `../CONTRIBUTING.md`, lead to the file in the repository. For a clone
+from GitHub or GitLab the address comes from the `origin` remote and the current branch. Anywhere else, or to
+name another branch, [say where the repository is](/guide/content/#links-between-files): `repo_url` under `[build]`.
+
+When the address of the repository is known, each page ends with an "Edit this page" link to its file there.
+`edit_link: false` in `_data.yaml`, or in a page, leaves it out.
+
+A folder that is written for another generator builds too, but what that generator adds to markdown, such as the
+`!!! note` of MkDocs, is shown as text. When the folder or the one above has the configuration file of MkDocs,
+Docusaurus, VitePress, Jekyll, Hugo or Sphinx, the build ends with a note that says so, with a link to the
+[guide for moving the site](/guide/migrating/).
 
 A project with a `src/` can have the same with [`build.infer`](/reference/configuration/#build).
 
@@ -86,7 +95,18 @@ each page follow the same order. Other fields the theme reads:
 | `nav_exclude: true` | leave the page out of the navigation |
 | `hide_title: true` | no `<h1>` from the title (when the page has its own) |
 | `hide_toc: true` | no "On this page" list |
+| `edit_link: false` | no "Edit this page" link |
 | `grand_parent` | shown in the breadcrumb when the parent has no `parent` of its own |
+
+With more than 30 pages in the navigation, sections are folded: a page that has pages below it gets an arrow that
+opens and closes them, and is open when it leads to the page that is shown. Below the first level, the pages of a
+folded section are not in the page at all, and the arrow is a part of the link to the section, where they are shown.
+That keeps the pages of a large site small. To decide yourself, in `src/_data.yaml` (`_data.yaml` in a plain folder):
+
+| Field | |
+| ----- | - |
+| `nav_fold: true` | fold the sections, however few the pages are (`false`: never) |
+| `nav_open: true` | in a page's front matter: its section is open on every page |
 
 `parent: Guide` in `src/guide/_data.yaml` saves writing it in every page of a directory. The directory's own
 `index.md` then needs `parent: ""`.
@@ -100,6 +120,50 @@ have a colour and a label, as on GitHub. The kinds are `NOTE`, `TIP`, `IMPORTANT
 > [!WARNING]
 > This deletes the output directory.
 ```
+
+## Tabs for code
+
+The same thing for several package managers or languages: put the code blocks in a `<div class="tabs">` with a label
+for each, and leave empty lines around them:
+
+````markdown
+<div class="tabs" data-labels="npm,pnpm,yarn">
+
+```sh
+npm install croner
+```
+
+```sh
+pnpm add croner
+```
+
+```sh
+yarn add croner
+```
+
+</div>
+````
+
+<div class="tabs" data-labels="npm,pnpm,yarn">
+
+```sh
+npm install croner
+```
+
+```sh
+pnpm add croner
+```
+
+```sh
+yarn add croner
+```
+
+</div>
+
+One block is shown at a time. A choice is made in every group on the page that has the label, and the browser
+remembers it for the other pages of the site (in its `localStorage`, as `tab`). On GitHub, and where scripts are off,
+the blocks are shown one after another, without the labels. The script, `theme/tabs.js`, is only on pages that have
+tabs.
 
 ## A page for missing addresses
 
@@ -140,6 +204,7 @@ Other things to change without a template of your own:
 | tags in `<head>` (analytics, scripts) | `src/_includes/head.html` |
 | the footer | `src/_includes/footer.html` (`footer_hide_generator: true` drops the "Built with" line) |
 | highlighting, search | the same settings in `ombryt.toml` |
+| no "Copy" button on code blocks | `code_copy: false` |
 
 For the rest, [replace a block](#blocks) of the theme's templates.
 
@@ -185,6 +250,7 @@ A template in `src/_includes/` can [replace one block](/guide/themes/#replace-a-
 | `breadcrumbs` | the pages above |
 | `heading` | the `<h1>`, unless `hide_title` is set |
 | `before_content`, `after_content` | empty; around the page's text |
+| `edit` | the "Edit this page" link |
 | `pager` | the links to the previous and the next page |
 | `toc` | "On this page" |
 
@@ -226,7 +292,7 @@ Then pick "GitHub Actions" as the source under Settings → Pages. A custom doma
 | Input | Default | |
 | ----- | ------- | - |
 | `path` | `docs` | the directory with `ombryt.toml`, or [a folder of markdown](#a-folder-you-already-have) |
-| `version` | `latest` | the ombryt version, such as `0.3.1` |
+| `version` | `latest` | the ombryt version, such as `0.4.1` |
 | `strict` | `true` | fail on broken links |
 | `deploy` | `true` | `false` builds (and checks) without deploying, for pull requests |
 | `url` | the site's | override `site.url`, e.g. for a preview. Without either, the address GitHub Pages has for the repository |
@@ -259,7 +325,7 @@ steps:
 
 | Input | Default | What it does |
 | ----- | ------- | ------------ |
-| `version` | `latest` | the version to install, such as `0.3.1` |
+| `version` | `latest` | the version to install, such as `0.4.1` |
 | `verify-attestation` | `true` | check the build provenance with `gh attestation verify` |
 | `token` | `github.token` | the token `gh` uses for that check |
 
