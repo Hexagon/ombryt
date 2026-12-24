@@ -6,23 +6,23 @@ class Ombryt < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/Hexagon/ombryt/releases/download/v0.3.1/ombryt-aarch64-apple-darwin.tar.gz"
-      sha256 "d5efc2ea455317050f448cdf76736c0b401b084208899de2f75750dc95675762"
+      url "https://github.com/Hexagon/ombryt/releases/download/v0.4.0/ombryt-aarch64-apple-darwin.tar.gz"
+      sha256 "ffd199bc01a97b0bef61b850215a1b81988a769b2c573ddf0717984f1ad99be4"
     end
     on_intel do
-      url "https://github.com/Hexagon/ombryt/releases/download/v0.3.1/ombryt-x86_64-apple-darwin.tar.gz"
-      sha256 "74e01acdf400aa9d451e7edb06e12bbe5654868c6f5f1d77efa740e40adb6301"
+      url "https://github.com/Hexagon/ombryt/releases/download/v0.4.0/ombryt-x86_64-apple-darwin.tar.gz"
+      sha256 "077d90fef5c6152fbbc9061205898433f471112a1ca74c3256312d6dc9ecc601"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/Hexagon/ombryt/releases/download/v0.3.1/ombryt-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "ff031b5c9ad6ea5b396fdc4fd59d834d288af4b048fb4d096c02b427917e461d"
+      url "https://github.com/Hexagon/ombryt/releases/download/v0.4.0/ombryt-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "ec48f93a1fd0190f146cf178a64327e68aa269fac5a36f96b723220f5fd9c545"
     end
     on_intel do
-      url "https://github.com/Hexagon/ombryt/releases/download/v0.3.1/ombryt-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "9ea9b390e199078346c32c2e25b750094c9bf2a026f6860f9d3bdc492772a57b"
+      url "https://github.com/Hexagon/ombryt/releases/download/v0.4.0/ombryt-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "1f346436e7c8ad1be656611d89914c3be70b376ee14b1c11183f40141bee18d5"
     end
   end
 
