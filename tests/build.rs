@@ -446,6 +446,40 @@ fn the_repository_of_a_plain_folder() {
 }
 
 #[test]
+fn a_folder_written_for_another_generator() {
+    let tmp = tempfile::tempdir().unwrap();
+    let docs = tmp.path().join("docs");
+    std::fs::create_dir_all(&docs).unwrap();
+    std::fs::write(docs.join("README.md"), "# Home\n").unwrap();
+    let url = ["build", "--url", "https://x.test"];
+    assert!(!ombryt(&docs, &url).contains("note:"));
+    for (file, says) in [
+        (
+            "mkdocs.yml",
+            "note: this folder looks written for MkDocs: what MkDocs adds to markdown is shown as text \
+                        here; `migrate.py` moves a site: https://ombryt.56k.guru/guide/migrating-from-mkdocs/\n",
+        ),
+        ("docs/_config.yml", "written for Jekyll"),
+        (
+            "docs/conf.py",
+            "note: this folder looks written for Sphinx: what Sphinx adds to markdown is shown as text here\n",
+        ),
+    ] {
+        std::fs::write(tmp.path().join(file), "").unwrap();
+        let report = ombryt(&docs, &url);
+        assert!(report.contains(says) && report.matches("note:").count() == 1, "{file}: {report}");
+        std::fs::remove_file(tmp.path().join(file)).unwrap();
+    }
+
+    // A project of its own says nothing about the files that are left.
+    std::fs::write(tmp.path().join("mkdocs.yml"), "").unwrap();
+    std::fs::create_dir_all(docs.join("src")).unwrap();
+    std::fs::rename(docs.join("README.md"), docs.join("src/index.md")).unwrap();
+    std::fs::write(docs.join("ombryt.toml"), "[build]\ntheme = \"docs\"\n").unwrap();
+    assert!(!ombryt(&docs, &url).contains("note:"));
+}
+
+#[test]
 fn include_hidden_files() {
     let tmp = tempfile::tempdir().unwrap();
     let docs = tmp.path().join("docs");

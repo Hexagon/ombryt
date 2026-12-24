@@ -40,6 +40,11 @@ Links to files outside of the folder, such as `../CONTRIBUTING.md`, lead to the 
 from GitHub or GitLab the address comes from the `origin` remote and the current branch. Anywhere else, or to
 name another branch, [say where the repository is](/guide/content/#links-between-files): `repo_url` under `[build]`.
 
+A folder that is written for another generator builds too, but what that generator adds to markdown, such as the
+`!!! note` of MkDocs, is shown as text. When the folder or the one above has the configuration file of MkDocs,
+Docusaurus, VitePress, Jekyll, Hugo or Sphinx, the build ends with a note that says so, with a link to the
+[guide for moving the site](/guide/migrating/).
+
 A project with a `src/` can have the same with [`build.infer`](/reference/configuration/#build).
 
 ## Start from scratch
