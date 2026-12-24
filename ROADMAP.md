@@ -8,6 +8,9 @@ The aim: the simplest way to publish the `docs/` folder a repository already has
 on the site and for AI agents, from one small binary and without rewriting files. It stays small and simple, with few
 dependencies; every item is weighed against that.
 
+What a review on 2026-12-24 found is in the [issues](https://github.com/Hexagon/ombryt/issues/58), with a priority on
+each (`P0` to `P3`). This file has the rest.
+
 ## Next
 
 - [ ] winget: the first submission (see "Releases" in `CONTRIBUTING.md`), then `winget install Hexagon.Ombryt` in the
