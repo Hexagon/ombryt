@@ -12,7 +12,7 @@ use anyhow::{Context, Result, bail};
 use rayon::prelude::*;
 use serde_json::{Map, Value as Json};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -196,6 +196,32 @@ fn render_page(tpl: &Templates, entry: &Entry, page: &Page) -> Result<String> {
 }
 
 use minijinja::Value;
+
+/// Where a link of a page is in its source: the file, as a path from where ombryt runs, and the first line that has
+/// the link or its `#fragment` (0 when none has, as for a link that a layout makes). `None` for a page without a file.
+fn place(config: &Config, page: &Page, link: &str) -> Option<(String, usize)> {
+    let path = config.src_dir().join(&page.src);
+    let text = std::fs::read_to_string(&path).ok().filter(|_| !page.generated)?;
+    let fragment = link.find('#').map(|i| &link[i..]).filter(|f| f.len() > 1);
+    let line = |needle: &str| text.lines().position(|l| l.contains(needle)).map(|i| i + 1);
+    let line = line(link).or_else(|| fragment.and_then(line)).unwrap_or(0);
+    let path: PathBuf = path.components().filter(|c| !matches!(c, std::path::Component::CurDir)).collect();
+    Some((path.to_string_lossy().replace('\\', "/"), line))
+}
+
+/// In GitHub Actions, a problem in a file of the repository is also shown at its line in the pull request.
+fn annotate(level: &str, file: &str, line: usize, message: &str) {
+    if std::env::var("GITHUB_ACTIONS").is_ok_and(|v| v == "true")
+        && let Ok(root) = Path::new(&std::env::var("GITHUB_WORKSPACE").unwrap_or_default()).canonicalize()
+        && let Ok(path) = Path::new(file).canonicalize()
+        && let Ok(path) = path.strip_prefix(root)
+    {
+        let escape = |s: &str| s.replace('%', "%25").replace('\r', "%0D").replace('\n', "%0A");
+        let file = escape(&path.to_string_lossy().replace('\\', "/")).replace(':', "%3A").replace(',', "%2C");
+        let line = if line > 0 { format!(",line={line}") } else { String::new() };
+        println!("::{level} file={file}{line}::{}", escape(message));
+    }
+}
 
 pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     let start = Instant::now();
@@ -391,13 +417,29 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
             page_links.push((url, proc.links));
         }
     }
-    let mut broken = output::check_links(config, &page_links, &files, &ids);
-    let count = broken.len();
+    // Each with the file it is in, and the line where that can be found.
+    let by_url: HashMap<&str, &Page> = pages.iter().map(|p| (p.url(), p)).collect();
+    let mut found: Vec<(String, usize, String)> = output::check_links(config, &page_links, &files, &ids)
+        .into_iter()
+        .map(|b| {
+            let (file, line) =
+                by_url.get(b.page.as_str()).and_then(|p| place(config, p, &b.link)).unwrap_or((b.page, 0));
+            (file, line, b.what)
+        })
+        .collect();
+    found.sort();
+    found.dedup();
+    let count = found.len();
+    let level = if config.build.strict_links { "error" } else { "warning" };
+    let mut broken: Vec<String> = Vec::new();
+    for (file, line, what) in &found {
+        annotate(level, file, *line, what);
+        broken.push(if *line > 0 { format!("{file}:{line}: {what}") } else { format!("{file}: {what}") });
+    }
     if !broken.is_empty() && config.build.repo_url.is_empty() {
-        let src: HashMap<&str, &str> = pages.iter().map(|p| (p.url(), p.src.as_str())).collect();
-        let leaves = |url: &str, link: &String| {
-            link.starts_with("..") && links::outside(config, src.get(url).unwrap_or(&""), link).is_some()
-        };
+        let src = |url: &str| by_url.get(url).map_or("", |p| p.src.as_str());
+        let leaves =
+            |url: &str, link: &String| link.starts_with("..") && links::outside(config, src(url), link).is_some();
         if page_links.iter().any(|(url, links)| links.iter().any(|l| leaves(url, l))) {
             broken.push("some of these links lead to other files in the repository; set build.repo_url".into());
         }

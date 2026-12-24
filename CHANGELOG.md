@@ -30,6 +30,9 @@ its section, and puts the section in the release notes.
 - With a `light_theme`, the colours of the dark highlight theme no longer show in light mode for tokens that the light
   theme has no rule for (TOML table names were pale yellow on a light background). Docs theme: what a grammar calls
   invalid, such as a `<PLACEHOLDER>`, has no alarm colour.
+- The link check names the file and the line of a problem, `docs/guide/use.md:12: broken link missing.md`, where it
+  named the page's address. The problems are sorted by file. In GitHub Actions they are annotations too, so a pull
+  request shows them at their lines.
 - Docs theme: a "Skip to content" link, first on pages with the navigation, for those who use the keyboard. A site with
   a whole copy of `docs.css` needs the rules for `.skip` too. A layout of your own gets the link with
   `<main id="_main">`.
