@@ -105,6 +105,25 @@ fn blocks_that_the_theme_does_not_have() {
 }
 
 #[test]
+fn the_highlight_stylesheet_is_linked_where_it_is() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    let config = std::fs::read_to_string(dir.join("ombryt.toml")).unwrap();
+    let url = ["--url", "https://example.com"];
+    assert!(run(dir, &[&["build", "--strict"], &url[..]].concat(), &[]).status.success());
+    assert!(page(dir).contains("<link rel=\"stylesheet\" href=\"/css/highlight.css\">"));
+    for (setting, link) in [("css = \"/assets/code.css\"", Some("/assets/code.css")), ("enabled = false", None)] {
+        write(dir, "ombryt.toml", &format!("{config}[highlight]\n{setting}\n"));
+        let out = run(dir, &[&["build", "--strict"], &url[..]].concat(), &[]);
+        assert!(out.status.success(), "{}", text(&out));
+        let html = page(dir);
+        assert!(!html.contains("/css/highlight.css"), "{html}");
+        assert_eq!(link.is_some_and(|l| html.contains(&format!("href=\"{l}\""))), link.is_some());
+    }
+}
+
+#[test]
 fn the_copy_button_can_be_turned_off() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();

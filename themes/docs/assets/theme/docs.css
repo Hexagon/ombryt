@@ -17,6 +17,8 @@ code { font-family: var(--mono); font-size: 0.88em; }
 :not(pre) > code { background: var(--line); padding: 0.1em 0.35em; border-radius: 4px; }
 /* Over the highlight theme's own background, which in light mode is the page's colour. */
 pre, pre.hl-code { background: var(--code-bg); border: 1px solid var(--line); padding: 0.9rem 1rem; border-radius: var(--radius); overflow-x: auto; line-height: 1.5; }
+/* Placeholders such as <NAME> are not mistakes: no alarm colours for what a grammar does not know. */
+pre[class] code [class*=invalid] { color: inherit; background: none; }
 /* The button that theme/code.js adds to each code block. Shown when the pointer is over the block, or it has the focus. */
 pre { position: relative; }
 .copy { position: absolute; top: 0.4rem; right: 0.4rem; padding: 0.1rem 0.5rem; font: 0.75rem/1.5 var(--font); color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-small); cursor: pointer; opacity: 0; user-select: none; }

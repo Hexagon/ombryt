@@ -8,19 +8,30 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- A folder whose markdown is all in subfolders is built as it is: `ombryt serve handbook` works without a markdown file
+  at the top of `handbook`, whatever the folder is called. Before, only a folder called `docs` was searched that deep.
+  The root of a repository is still not taken for a folder of documentation, and the error says what to do.
 - `ombryt build` warns when `site.url` is not set. The docs theme and the starter no longer write a canonical link of
   their own, which was to `http://localhost:8000` then; ombryt adds the link when the site has an address. A site with a
   copy of the starter's `base.html` can remove its `<link rel="canonical">` line.
 - Docs theme: a navigation or an "On this page" list that is taller than the window scrolls by itself, and opens at the
   current page. Before, the links below the edge of the window could only be reached at the end of the page. A site
   with a whole copy of `docs.css` needs the rule for `.side, .toc` with `max-height`.
+- With a `light_theme`, the colours of the dark highlight theme no longer show in light mode for tokens that the light
+  theme has no rule for (TOML table names were pale yellow on a light background). Docs theme: what a grammar calls
+  invalid, such as a `<PLACEHOLDER>`, has no alarm colour.
 - Docs theme: a "Skip to content" link, first on pages with the navigation, for those who use the keyboard. A site with
   a whole copy of `docs.css` needs the rules for `.skip` too. A layout of your own gets the link with
   `<main id="_main">`.
 - Docs theme: screen readers are told how many results a search has. The text of a result is cut between words, has no
   "…" where nothing is left out, and is the page's description when the words are only in its title, headings or
   description. Searching for words such as "mark" or "amp" no longer breaks the results.
+- Templates have the path of the highlight stylesheet as `site.highlight_css`, empty when there is none. The docs theme
+  and the starter link to it only then: with `[highlight] enabled = false`, or another `css`, every page had a broken
+  link to `/css/highlight.css`.
 - The search index has a "·" between table cells, and leaves out the lines of directory trees and diagrams.
+- `ombryt serve` keeps highlighted code between builds, so a save no longer highlights every block of the site again.
+  A folder with many examples (fastify's docs, 41 pages) rebuilds in about 100 ms instead of 760.
 
 ## 0.3.1 (2026-12-23)
 
