@@ -137,6 +137,22 @@ fn the_copy_button_can_be_turned_off() {
 }
 
 #[test]
+fn tabs_for_code_blocks() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    let tabs = "<div class=\"tabs\" data-labels=\"a,b\">\n\n```sh\na\n```\n\n```sh\nb\n```\n\n</div>\n";
+    write(dir, "src/tabs.md", &format!("---\ntitle: Tabs\n---\n\n{tabs}"));
+    build(dir);
+    let script = "<script src=\"/theme/tabs.js\" defer></script>";
+    let html = std::fs::read_to_string(dir.join("_site/tabs/index.html")).unwrap();
+    assert!(html.contains(script) && html.matches("<pre").count() == 2, "{html}");
+    assert!(html.contains("<div class=\"tabs\" data-labels=\"a,b\">"), "{html}");
+    assert!(dir.join("_site/theme/tabs.js").is_file());
+    assert!(!page(dir).contains("<script src=\"/theme/tabs.js\""), "only on pages with tabs");
+}
+
+#[test]
 fn the_navigation_folds_its_sections() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();

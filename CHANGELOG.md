@@ -25,6 +25,11 @@ its section, and puts the section in the release notes.
 - A plain folder of markdown in a clone from GitHub or GitLab needs no `build.repo_url`: links to files outside of the
   folder, such as `../SECURITY.md`, lead to the file in the repository, at the address of the `origin` remote and the
   branch that is checked out. Before, they were broken links until the setting was made. A `repo_url` that is set wins.
+- Docs theme: tabs for code blocks. `<div class="tabs" data-labels="npm,pnpm,yarn">` around the blocks shows one at a
+  time, with a button for each label; on GitHub the blocks are one after another. A choice applies to every group with
+  that label and is remembered. See [Tabs for code](https://ombryt.56k.guru/guide/docs-sites/#tabs-for-code). A site
+  with its own script for such tabs keeps it; one with a whole copy of `docs.css` needs the rules for `.tab-bar` and
+  `.tabs`, and one with a whole copy of `base.html` the line for `theme/tabs.js`.
 - `ombryt build` warns when `site.url` is not set. The docs theme and the starter no longer write a canonical link of
   their own, which was to `http://localhost:8000` then; ombryt adds the link when the site has an address. A site with a
   copy of the starter's `base.html` can remove its `<link rel="canonical">` line.

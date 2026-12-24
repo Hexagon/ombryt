@@ -25,6 +25,12 @@ pre { position: relative; }
 pre:hover .copy, .copy:focus-visible { opacity: 1; }
 .copy:hover { color: var(--fg); }
 @media (hover: none) { .copy { opacity: 1; } }
+/* Tabs for code blocks: theme/tabs.js adds .tab-bar and .ready to <div class="tabs" data-labels="…">. */
+.tab-bar { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 1rem; }
+.tab-bar button { font: inherit; font-size: 0.9em; padding: 0.3rem 0.8rem; border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius-small) var(--radius-small) 0 0; background: transparent; color: var(--muted); cursor: pointer; }
+.tab-bar button[aria-selected="true"] { background: var(--code-bg); color: var(--fg); position: relative; z-index: 1; box-shadow: 0 1px 0 var(--code-bg); }
+.tabs.ready pre { margin-top: 0; border-top-left-radius: 0; }
+.tabs.ready pre[hidden] { display: none; }
 table { border-collapse: collapse; width: 100%; font-size: 0.95em; display: block; overflow-x: auto; }
 th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 /* GitHub's alerts: > [!NOTE]. With :where(), a site's own style for blockquotes or alerts wins. */
