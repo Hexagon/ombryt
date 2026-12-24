@@ -113,6 +113,8 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
     if !src.is_dir() {
         let hint = if config.root.join("docs").is_dir() {
             "; for the docs in docs/, run `ombryt serve docs`"
+        } else if crate::config::has_pages(&config.root, 8) {
+            "; the markdown here is in subfolders of a repository: name the folder to build, as in `ombryt serve <folder>`"
         } else {
             "; a folder with .md files works without one"
         };
