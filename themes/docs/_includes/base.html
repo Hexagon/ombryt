@@ -6,7 +6,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% if seo_title %}{{ seo_title }}{% else %}{% if url != "/" and title %}{{ title }} · {% endif %}{{ site.title }}{% endif %}{% endblock %}</title>
-  <link rel="canonical" href="{{ url | url(true) }}">
   <link rel="icon" href="{{ favicon or '/favicon.svg' }}">
   {% block styles %}<link rel="stylesheet" href="/theme/docs.css" inline>
   <link rel="stylesheet" href="/css/highlight.css">

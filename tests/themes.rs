@@ -98,7 +98,7 @@ fn blocks_that_the_theme_does_not_have() {
         "{% extends \"theme/base.html\" %}{% block footer %}{% block mine %}{% endblock %}{% endblock %}\
          {% block foter %}x{% endblock %}",
     );
-    let out = run(dir, &["build"], &[]);
+    let out = run(dir, &["build", "--url", "https://example.com"], &[]);
     let report = text(&out);
     assert!(out.status.success() && report.contains("no block \"foter\"") && report.contains("1 warning"), "{report}");
     assert!(!run(dir, &["build", "--strict"], &[]).status.success());

@@ -239,6 +239,14 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
 
     // 2. Taxonomy pages.
     let mut warnings = std::mem::take(&mut source.warnings);
+    // A site that is built to be published needs its address, and the default is this computer's.
+    if !opts.live_reload && opts.site_url.is_none() && config.is_local() {
+        warnings.push(format!(
+            "site.url is not set: the sitemap, feeds, llms.txt and link previews have addresses at {}, and pages have \
+             no canonical link; set url under [site] in ombryt.toml, or build with --url",
+            config.site.url
+        ));
+    }
     let unused = crate::render::check(config);
     if config.build.strict_links && !unused.is_empty() {
         bail!("{}", unused.join("\n  "));
