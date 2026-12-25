@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/Hexagon/ombryt"
 HOMEPAGE = "https://ombryt.56k.guru/"
-DESCRIPTION = "Static site generator for blogs and documentation"
+DESCRIPTION = "Static site generator for documentation, blogs and other websites"
 KEYWORDS = ["static-site-generator", "documentation", "blog", "markdown"]
 LICENSES = ["LICENSE-MIT", "LICENSE-APACHE"]
 

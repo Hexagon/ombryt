@@ -4,7 +4,7 @@
 [site]
 url = "https://ombryt.56k.guru"
 title = "ombryt"
-description = "Turns the docs/ folder your repository already has into a website."
+description = "Static site generator for documentation, blogs and other websites."
 language = "en"
 author = { name = "Hexagon", url = "https://hexagon.56k.guru" }
 

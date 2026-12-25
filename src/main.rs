@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 #[derive(Parser)]
-#[command(name = "ombryt", version, about = "A fast, single-binary static site generator")]
+#[command(name = "ombryt", version, about = "Static site generator for documentation, blogs and other websites")]
 struct Cli {
     /// The project directory (where ombryt.toml is).
     #[arg(short = 'C', long, global = true, default_value = ".")]

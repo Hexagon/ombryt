@@ -6,6 +6,12 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
+## Unreleased
+
+- The README, the front page of the documentation, `ombryt --help` and the descriptions of the packages say that ombryt
+  is for documentation, blogs and other websites, where 0.5.0 named only the `docs/` folder. Nothing changes in what
+  ombryt does.
+
 ## 0.5.0 (2026-12-25)
 
 - `uvx ombryt` and `npx ombryt` run ombryt without installing it first. The binaries of each release are on

@@ -1,47 +1,55 @@
 ---
 title: ombryt
-seo_title: ombryt · Turn your docs folder into a website
+seo_title: ombryt · Static site generator for documentation and blogs
 layout: base.html
 nav_exclude: true
-description: ombryt turns the docs/ folder your repository already has into a website. One small binary, no configuration, with llms.txt and link checks built in.
+description: ombryt is a static site generator for documentation, blogs and other websites. One small binary that turns markdown into a site, with SEO and llms.txt.
 ---
 <section class="hero">
-  <h1>Your docs folder, as a website.</h1>
-  <p class="lead">ombryt turns the <code>docs/</code> folder your repository already has into a website. One small
-  binary, no configuration.</p>
+  <h1>Documentation, blogs and websites from markdown.</h1>
+  <p class="lead">ombryt is a static site generator in one small binary. Use the markdown you already have, or start
+  from scratch.</p>
 </section>
 <section class="home">
-<pre><code>$ cd your-project
-$ ombryt serve docs</code></pre>
-<p><a href="/guide/getting-started/#install">Install ombryt →</a></p>
+<pre><code># a folder of markdown you already have
+$ ombryt serve docs
+
+# new documentation
+$ ombryt init my-docs --theme docs
+
+# a new blog or website
+$ ombryt init my-site</code></pre>
+<p><a href="/guide/getting-started/">Get started →</a></p>
+<div class="features">
+  <div><strong>Plain markdown</strong>Links between files, headings and alerts work as they do on GitHub. <a href="/guide/content/">Content and data</a>.</div>
+  <div><strong>For search engines and AI</strong>Sitemap, canonical links, JSON-LD, link previews, <code>llms.txt</code> and a markdown version of every page. <a href="/guide/seo-and-ai/">Read more</a>, or <a href="/llms.txt">see this site's</a>.</div>
+  <div><strong>Links checked on every build</strong>Every internal link and <code>#fragment</code>, with the file and line of a broken one.</div>
+</div>
+<h2>Documentation</h2>
+<p><a href="/guide/docs-sites/">The docs theme</a> brings navigation, search, and light and dark modes, and there are
+<a href="/themes/">more themes</a>. A <code>docs/</code> folder that a repository already has needs no configuration:</p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="/docs-folder-dark.png">
   <img src="/docs-folder-light.png" width="2000" height="1052" style="width: 100%; height: auto" alt="A docs folder on GitHub with a README and three other entries, next to the website that ombryt makes of it: the same page, with a menu and search.">
 </picture>
-<div class="features">
-  <div><strong>The same markdown on GitHub</strong>Links between files, headings and alerts work in both places. No front matter, nothing to rewrite. <a href="/guide/docs-sites/#a-folder-you-already-have">How it works</a>.</div>
-  <div><strong>Ready for AI agents</strong>A markdown version of every page, <code>llms.txt</code> and <code>llms-full.txt</code>. <a href="/guide/seo-and-ai/">Read more</a>, or <a href="/llms.txt">see this site's</a>.</div>
-  <div><strong>Links checked on every build</strong>Every internal link and <code>#fragment</code>, with the file and line of a broken one.</div>
-</div>
 <p>A reusable GitHub workflow <a href="/guide/docs-sites/#publishing-with-github-actions">publishes the site</a>.</p>
 <p>These are built with one command, from the markdown as it is on GitHub:
 <a href="//ombryt.56k.guru/examples/fastify/">fastify</a>, <a href="//ombryt.56k.guru/examples/undici/">undici</a>,
 <a href="//ombryt.56k.guru/examples/pino/">pino</a> and
 <a href="//ombryt.56k.guru/examples/containerd/">containerd</a>. <a href="/examples/">More about the examples</a>.</p>
-<p>Have a site already? One command moves it from <a href="/guide/migrating-from-mkdocs/">MkDocs</a>,
+<h2>Blogs and other sites</h2>
+<p><code>ombryt init my-site</code> makes a small blog to begin from: posts, tags and templates that are yours to change.
+Feeds, tag pages, drafts and dates from file names are built in, and a site without posts works the same way.
+<a href="/guide/getting-started/#make-a-site">Make a site</a>, or build one <a href="/guide/from-scratch/">from an empty
+folder</a>.</p>
+<h2>Moving a site</h2>
+<p>One command moves a site from <a href="/guide/migrating-from-mkdocs/">MkDocs</a>,
 <a href="/guide/migrating-from-docusaurus/">Docusaurus</a>, <a href="/guide/migrating-from-vitepress/">VitePress</a>,
 <a href="/guide/migrating-from-jekyll/">Jekyll</a> or <a href="/guide/migrating-from-hugo/">Hugo</a>, and the pages keep
 their addresses. Not sure? See <a href="/guide/alternatives/">how ombryt compares</a>.</p>
-<h2>Blogs and other sites</h2>
-<p>ombryt is also a static site generator for a site from scratch, with your own templates.
-<a href="/guide/getting-started/#make-a-site">Make a site</a>:</p>
-<pre><code>$ ombryt init my-site
-$ cd my-site
-$ ombryt serve</code></pre>
 <h2>What every site gets</h2>
 <div class="features">
   <div><strong>One binary</strong>Linux, macOS and Windows. No runtime, no node_modules, no plugins to keep up to date.</div>
-  <div><strong>SEO without plugins</strong>Sitemap, canonical links, <code>robots.txt</code>, JSON-LD, and Open Graph and Twitter tags.</div>
   <div><strong>Fast</strong>Pages are rendered in parallel. A 150-page blog builds in well under a second.</div>
   <div><strong>Jinja templates</strong>MiniJinja, with layouts that wrap layouts, includes, macros and a page <code>search</code> API.</div>
   <div><strong>Data cascade</strong><code>_data.yaml</code> per directory, merged with each page's front matter.</div>
@@ -50,7 +58,7 @@ $ ombryt serve</code></pre>
 </div>
 <p>The name is Swedish: <em>ombrytning</em> is the step in printing where text is laid out into pages. That is what
 ombryt does with your markdown.</p>
-<h2>Documentation</h2>
+<h2>Guide and reference</h2>
 <ul>
 {% for p in search.pages("parent=Guide", "nav_order") %}<li><a href="{{ p.url }}">{{ p.title }}</a>: {{ p.description }}</li>
 {% endfor %}
