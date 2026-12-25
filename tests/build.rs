@@ -203,7 +203,7 @@ fn a_plain_folder_builds() {
     assert!(home.contains("<title>My Tool</title>"), "{home}");
     assert_eq!(home.matches("<h1").count(), 1, "{home}");
     assert!(home.contains("<a href=\"/guide/02-setup/#on-linux--macos\">setup</a>"), "{home}");
-    let nav: Vec<&str> = home[home.find("<aside").unwrap()..home.find("</aside>").unwrap()]
+    let nav: Vec<&str> = home[home.find("<div class=\"side\"").unwrap()..home.find("<main").unwrap()]
         .split("<a href=\"")
         .skip(1)
         .map(|a| &a[..a.find("</a>").unwrap()])

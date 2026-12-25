@@ -225,7 +225,9 @@ For the rest, [replace a block](#blocks) of the theme's templates.
 | `--radius`, `--radius-small` | rounded corners |
 | `--page-width`, `--content-width`, `--sidebar-width` | the whole page, the text, the navigation |
 
-The colours have other values in dark mode, so set them for both. The stylesheet becomes part of each page: addresses
+The colours have other values in dark mode, so set them for both. The [highlight themes](/guide/features/#syntax-highlighting),
+Coldark-Cold and Coldark-Dark, are chosen to be readable (4.5 to 1) on the theme's `--code-bg`: if you change one,
+check the other. The stylesheet becomes part of each page: addresses
 in `url()` have to start with `/`, and include the path if the site is [under one](/guide/deploying/#a-site-under-a-path).
 
 ### Blocks
