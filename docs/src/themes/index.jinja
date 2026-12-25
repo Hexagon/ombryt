@@ -39,7 +39,7 @@ themes:
   <h2>{{ theme.name | capitalize }}</h2>
   <p>{{ theme.text }}</p>
   <p><code>theme = "{{ theme.name }}"</code></p>
-  <button type="button" data-pick-theme="{{ theme.name }}" aria-label="Try {{ theme.name }} on this site">Try it here</button>
+  <button type="button" data-pick-theme="{{ theme.name }}" aria-label="Try it here: {{ theme.name }}">Try it here</button>
   <a href="/themes/preview/?theme={{ theme.name }}">Open the example</a>
 </section>
 {% endfor %}</div>

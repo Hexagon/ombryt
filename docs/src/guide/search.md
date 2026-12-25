@@ -22,7 +22,7 @@ Pages with `search: false` and taxonomy pages are left out.
 ```json
 {
   "version": 1,
-  "generator": "ombryt 0.4.1",
+  "generator": "ombryt 0.5.0",
   "documents": [
     {
       "id": 0,
