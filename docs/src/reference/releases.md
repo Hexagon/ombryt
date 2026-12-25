@@ -5,6 +5,7 @@ nav_order: 6
 ---
 
 Releases are on [GitHub](https://github.com/Hexagon/ombryt/releases) and [crates.io](https://crates.io/crates/ombryt).
+[PyPI](https://pypi.org/project/ombryt/) and [npm](https://www.npmjs.com/package/ombryt) have the same binaries.
 What changed in each is in [CHANGELOG.md](https://github.com/Hexagon/ombryt/blob/main/CHANGELOG.md), which is also
 the text of the release.
 

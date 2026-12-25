@@ -64,5 +64,17 @@ them:
   open another: when it is merged, run the
   [packages workflow](https://github.com/Hexagon/ombryt/actions/workflows/packages.yml) to submit the latest version.
 
+`publish.yml` puts the binaries of the release archives on PyPI and npm. `scripts/registries.py` makes the packages, and
+a pull request that changes it tests them on Linux, macOS and Windows. The workflow can also be
+[run by hand](https://github.com/Hexagon/ombryt/actions/workflows/publish.yml); versions that are already published are
+skipped.
+
+- PyPI: `ombryt`, a wheel per platform, with trusted publishing.
+- npm: `ombryt`, a launcher, and `@ombryt/<platform>` with the binaries, with trusted publishing. A new package cannot
+  have that before its first version: with an `NPM_TOKEN` secret, the workflow stages the packages instead, and the owner
+  approves them under "Staged Packages" on npmjs.com. After that, add this repository and `publish.yml` as the trusted
+  publisher of each package, with `npm publish` allowed, and delete the secret. npm drops a trusted publisher that is not
+  used within two days, so do it just before a release.
+
 The first crates.io publish needs a `CARGO_REGISTRY_TOKEN` secret (in the `crates-io` environment). After it, set
 up trusted publishing for this repository and `release.yml` on crates.io, and delete the secret.

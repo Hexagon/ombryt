@@ -6,6 +6,23 @@ nav_order: 1
 
 ## Install
 
+With Python or Node there is nothing to install first. In a repository with a `docs` folder:
+
+```sh
+uvx ombryt serve docs     # with uv
+npx ombryt serve docs     # with npm
+```
+
+To keep it, use the one you have:
+
+```sh
+uv tool install ombryt    # or: pipx install ombryt, pip install ombryt
+npm install --save-dev ombryt
+```
+
+The packages on [PyPI](https://pypi.org/project/ombryt/) and [npm](https://www.npmjs.com/package/ombryt) have the same
+binary as the releases, for Linux and macOS (x86_64 and arm64) and Windows (x86_64).
+
 With [Homebrew](https://brew.sh), on macOS and Linux:
 
 ```sh
