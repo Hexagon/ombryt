@@ -22,6 +22,15 @@ its section, and puts the section in the release notes.
   shallow clone gives a warning, and no dates. The reusable workflow has it. A site with a whole copy of `page.html`
   or `docs.css` needs the `updated` block or the rules for `.updated`.
 - JSON-LD: a page with `updated` but no `date` is a `WebPage` with `dateModified`.
+- Docs theme: code has other colours, Coldark-Cold in light mode and Coldark-Dark in dark mode, where OneHalfLight and
+  OneHalfDark were too faint to read well (down to 2.2 to 1; all are now at least 4.5 to 1). The code background in dark
+  mode is darker, `--code-bg: #1c1e22`. To keep the old ones, set `theme = "OneHalfDark"` and
+  `light_theme = "OneHalfLight"` under `[highlight]` in `ombryt.toml`, and `--code-bg: #282c34` for dark mode in
+  `src/theme/custom.css`. A site that sets its own `--code-bg` should look at its code blocks.
+- Docs theme: works better with a keyboard. Tab goes to the Menu button on narrow screens, which only a pointer could
+  open, and to code blocks and tables that scroll sideways.
+- Docs theme: the navigation is a `<nav class="menu">` around `.side`, which was an `aside` and is now a `div`. CSS of
+  your own for `aside.side` should say `.side`.
 
 ## 0.4.1 (2026-12-24)
 

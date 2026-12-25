@@ -8,9 +8,10 @@ git_dates = true
 [markdown]
 heading_anchors = true
 
+# With 4.5:1 or more on the --code-bg of docs.css; tests/themes.rs checks it.
 [highlight]
-theme = "OneHalfDark"
-light_theme = "OneHalfLight"
+theme = "Coldark-Dark"
+light_theme = "Coldark-Cold"
 light_selector = "@media (prefers-color-scheme: light)"
 
 [search]
