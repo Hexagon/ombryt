@@ -8,3 +8,9 @@ nav:
 markdown_extensions:
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
+plugins:
+  - search
+  - redirects:
+      redirect_maps:
+        old/install.md: setup/install_guide.md#on_linux
+        gone.md: https://example.com/elsewhere

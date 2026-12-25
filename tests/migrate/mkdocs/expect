@@ -5,3 +5,5 @@ index.html	<strong>One</strong>
 setup/install_guide/index.html	<summary>More</summary>
 setup/index.html	Install it
 img/dot.svg	svg
+index.html	data-labels="pip &amp; co,uv"
+old/install/index.html	url=/setup/install_guide/

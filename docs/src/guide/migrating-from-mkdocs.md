@@ -29,18 +29,20 @@ uvx ombryt -C new-site serve    # or ombryt, if it is installed
 | a section without a page | a page that lists what is in it |
 | `!!! note "Title"` | `> [!NOTE]`, with the title in bold |
 | `??? note` | `<details>` |
-| `=== "Tab"` | the tab's name in bold, then its content |
+| `=== "Tab"` | [tabs](/guide/docs-sites/#tabs-for-code) if each has one code block, or else the tab's name in bold, then its content |
+| the `redirects` plugin | [`aliases`](/guide/content/#urls) in the pages they lead to |
 | `[text](other.md#section)` | `[text](/other/#section)` |
 | `use_directory_urls: false` | `url: /page.html` in the front matter |
 | `hide: [toc]` | `hide_toc: true` |
 
-Search, highlighting, light and dark mode and the sitemap are built in.
+Search, highlighting, light and dark mode, "Last updated" from git and the sitemap are built in.
 
 ## Left for you
 
 - **Plugins and macros.** What they generated is not in the markdown: API pages from mkdocstrings, the blog plugin's
   lists, social cards.
 - **Snippets** (`--8<--`): paste the text in.
+- **Redirects to other sites**: the script lists them. Set them up at your host.
 - **Overrides and extra CSS**: see [Links and customizing](/guide/docs-sites/#links-and-customizing).
 - **Navigation deeper than three levels** is moved up to the third.
 - Icons (`:material-…:`) and attributes (`{ .md-button }`) are removed.

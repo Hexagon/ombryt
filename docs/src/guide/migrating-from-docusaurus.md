@@ -29,7 +29,9 @@ uvx ombryt -C new-site serve    # or ombryt, if it is installed
 | `_category_.json` | the section's own page |
 | `slug`, `id`, number prefixes | the same URL as before, as `url` where it is needed |
 | `:::note Title` | `> [!NOTE]`, with the title in bold |
-| `<Tabs>`, `<TabItem label="npm">` | the label in bold, then the content |
+| `<Tabs>`, `<TabItem label="npm">` | [tabs](/guide/docs-sites/#tabs-for-code) if each has one code block, or else the label in bold, then the content |
+| `redirects` of `plugin-client-redirects` | [`aliases`](/guide/content/#urls) in the pages they lead to |
+| `last_update` with a `date` | `updated` |
 | `import` lines, `{/* comments */}` | removed |
 
 Search and the link check are built in, and need no service or plugin.
@@ -38,6 +40,7 @@ Search and the link check are built in, and need no service or plugin.
 
 - **Other components** (`<MyChart />`): the script lists the pages. Replace them with markdown or HTML.
 - **`sidebars.js` is code, and is not read.** The navigation follows the directories. Adjust `nav_order`.
+- **Redirects from `createRedirects`** are code, and are not read. Write them as `aliases` in the pages.
 - **The site's address**, if it is a variable in the configuration: set `url` in `ombryt.toml`.
 - **The blog, React pages, old versions and translations** are not copied.
 - **Trailing slashes**: `/docs/intro` becomes `/docs/intro/`. Most hosts redirect by themselves.
