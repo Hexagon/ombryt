@@ -14,7 +14,7 @@ templates, and fewer concepts to keep in your head.
 curl -O https://ombryt.56k.guru/migrate.py
 pip install pyyaml
 python3 migrate.py old-site new-site
-ombryt -C new-site serve
+uvx ombryt -C new-site serve    # or ombryt, if it is installed
 ```
 
 `old-site` is the directory with `hugo.toml` (or `config.toml`). A site with `content/posts`, `post` or `blog`

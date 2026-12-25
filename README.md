@@ -57,6 +57,13 @@ The name is Swedish: *ombrytning* is the step in printing where text is laid out
 
 ## Install
 
+With Python or Node there is nothing to install first:
+
+```sh
+uvx ombryt serve docs    # or: pipx install ombryt, pip install ombryt
+npx ombryt serve docs    # or: npm install --save-dev ombryt
+```
+
 With Homebrew, on macOS and Linux:
 
 ```sh

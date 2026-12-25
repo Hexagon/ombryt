@@ -8,6 +8,10 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- `uvx ombryt` and `npx ombryt` run ombryt without installing it first. The binaries of each release are on
+  [PyPI](https://pypi.org/project/ombryt/) and [npm](https://www.npmjs.com/package/ombryt), so `pip install ombryt` and
+  `npm install --save-dev ombryt` work too. [Deploying](https://ombryt.56k.guru/guide/deploying/) has the build commands
+  for Netlify, Cloudflare Pages, Vercel and Read the Docs.
 - The README, the front page of the documentation and the crate's description say first what ombryt is for: turning
   the `docs/` folder a repository already has into a website. Nothing changes in what ombryt does.
 
