@@ -11,6 +11,8 @@ its section, and puts the section in the release notes.
 - The README, the front page of the documentation, `ombryt --help` and the descriptions of the packages say that ombryt
   is for documentation, blogs and other websites, where 0.5.0 named only the `docs/` folder. Nothing changes in what
   ombryt does.
+- "Getting started" has tabs for the ways to install ombryt, and for beginning with a docs folder, new documentation or a
+  blog.
 
 ## 0.5.0 (2026-12-25)
 
