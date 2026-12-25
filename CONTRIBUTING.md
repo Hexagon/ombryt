@@ -15,9 +15,13 @@
 - `docs/`: the documentation, on the docs theme, published to https://ombryt.56k.guru by `pages.yml`. Its theme menu
   is this site's own, not a feature of ombryt: `docs/themes.sh` makes its stylesheets, and a new built-in theme goes in
   the lists in `docs/src/_includes/base.html` and `docs/src/themes/index.jinja`.
+  `docs/examples/projects` lists the projects whose documentation is built for
+  [the examples](https://ombryt.56k.guru/examples/), by `scripts/examples.sh`. For a newer version of one, change its
+  line there and its row in `docs/src/examples.md`; the script fails when they differ. Links to the built examples
+  start with `//`, as the link check of `docs/` does not have them.
 - `docs/src/migrate.py`: moves sites from other generators. It is on the documentation site, not in the binary.
-- `tests/`: builds of whole sites through the binary. `tests/migrate/` has small sites for `migrate.py`, and
-  `tests/corpus/` a list of other projects' documentation to build as it is.
+- `tests/`: builds of whole sites through the binary. `tests/migrate/` has small sites for `migrate.py`,
+  `tests/corpus/` a list of other projects' documentation to build as it is, and `tests/axe/` an accessibility check.
 
 ## Checks
 
@@ -34,6 +38,10 @@ CI also moves the sites in `tests/migrate/` (`tests/migrate/run.sh`), and builds
 other projects without configuration (`tests/corpus/run.sh`, which fetches them). A change that is meant to move the
 pages or warnings of one of them updates the numbers in `tests/corpus/projects`.
 
+After a change to the docs theme, and before a release, run `tests/axe/run.sh`. It checks every page of the
+documentation with [axe](https://github.com/dequelabs/axe-core), light and dark, wide and narrow, and needs Node.js and
+Playwright. CI does not run it.
+
 ## Rules
 
 - Anything a user can see (a setting, a template variable, a filter, a command) is documented in `docs/` in the
@@ -46,7 +54,7 @@ pages or warnings of one of them updates the numbers in `tests/corpus/projects`.
 
 ## Releases
 
-1. Rename "Unreleased" in `CHANGELOG.md` to `## <version> (<date>)` and set `version` in `Cargo.toml`.
+1. Run `tests/axe/run.sh`. Rename "Unreleased" in `CHANGELOG.md` to `## <version> (<date>)` and set `version` in `Cargo.toml`.
 2. Commit, tag `v<version>` and push the tag. Or make the release on GitHub, which makes the tag, with an empty text:
    `https://github.com/Hexagon/ombryt/releases/new?tag=v<version>&target=main&title=v<version>&prerelease=1`. It is a
    pre-release until the workflow has added the files, and then becomes the latest.

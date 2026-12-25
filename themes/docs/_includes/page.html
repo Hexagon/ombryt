@@ -23,8 +23,9 @@ layout: base.html
   {%- set path.next = page[by] if page else "" -%}
 {%- endfor -%}
 <div class="doc">
+  <nav class="menu" aria-label="Pages">
   <input type="checkbox" id="menu" class="menu-toggle" aria-label="Menu"><label for="menu" class="menu-button">Menu</label>
-  <aside class="side">{% block sidebar %}
+  <div class="side">{% block sidebar %}
     <ul>
     {%- for p in top if p.title recursive %}
       {%- set kids = search.pages('nav_exclude!=true ' ~ by ~ '="' ~ p[key] ~ '"', order) if loop.depth < depth else [] %}
@@ -54,7 +55,8 @@ layout: base.html
       {%- for link in nav_links %}<li><a href="{{ link.url }}">{{ link.title }}</a></li>{% endfor %}
     </ul>
     {%- endif %}
-  {% endblock %}</aside>
+  {% endblock %}</div>
+  </nav>
   {#- A long navigation opens at the current page, not at its top. #}
   <script>{ const s = document.querySelector(".side"), a = s.querySelector("[aria-current]"); if (a) s.scrollTop = a.getBoundingClientRect().top - s.getBoundingClientRect().top - s.clientHeight / 2; }</script>
   <main id="_main">
@@ -76,6 +78,7 @@ layout: base.html
       {% block heading %}{% if not hide_title %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
       {% block before_content %}{% endblock %}{{ content }}{% block after_content %}{% endblock %}
       {% block edit %}{% if edit_url and edit_link != false %}<p class="edit"><a href="{{ edit_url }}">Edit this page</a></p>{% endif %}{% endblock %}
+      {% block updated %}{% if updated %}<p class="updated">Last updated <time datetime="{{ updated }}">{{ updated | date("HUMAN_DATE") }}</time></p>{% endif %}{% endblock %}
     </article>
     {% block pager %}<nav class="pager" aria-label="Previous and next page">
       {%- set ns2 = namespace(prev=none, next=none, seen=false) %}

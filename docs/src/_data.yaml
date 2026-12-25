@@ -5,6 +5,8 @@ top_links:
     url: /reference/
   - title: Themes
     url: /themes/
+  - title: Examples
+    url: /examples/
   - title: GitHub
     url: https://github.com/Hexagon/ombryt
 nav_links:

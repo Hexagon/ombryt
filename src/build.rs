@@ -240,6 +240,30 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
             p.data.insert("edit_url".into(), Json::String(url));
         }
     }
+    if config.build.git_dates {
+        let src = config.src_dir().canonicalize()?;
+        match crate::fetch::dates(&config.src_dir()) {
+            Ok(dates) => {
+                let undated =
+                    |p: &&mut Page| p.kind == Kind::Markdown && !p.generated && !p.data.contains_key("updated");
+                for p in source.pages.iter_mut().filter(undated) {
+                    // The file that a symbolic link leads to is the one that changes.
+                    let Ok(file) = src.join(&p.src).canonicalize() else { continue };
+                    let Ok(rel) = file.strip_prefix(&src) else { continue };
+                    let Some(time) = dates.get(&rel.to_string_lossy().replace('\\', "/")) else { continue };
+                    let time = crate::util::format_date(*time);
+                    // A page can be committed before the day it is dated.
+                    if p.data.get("date").and_then(Json::as_str).is_none_or(|date| date < time.as_str()) {
+                        p.data.insert("updated".into(), Json::String(time));
+                    }
+                }
+            }
+            Err(e) => source.warnings.push(format!(
+                "the pages are not dated from git: {e:#}; fetch the whole history (fetch-depth: 0 for \
+                 actions/checkout), or set git_dates = false under [build]"
+            )),
+        }
+    }
     let md = Renderer::new(&config);
 
     // 1. Markdown bodies, in parallel. Their HTML and toc become page data, so listings and feeds can use them.

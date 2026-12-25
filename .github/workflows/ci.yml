@@ -26,6 +26,8 @@ jobs:
           cargo build --release --locked
           docs/themes.sh target/release/ombryt
           ./target/release/ombryt -C docs build --strict
+      - name: The examples on the documentation site build
+        run: scripts/examples.sh docs/_site/examples
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

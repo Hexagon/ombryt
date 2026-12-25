@@ -203,7 +203,7 @@ fn a_plain_folder_builds() {
     assert!(home.contains("<title>My Tool</title>"), "{home}");
     assert_eq!(home.matches("<h1").count(), 1, "{home}");
     assert!(home.contains("<a href=\"/guide/02-setup/#on-linux--macos\">setup</a>"), "{home}");
-    let nav: Vec<&str> = home[home.find("<aside").unwrap()..home.find("</aside>").unwrap()]
+    let nav: Vec<&str> = home[home.find("<div class=\"side\"").unwrap()..home.find("<main").unwrap()]
         .split("<a href=\"")
         .skip(1)
         .map(|a| &a[..a.find("</a>").unwrap()])
@@ -502,6 +502,69 @@ fn the_repository_of_a_plain_folder() {
         report.contains("broken link ../SECURITY.md#reporting") && report.contains("set build.repo_url"),
         "{report}"
     );
+}
+
+#[test]
+fn dates_from_git() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    let docs = repo.join("docs");
+    std::fs::create_dir_all(docs.join("guide")).unwrap();
+    let write = |path: &str, text: &str| std::fs::write(repo.join(path), text).unwrap();
+    let git = |args: &[&str], day: &str| {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(&repo)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"])
+            .args(args)
+            .env("GIT_COMMITTER_DATE", format!("{day}T12:00:00Z"))
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    };
+    write("docs/README.md", "# Home\n");
+    write("docs/guide/å b.md", "# Use\n");
+    write("docs/own.md", "---\nupdated: 2020-05-06\n---\n# Own\n");
+    write("docs/ahead.md", "---\ndate: 2030-01-01\n---\n# Ahead\n");
+    git(&["init", "-q"], "2026-01-01");
+    git(&["add", "."], "2026-01-01");
+    git(&["commit", "-q", "-m", "one"], "2026-01-01");
+    write("docs/README.md", "# Home\n\nMore.\n");
+    git(&["commit", "-q", "-a", "-m", "two"], "2026-03-04");
+    write("CHANGELOG.md", "Not a page.\n");
+    git(&["add", "."], "2026-04-05");
+    git(&["commit", "-q", "-m", "three"], "2026-04-05");
+    write("docs/new.md", "# New\n");
+
+    let url = ["build", "--strict", "--url", "https://x.test"];
+    let report = ombryt(&docs, &url);
+    assert!(!report.contains("warning"), "{report}");
+    let shown = |dir: &Path, path: &str| {
+        let html = read(dir, path);
+        html.split_once("<p class=\"updated\">").map(|(_, rest)| rest.split_once("</p>").unwrap().0.to_string())
+    };
+    let is = |time: &str, day: &str| Some(format!("Last updated <time datetime=\"{time}\">{day}</time>"));
+    assert_eq!(shown(&docs, "index.html"), is("2026-03-04T12:00:00Z", "March 4, 2026"));
+    assert_eq!(shown(&docs, "guide/å-b/index.html"), is("2026-01-01T12:00:00Z", "January 1, 2026"));
+    assert_eq!(shown(&docs, "own/index.html"), is("2020-05-06T00:00:00Z", "May 6, 2020"));
+    for undated in ["new/index.html", "guide/index.html", "ahead/index.html"] {
+        assert_eq!(shown(&docs, undated), None, "{undated}");
+    }
+    assert!(read(&docs, "sitemap.xml").contains("<loc>https://x.test/</loc><lastmod>2026-03-04</lastmod>"));
+    assert!(read(&docs, "guide/å-b/index.html").contains("\"dateModified\":\"2026-01-01T12:00:00Z\""));
+    assert!(read(&docs, "guide/å-b.md").contains("\nUpdated: 2026-01-01\n"));
+
+    // A shallow clone would date every page to its last commit.
+    let from = format!("file://{}", repo.canonicalize().unwrap().display()).replace("\\\\?\\", "/").replace('\\', "/");
+    git(&["clone", "-q", "--depth=1", &from, "../shallow"], "2026-04-05");
+    let shallow = tmp.path().join("shallow/docs");
+    assert!(ombryt(&shallow, &url).contains("fetch-depth: 0"));
+    assert_eq!(shown(&shallow, "index.html"), None);
+    assert!(shown(&shallow, "own/index.html").is_some());
+
+    write("docs/ombryt.toml", "[build]\ngit_dates = false\n");
+    ombryt(&docs, &url);
+    assert_eq!(shown(&docs, "index.html"), None);
 }
 
 #[test]
