@@ -9,6 +9,7 @@ ombryt serve
 ```
 
 **Documentation: [ombryt.56k.guru](https://ombryt.56k.guru)** (built by ombryt, from [docs/](docs/)).
+[Examples](https://ombryt.56k.guru/examples/): the documentation of fastify, undici, pino and containerd, built as it is.
 
 The name is Swedish: *ombrytning* is the step in printing where text is laid out into pages.
 

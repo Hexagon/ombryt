@@ -1,0 +1,7 @@
+# The projects whose documentation scripts/examples.sh builds for https://ombryt.56k.guru/examples/: a name, the
+# repository on GitHub, the version (a tag) and its commit, the folder to build, the pages that the build makes, the
+# licence, and the project's own documentation. docs/src/examples.md has the same in its table.
+fastify     fastify/fastify         v5.12.10  b6effe0d948fc048c6e24fb98e9c3be5655e73e8  docs       42  MIT         https://fastify.dev/docs/latest/
+undici      nodejs/undici           v8.14.1   25e65a1af44afaa2e1d4c616a5f66b0ed758145f  docs/docs  48  MIT         https://undici.nodejs.org/
+pino        pinojs/pino             v10.4.0   b29dbe97820630e7128e464c50263b427965ec99  docs       15  MIT         https://getpino.io/
+containerd  containerd/containerd   v2.4.4    575b6ec1f834632945ce544c157809932e75af95  docs       69  Apache-2.0  https://containerd.io/docs/
