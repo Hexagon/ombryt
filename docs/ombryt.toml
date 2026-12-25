@@ -4,7 +4,7 @@
 [site]
 url = "https://ombryt.56k.guru"
 title = "ombryt"
-description = "A fast, single-binary static site generator written in Rust."
+description = "Turns the docs/ folder your repository already has into a website."
 language = "en"
 author = { name = "Hexagon", url = "https://hexagon.56k.guru" }
 
@@ -12,6 +12,7 @@ author = { name = "Hexagon", url = "https://hexagon.56k.guru" }
 src = "src"
 out = "_site"
 theme = "docs"
+repo_url = "https://github.com/Hexagon/ombryt/blob/main"
 strict_links = true
 
 [metas]

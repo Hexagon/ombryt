@@ -1,0 +1,9 @@
+{% extends "theme/page.html" %}
+{% block before_content %}
+<div class="markdown-alert-note">
+  <p>This is a demonstration of <a href="https://ombryt.56k.guru/examples/">ombryt</a>, not the project's own site.
+  It is the documentation of {{ example.name }} {{ example.version }}, built from
+  <a href="{{ example.source }}">its folder on GitHub</a> (<a href="{{ example.license_url }}">{{ example.license }}</a>).
+  Read <a href="{{ example.docs }}">the current documentation</a> instead.</p>
+</div>
+{% endblock %}

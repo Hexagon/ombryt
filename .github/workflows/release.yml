@@ -8,6 +8,7 @@ name: release
 # - the crate on crates.io (trusted publishing; the CARGO_REGISTRY_TOKEN secret is used instead if it is set, which
 #   the very first publish needs);
 # - the Homebrew formula and the winget manifests (packages.yml);
+# - the packages on PyPI and npm (publish.yml, started here as a run of its own);
 # - the major version tag (v0, v1, …) moved to this release, for `uses: Hexagon/ombryt@v0` and the reusable docs
 #   workflow.
 #
@@ -231,6 +232,20 @@ jobs:
     uses: ./.github/workflows/packages.yml
     secrets:
       WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+
+  # A run of its own and not a called workflow, which PyPI does not take as a trusted publisher.
+  registries:
+    needs: release
+    if: ${{ !contains(inputs.tag || github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # start publish.yml
+    steps:
+      - name: Start the publishing to PyPI and npm
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run publish.yml --ref main -f tag="$TAG"
 
   major-tag:
     needs: release

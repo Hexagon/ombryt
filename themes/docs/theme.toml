@@ -2,6 +2,9 @@
 
 description = "Documentation with a nested sidebar (nav_order, parent), search, and light and dark modes"
 
+[build]
+git_dates = true
+
 [markdown]
 heading_anchors = true
 
