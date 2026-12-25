@@ -14,7 +14,6 @@
 //!
 //! A theme that extends another is two layers. Everything is looked up in the theme first and then in the one below.
 
-use crate::config::Config;
 use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value as Json};
 use std::path::{Path, PathBuf};
@@ -187,55 +186,6 @@ impl Theme {
             _ => None,
         }
     }
-}
-
-/// The themes a reader can choose between, the site's own first. Empty without `build.theme_picker`.
-pub fn picker(config: &Config) -> Vec<&str> {
-    let Some(own) = config.build.theme.as_deref().filter(|_| !config.build.theme_picker.is_empty()) else {
-        return Vec::new();
-    };
-    let mut names = vec![own];
-    for name in &config.build.theme_picker {
-        if !names.contains(&name.as_str()) {
-            names.push(name);
-        }
-    }
-    names
-}
-
-/// The choice changes stylesheets only, so all of the themes have to have the same templates: those of `docs`.
-pub fn check_picker(config: &Config) -> Result<()> {
-    let names = picker(config);
-    if names.is_empty() {
-        bail!("build.theme_picker needs a build.theme, the one that is shown first");
-    }
-    let looks = |b: &Builtin| {
-        b.name == "docs"
-            || b.base().is_some_and(|b| b.name == "docs") && !b.files.iter().any(|(p, _)| p.starts_with("_includes/"))
-    };
-    for name in names {
-        if !Builtin::find(name).is_some_and(looks) {
-            let known: Vec<_> = BUILTIN.iter().filter(|b| looks(b)).map(|b| b.name).collect();
-            bail!("build.theme_picker can not have the theme {name:?}, only {}", known.join(", "));
-        }
-    }
-    Ok(())
-}
-
-/// What a theme looks like, in one stylesheet: its highlighting and its `theme.css`.
-pub fn picker_css(config: &Config, name: &str) -> Result<String> {
-    let theme = Theme::resolve(name, &config.root)?;
-    let mut css = String::new();
-    if config.highlight.enabled {
-        let own: Config = toml::Value::Table(theme.config()).try_into().context("reading the theme's settings")?;
-        let hl = own.highlight;
-        css +=
-            &crate::highlight::css(&config.highlight.prefix, &hl.theme, hl.light_theme.as_deref(), &hl.light_selector)?;
-    }
-    if let Some((_, bytes)) = theme.assets()?.iter().find(|(p, _)| p == "theme/theme.css") {
-        css += &String::from_utf8_lossy(bytes);
-    }
-    Ok(css)
 }
 
 #[cfg(test)]

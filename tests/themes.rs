@@ -346,40 +346,8 @@ fn every_builtin_theme_builds_a_starter() {
         assert!(config.contains(&format!("theme = {name:?}")), "{config}");
         build(&dir);
         let html = page(&dir);
-        assert!(html.contains("<aside") && !html.contains("theme-picker\" aria"), "{html}");
+        assert!(html.contains("<aside"), "{html}");
         // The theme's own stylesheet comes after that of the docs theme.
         assert_eq!(html.matches("--accent: #").count(), if name == "docs" { 2 } else { 4 }, "{name}");
-    }
-}
-
-#[test]
-fn the_reader_chooses_a_theme() {
-    let tmp = tempfile::tempdir().unwrap();
-    let dir = tmp.path();
-    let config = |theme: &str, picker: &str| {
-        let text = format!("[site]\nurl = \"https://e.com/sub\"\n[build]\n{theme}\ntheme_picker = {picker}\n");
-        write(dir, "ombryt.toml", &text);
-    };
-    write(dir, "src/index.md", "---\ntitle: Home\n---\nHi\n");
-    write(dir, "src/theme/custom.css", ":root { --accent: red; }");
-    config("theme = \"book\"", "[\"slate\", \"book\", \"docs\"]");
-    build(dir);
-    let html = page(dir);
-    // The site's own theme is the first, and the site's own stylesheet comes after the choice.
-    assert!(html.contains("<script src=\"/sub/theme/picker.js\" data-themes=\"book,slate,docs\">"), "{html}");
-    assert!(html.contains("<option value=\"book\">Book</option><option value=\"slate\">Slate</option>"), "{html}");
-    assert!(html.find("picker.js").unwrap() < html.find("--accent: red").unwrap());
-    assert_eq!(html.matches(" data-own-theme").count(), 2);
-    let read = |name: &str| std::fs::read_to_string(dir.join(format!("_site/theme/picker/{name}.css")));
-    assert!(read("slate").unwrap().contains("--panel") && read("slate").unwrap().contains(".hl-"));
-    assert!(read("docs").unwrap().contains(".hl-") && read("book").is_err());
-
-    for (theme, picker, error) in [
-        ("theme = \"docs\"", "[\"nope\"]", "can not have the theme \"nope\""),
-        ("", "[\"book\"]", "needs a build.theme"),
-    ] {
-        config(theme, picker);
-        let out = run(dir, &["build"], &[]);
-        assert!(!out.status.success() && text(&out).contains(error), "{}", text(&out));
     }
 }

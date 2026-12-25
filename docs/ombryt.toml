@@ -12,7 +12,6 @@ author = { name = "Hexagon", url = "https://hexagon.56k.guru" }
 src = "src"
 out = "_site"
 theme = "docs"
-theme_picker = ["docs", "book", "slate", "terminal", "contrast", "compact"]
 strict_links = true
 
 [metas]

@@ -1,9 +1,9 @@
-// The choice of theme in ombryt's docs theme (build.theme_picker). Loaded in <head> without defer, so that a page is
-// not shown in the site's own theme before the chosen one. The choice is remembered in this browser; ?theme=<name>
-// shows a page in a theme without changing it. No dependencies.
+// The choice of theme on this site. Loaded in <head> without defer, so that a page is not shown in the docs theme before
+// the chosen one. The choice is remembered in this browser; ?theme=<name> shows a page in a theme without changing it.
+// The stylesheets are made by docs/themes.sh.
 {
   const script = document.currentScript;
-  const names = script.dataset.themes.split(","); // the site's own first
+  const names = script.dataset.themes.split(","); // this site's own first
   const href = (name) => new URL(`picker/${name}.css`, script.src).href;
   const known = (name) => (names.includes(name) ? name : null);
   const saved = () => {
@@ -15,7 +15,7 @@
   };
   let current = known(new URLSearchParams(location.search).get("theme")) || saved() || names[0];
   const own = (on) => {
-    for (const link of document.querySelectorAll("link[data-own-theme]")) link.media = on ? "all" : "not all";
+    for (const link of document.querySelectorAll("link[href$="/css/highlight.css"]")) link.media = on ? "all" : "not all";
   };
   if (current !== names[0]) {
     // Written, not added: the page waits for a stylesheet that is in its source.

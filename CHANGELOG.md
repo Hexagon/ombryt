@@ -11,8 +11,6 @@ its section, and puts the section in the release notes.
 - Five new built-in themes for documentation: `book`, `slate`, `terminal`, `contrast` and `compact`. They are the docs
   theme with another stylesheet and highlighting, so `theme = "book"` is all that changes in a site. See them in the
   [gallery](https://ombryt.56k.guru/themes/). `ombryt init --theme` takes them too.
-- `build.theme_picker = ["book", "slate"]` adds a menu to the header where the reader can choose between built-in
-  themes. Off by default. See [Let the reader choose](https://ombryt.56k.guru/guide/themes/#let-the-reader-choose).
 - Docs theme: a theme that extends it can put its styles in `assets/theme/theme.css`, without a template. It is loaded
   before the site's `theme/custom.css`. A site with a whole copy of the theme's `base.html` does not load it, and needs
   its `<link>` to use one of the new themes.

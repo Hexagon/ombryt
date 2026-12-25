@@ -8,10 +8,8 @@
   <title>{% block title %}{% if seo_title %}{{ seo_title }}{% else %}{% if url != "/" and title %}{{ title }} · {% endif %}{{ site.title }}{% endif %}{% endblock %}</title>
   <link rel="icon" href="{{ favicon or '/favicon.svg' }}">
   {% block styles %}<link rel="stylesheet" href="/theme/docs.css" inline>
-  {% if site.highlight_css %}<link rel="stylesheet" href="{{ site.highlight_css }}"{% if site.theme_picker %} data-own-theme{% endif %}>{% endif %}
-  <link rel="stylesheet" href="/theme/theme.css" {% if site.theme_picker %}data-own-theme{% else %}inline{% endif %}>
-  {#- In place of the two above when the reader has chosen another theme, so before the site's own stylesheet. #}
-  {% if site.theme_picker %}<script src="/theme/picker.js" data-themes="{{ site.theme_picker | join(',') }}"></script>{% endif %}
+  {% if site.highlight_css %}<link rel="stylesheet" href="{{ site.highlight_css }}">{% endif %}
+  <link rel="stylesheet" href="/theme/theme.css" inline>
   <link rel="stylesheet" href="/theme/custom.css" inline>{% endblock %}
   {% if site.search_index %}<script src="/theme/search.js" data-index="{{ site.search_index }}" defer></script>{% endif %}
   {% if code_copy != false %}<script src="/theme/code.js" defer></script>{% endif %}
@@ -24,7 +22,6 @@
     {% block brand %}<a class="brand" href="/">{{ site.title }}</a>{% endblock %}
     {% if site.search_index %}<input id="search" type="search" placeholder="Search (press /)" aria-label="Search" autocomplete="off">{% endif %}
     {% block header_links %}<nav aria-label="Site">{% for link in top_links %}<a href="{{ link.url }}">{{ link.title }}</a>{% endfor %}</nav>{% endblock %}
-    {% if site.theme_picker %}<select id="theme-picker" aria-label="Theme" hidden>{% for name in site.theme_picker %}<option value="{{ name }}">{{ name | capitalize }}</option>{% endfor %}</select>{% endif %}
   </header>{% endblock %}
   <div id="results" hidden></div>
   {#- A page without page.html, such as a front page of its own, is the main part as it is. #}

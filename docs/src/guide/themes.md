@@ -33,22 +33,6 @@ They differ in their stylesheet and highlighting only. Everything in
 [Documentation sites](/guide/docs-sites/) is the same for all of them, such as the navigation, the fields, the
 variables and the blocks, so a site can change theme without changing its pages.
 
-### Let the reader choose
-
-```toml
-[build]
-theme = "docs"
-theme_picker = ["book", "slate", "contrast"]
-```
-
-This adds a menu with these themes to the header, after the site's own. The browser remembers the choice (in its
-`localStorage`, as `theme`). `?theme=book` at the end of an address shows the page in that theme without changing the
-choice, and `<button data-pick-theme="book">` in a page chooses one. Where scripts are off, there is no menu and the
-site has its own theme.
-
-The site's `theme/custom.css` is loaded after the reader's choice, so what it sets is the same in all of the themes.
-Only built-in themes can be in the menu, and the site's own has to be one of them.
-
 ## Change a part of a theme
 
 The project comes first. A file of yours replaces the theme's file of the same name, and everything else still comes

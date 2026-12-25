@@ -1,0 +1,3 @@
+/* The theme menu. Hidden until theme/picker.js runs. */
+#theme-picker { padding: 0.35rem 0.4rem; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--bg); color: var(--fg); font: inherit; font-size: 0.9em; cursor: pointer; }
+@media (max-width: 760px) { #search:has(~ #theme-picker) { flex-basis: 7rem; } }

@@ -16,7 +16,7 @@ a:hover { text-decoration-thickness: 4px; }
 .top nav a { color: var(--fg); font-weight: 600; }
 .top nav a:hover, .side li a:hover, .toc li a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 .brand { font-family: var(--font); font-weight: 900; font-size: 1.35rem; }
-#search, #theme-picker { border-width: 2px; }
+#search { border-width: 2px; }
 #search::placeholder { color: var(--muted); opacity: 1; }
 article h1, .hero h1 { font-weight: 900; font-size: 2.9rem; line-height: 1.08; letter-spacing: -0.03em; }
 article h2 { font-weight: 800; font-size: 1.7rem; line-height: 1.2; border-top-width: 4px; padding-top: 0.9rem; }

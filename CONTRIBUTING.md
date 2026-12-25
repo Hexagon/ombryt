@@ -12,7 +12,9 @@
   `ombryt init --theme <name>` copies, and `workflow.yml`, which it prints. `theme.rs` reads themes and `fetch.rs` gets
   those in git repositories.
 - `starter/`: what `ombryt init` writes without a theme, also embedded.
-- `docs/`: the documentation, on the docs theme, published to https://ombryt.56k.guru by `pages.yml`.
+- `docs/`: the documentation, on the docs theme, published to https://ombryt.56k.guru by `pages.yml`. Its theme menu
+  is this site's own, not a feature of ombryt: `docs/themes.sh` makes its stylesheets, and a new built-in theme goes in
+  the lists in `docs/src/_includes/base.html` and `docs/src/themes/index.jinja`.
 - `docs/src/migrate.py`: moves sites from other generators. It is on the documentation site, not in the binary.
 - `tests/`: builds of whole sites through the binary. `tests/migrate/` has small sites for `migrate.py`, and
   `tests/corpus/` a list of other projects' documentation to build as it is.
