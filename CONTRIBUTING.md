@@ -12,7 +12,9 @@
   `ombryt init --theme <name>` copies, and `workflow.yml`, which it prints. `theme.rs` reads themes and `fetch.rs` gets
   those in git repositories.
 - `starter/`: what `ombryt init` writes without a theme, also embedded.
-- `docs/`: the documentation, on the docs theme, published to https://ombryt.56k.guru by `pages.yml`.
+- `docs/`: the documentation, on the docs theme, published to https://ombryt.56k.guru by `pages.yml`. Its theme menu
+  is this site's own, not a feature of ombryt: `docs/themes.sh` makes its stylesheets, and a new built-in theme goes in
+  the lists in `docs/src/_includes/base.html` and `docs/src/themes/index.jinja`.
   `docs/examples/projects` lists the projects whose documentation is built for
   [the examples](https://ombryt.56k.guru/examples/), by `scripts/examples.sh`. For a newer version of one, change its
   line there and its row in `docs/src/examples.md`; the script fails when they differ. Links to the built examples

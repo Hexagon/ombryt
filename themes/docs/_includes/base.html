@@ -9,6 +9,7 @@
   <link rel="icon" href="{{ favicon or '/favicon.svg' }}">
   {% block styles %}<link rel="stylesheet" href="/theme/docs.css" inline>
   {% if site.highlight_css %}<link rel="stylesheet" href="{{ site.highlight_css }}">{% endif %}
+  <link rel="stylesheet" href="/theme/theme.css" inline>
   <link rel="stylesheet" href="/theme/custom.css" inline>{% endblock %}
   {% if site.search_index %}<script src="/theme/search.js" data-index="{{ site.search_index }}" defer></script>{% endif %}
   {% if code_copy != false %}<script src="/theme/code.js" defer></script>{% endif %}

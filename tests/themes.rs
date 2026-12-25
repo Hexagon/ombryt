@@ -256,7 +256,7 @@ fn a_theme_in_the_project_extends_a_built_in_one() {
     assert!(read("search.json").contains("Home"), "the settings of the theme below apply");
 
     write(dir, "my-theme/theme.toml", "extends = \"nope\"\n");
-    assert!(text(&run(dir, &["build"], &[])).contains("not a built-in theme (docs)"));
+    assert!(text(&run(dir, &["build"], &[])).contains("not a built-in theme (book, "));
 }
 
 #[test]
@@ -341,6 +341,23 @@ fn templates_stay_in_their_directories() {
         write(dir, "src/_includes/head.html", &format!("{{% include {name:?} ignore missing %}}"));
         build(dir);
         assert!(!page(dir).contains("secret"), "{name}");
+    }
+}
+
+#[test]
+fn every_builtin_theme_builds_a_starter() {
+    let tmp = tempfile::tempdir().unwrap();
+    for name in ["docs", "book", "slate", "terminal", "contrast", "compact"] {
+        let dir = tmp.path().join(name);
+        let out = run(tmp.path(), &["init", name, "--theme", name], &[]);
+        assert!(out.status.success() && text(&out).contains("workflows/docs.yml"), "{}", text(&out));
+        let config = std::fs::read_to_string(dir.join("ombryt.toml")).unwrap();
+        assert!(config.contains(&format!("theme = {name:?}")), "{config}");
+        build(&dir);
+        let html = page(&dir);
+        assert!(html.contains("<nav class=\"menu\""), "{html}");
+        // The theme's own stylesheet comes after that of the docs theme.
+        assert_eq!(html.matches("--accent: #").count(), if name == "docs" { 2 } else { 4 }, "{name}");
     }
 }
 

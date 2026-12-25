@@ -1,0 +1,6 @@
+description = "The docs theme in black and white with thick lines, large text and high contrast"
+extends = "docs"
+
+[highlight]
+theme = "Coldark-Dark"
+light_theme = "Coldark-Cold"

@@ -31,6 +31,12 @@ its section, and puts the section in the release notes.
   open, and to code blocks and tables that scroll sideways.
 - Docs theme: the navigation is a `<nav class="menu">` around `.side`, which was an `aside` and is now a `div`. CSS of
   your own for `aside.side` should say `.side`.
+- Five new built-in themes for documentation: `book`, `slate`, `terminal`, `contrast` and `compact`. They are the docs
+  theme with another stylesheet and highlighting, so `theme = "book"` is all that changes in a site. See them in the
+  [gallery](https://ombryt.56k.guru/themes/). `ombryt init --theme` takes them too.
+- Docs theme: a theme that extends it can put its styles in `assets/theme/theme.css`, without a template. It is loaded
+  before the site's `theme/custom.css`. A site with a whole copy of the theme's `base.html` does not load it, and needs
+  its `<link>` to use one of the new themes.
 
 ## 0.4.1 (2026-12-24)
 

@@ -1,0 +1,40 @@
+/* A product's documentation: the navigation in a panel of its own along the window's edge, cool greys and blue. */
+:root {
+  --fg: #1b2430; --bg: #ffffff; --muted: #586474; --line: #dfe4ea; --accent: #1f5fd0; --code-bg: #f4f6f9;
+  --panel: #f4f6f9; --tint: #e2ebfa;
+  --radius: 10px; --radius-small: 7px;
+  --content-width: 50rem; --sidebar-width: 17.5rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #dbe2ea; --bg: #12171e; --muted: #94a1b1; --line: #263039; --accent: #7fb0ff; --code-bg: #1a212a; --panel: #171e26; --tint: #1f2f47; }
+}
+.brand { font-family: var(--font); letter-spacing: -0.01em; }
+#search { background: var(--panel); }
+article h1, .hero h1 { letter-spacing: -0.022em; }
+article h1 { font-size: 2.3rem; }
+article h2 { border-top: 0; padding-top: 0; letter-spacing: -0.012em; }
+:not(pre) > code { background: var(--code-bg); border: 1px solid var(--line); }
+.side li a { padding: 0.28rem 0.7rem; border-radius: var(--radius-small); }
+.side li a:hover { background: var(--line); }
+.side a[aria-current], .side a[aria-current]:hover { background: var(--tint); }
+.side summary { padding: 0.28rem 0; }
+.side ul ul { margin-left: 0.7rem; padding-left: 0.4rem; }
+.toc { border-left: 1px solid var(--line); padding-left: 1rem; }
+.toc h4 { margin-top: 0; }
+:where([class^=markdown-alert-]) { border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: var(--radius-small); background: var(--panel); }
+.features div { background: var(--panel); }
+.pager { border-top: 0; gap: 1rem; }
+.pager a { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.7rem 1rem; text-decoration: none; }
+.pager a:hover { border-color: var(--accent); }
+/* Comments in the highlight themes are too faint to read. */
+pre[class] code[class] [class*=comment][class] { color: var(--muted); }
+:where([class^=markdown-alert-])::before { color: color-mix(in srgb, var(--c) 55%, var(--fg)); }
+@media (min-width: 761px) {
+  .top { height: 3.75rem; padding-block: 0; }
+  .doc { max-width: none; margin: 0; padding: 0 1.5rem 0 0; }
+  .side { top: 3.75rem; height: calc(100vh - 3.75rem); max-height: none; padding: 1.2rem 0.9rem; background: var(--panel); border-right: 1px solid var(--line); }
+  .doc > main { padding-block: 1.5rem; }
+  .toc { margin-top: 2rem; top: 5.75rem; max-height: calc(100vh - 7rem); }
+}
+@media (min-width: 1101px) { .doc { grid-template-columns: var(--sidebar-width) minmax(0, 1fr) 14rem; } .doc > main { width: 100%; max-width: var(--content-width); margin: 0 auto; } }
+@media (min-width: 761px) and (max-width: 1100px) { .doc { grid-template-columns: 15rem minmax(0, 1fr); } }

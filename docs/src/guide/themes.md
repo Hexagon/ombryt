@@ -14,8 +14,24 @@ theme = "my-theme"                   # a directory in the project
 theme = "github:you/theme@v1.0.0"    # a repository on GitHub
 ```
 
-`ombryt themes` lists the built-in ones; there is one so far, [`docs`](/guide/docs-sites/). A site without a theme has
-its own [templates](/guide/templates/).
+A site without a theme has its own [templates](/guide/templates/).
+
+## The built-in themes
+
+[See them all in the gallery](/themes/), or list them with `ombryt themes`:
+
+| Theme | |
+| ----- | - |
+| `docs` | [the documentation theme](/guide/docs-sites/), which the others build on |
+| `book` | like a printed manual: a serif and a narrow column |
+| `slate` | the navigation in a panel along the edge, cool greys and blue |
+| `terminal` | one monospaced font, green, square corners |
+| `contrast` | black and white, large text and thick lines |
+| `compact` | small text and tight spacing, for large references |
+
+They differ in their stylesheet and highlighting only. Everything in
+[Documentation sites](/guide/docs-sites/) is the same for all of them, such as the navigation, the fields, the
+variables and the blocks, so a site can change theme without changing its pages.
 
 ## Change a part of a theme
 
@@ -81,13 +97,15 @@ extends = "docs"
 theme = "Nord"
 ```
 
-With `extends`, the theme builds on a built-in one and only needs the files that differ. Its templates replace blocks
-in the same way as a site's: `my-theme/_includes/base.html` can be
+With `extends`, the theme builds on a built-in one and only needs the files that differ. For another look, that is one
+stylesheet: `my-theme/assets/theme/theme.css` is loaded after the docs theme's own and before the site's `custom.css`.
+A theme that extends another than `docs` replaces that one's `theme.css`.
+
+Its templates replace blocks in the same way as a site's: `my-theme/_includes/base.html` can be
 
 ```jinja
 {% extends "theme/base.html" %}
-{% block styles %}{{ super() }}
-  <link rel="stylesheet" href="/theme/my.css" inline>{% endblock %}
+{% block before_footer %}<p>Made by our team.</p>{% endblock %}
 ```
 
 Without `extends`, the theme has to have all of its templates. The settings, data, templates and files of the site

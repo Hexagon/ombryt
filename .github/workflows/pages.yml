@@ -25,6 +25,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --locked
+      - run: docs/themes.sh target/release/ombryt
       - run: ./target/release/ombryt -C docs build --strict
       - run: scripts/examples.sh docs/_site/examples
       - uses: actions/upload-pages-artifact@v3

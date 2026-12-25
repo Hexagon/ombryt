@@ -49,8 +49,8 @@ ombryt serve
 - **A link check** of every internal link and `#fragment`, on every build.
 - **A dev server** that rebuilds and reloads the browser in milliseconds.
 - **A docs theme** with navigation, search, and light and dark modes: what a plain folder of markdown gets.
-- **[Themes](https://ombryt.56k.guru/guide/themes/)** that are built in, in the site's repository or on GitHub. A site can
-  change one block and keep the rest.
+- **[Themes](https://ombryt.56k.guru/themes/)**: six are built in, and others can be in the site's repository or on
+  GitHub. A site can change one block and keep the rest.
 
 A 150-page blog builds in about 0.6 seconds.
 
