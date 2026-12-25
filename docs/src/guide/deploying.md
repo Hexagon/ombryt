@@ -64,7 +64,7 @@ Their build machines have Node, so there is nothing to install:
 | Vercel (preset "Other") | `npx --yes ombryt build --strict` | `_site` |
 
 If the site is not at the top of the repository, set the host's root directory (Netlify: base directory) to the
-directory with `ombryt.toml`. `npx --yes ombryt@0.4.1` stays on one version.
+directory with `ombryt.toml`. `npx --yes ombryt@0.5.0` stays on one version.
 
 Read the Docs builds with Python, and takes the site from a directory of its own:
 

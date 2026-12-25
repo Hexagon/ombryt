@@ -98,6 +98,7 @@ h2:hover .anchor, h3:hover .anchor { color: var(--muted); }
 .hero { max-width: var(--content-width); margin: 3rem auto 1rem; padding: 0 1.5rem; }
 .hero h1 { font-size: 2.6rem; line-height: 1.15; margin-bottom: 0.5rem; }
 .hero .lead { font-size: 1.2rem; color: var(--muted); }
+.hero .lead code { background: var(--code-bg); }
 .home { max-width: var(--content-width); margin: 0 auto; padding: 0 1.5rem 2rem; }
 .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin: 2rem 0; }
 .features div { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 1rem; }

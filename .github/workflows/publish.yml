@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "The release to publish, e.g. v0.4.1 (empty: the latest)"
+        description: "The release to publish, e.g. v0.5.0 (empty: the latest)"
   pull_request:
     paths:
       - .github/workflows/publish.yml

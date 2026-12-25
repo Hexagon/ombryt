@@ -299,7 +299,7 @@ Then pick "GitHub Actions" as the source under Settings → Pages. A custom doma
 | Input | Default | |
 | ----- | ------- | - |
 | `path` | `docs` | the directory with `ombryt.toml`, or [a folder of markdown](#a-folder-you-already-have) |
-| `version` | `latest` | the ombryt version, such as `0.4.1` |
+| `version` | `latest` | the ombryt version, such as `0.5.0` |
 | `strict` | `true` | fail on broken links |
 | `deploy` | `true` | `false` builds (and checks) without deploying, for pull requests |
 | `url` | the site's | override `site.url`, e.g. for a preview. Without either, the address GitHub Pages has for the repository |
@@ -334,7 +334,7 @@ steps:
 
 | Input | Default | What it does |
 | ----- | ------- | ------------ |
-| `version` | `latest` | the version to install, such as `0.4.1` |
+| `version` | `latest` | the version to install, such as `0.5.0` |
 | `verify-attestation` | `true` | check the build provenance with `gh attestation verify` |
 | `token` | `github.token` | the token `gh` uses for that check |
 

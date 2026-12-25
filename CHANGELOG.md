@@ -6,7 +6,7 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
-## Unreleased
+## 0.5.0 (2026-12-25)
 
 - `uvx ombryt` and `npx ombryt` run ombryt without installing it first. The binaries of each release are on
   [PyPI](https://pypi.org/project/ombryt/) and [npm](https://www.npmjs.com/package/ombryt), so `pip install ombryt` and
@@ -37,6 +37,7 @@ its section, and puts the section in the release notes.
 - Docs theme: a theme that extends it can put its styles in `assets/theme/theme.css`, without a template. It is loaded
   before the site's `theme/custom.css`. A site with a whole copy of the theme's `base.html` does not load it, and needs
   its `<link>` to use one of the new themes.
+- `serde_json` 1.0.157, which fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659.
 
 ## 0.4.1 (2026-12-24)
 
