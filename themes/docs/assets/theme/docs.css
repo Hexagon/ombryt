@@ -15,7 +15,8 @@ body { margin: 0; font: 16px/1.65 var(--font); color: var(--fg); background: var
 a { color: var(--accent); text-underline-offset: 2px; }
 code { font-family: var(--mono); font-size: 0.88em; }
 :not(pre) > code { background: var(--line); padding: 0.1em 0.35em; border-radius: 4px; }
-a code, :not(pre) > code:has(a) { background: var(--code-bg); } /* the link colour needs a lighter background than other code */
+/* The colours of links and of the lead text need a lighter background than other code. */
+a code, :not(pre) > code:has(a), .lead code { background: var(--code-bg); }
 /* Over the highlight theme's own background, which in light mode is the page's colour. */
 pre, pre.hl-code { background: var(--code-bg); border: 1px solid var(--line); padding: 0.9rem 1rem; border-radius: var(--radius); overflow-x: auto; line-height: 1.5; }
 /* Placeholders such as <NAME> are not mistakes: no alarm colours for what a grammar does not know. */
