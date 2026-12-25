@@ -6,6 +6,13 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
+## Unreleased
+
+- `uvx ombryt` and `npx ombryt` run ombryt without installing it first. The binaries of each release are on
+  [PyPI](https://pypi.org/project/ombryt/) and [npm](https://www.npmjs.com/package/ombryt), so `pip install ombryt` and
+  `npm install --save-dev ombryt` work too. [Deploying](https://ombryt.56k.guru/guide/deploying/) has the build commands
+  for Netlify, Cloudflare Pages, Vercel and Read the Docs.
+
 ## 0.4.1 (2026-12-24)
 
 - Docs theme: the page scrolls when the finger or the pointer is over the menu, on phones and beside the text. In
