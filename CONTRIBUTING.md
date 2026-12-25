@@ -13,6 +13,10 @@
   those in git repositories.
 - `starter/`: what `ombryt init` writes without a theme, also embedded.
 - `docs/`: the documentation, on the docs theme, published to https://ombryt.56k.guru by `pages.yml`.
+  `docs/examples/projects` lists the projects whose documentation is built for
+  [the examples](https://ombryt.56k.guru/examples/), by `scripts/examples.sh`. For a newer version of one, change its
+  line there and its row in `docs/src/examples.md`; the script fails when they differ. Links to the built examples
+  start with `//`, as the link check of `docs/` does not have them.
 - `docs/src/migrate.py`: moves sites from other generators. It is on the documentation site, not in the binary.
 - `tests/`: builds of whole sites through the binary. `tests/migrate/` has small sites for `migrate.py`, and
   `tests/corpus/` a list of other projects' documentation to build as it is.

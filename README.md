@@ -21,6 +21,7 @@ It is one small binary with nothing else to install: [install it](#install), the
 [publish the site](https://ombryt.56k.guru/guide/docs-sites/) with a reusable GitHub workflow.
 
 **Documentation: [ombryt.56k.guru](https://ombryt.56k.guru)** (built by ombryt, from [docs/](docs/)).
+[Examples](https://ombryt.56k.guru/examples/): the documentation of fastify, undici, pino and containerd, built as it is.
 
 ## Blogs and other sites
 
