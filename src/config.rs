@@ -74,6 +74,8 @@ pub struct Build {
     pub theme: Option<String>,
     /// Work out index pages, titles and the navigation from plain markdown files. See `infer.rs`.
     pub infer: bool,
+    /// Give markdown pages without `updated` the date of the last commit that changed them. See `fetch::dates`.
+    pub git_dates: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -215,6 +217,7 @@ impl Default for Build {
             words_per_minute: 275,
             theme: None,
             infer: false,
+            git_dates: false,
         }
     }
 }

@@ -14,6 +14,14 @@ its section, and puts the section in the release notes.
   for Netlify, Cloudflare Pages, Vercel and Read the Docs.
 - The README, the front page of the documentation and the crate's description say first what ombryt is for: turning
   the `docs/` folder a repository already has into a website. Nothing changes in what ombryt does.
+- `build.git_dates`: markdown pages without `updated` get it from git, as the time of the last commit that changed the
+  file. It is on in the docs theme, which ends each page with "Last updated" and the date, in a block called `updated`.
+  The dates are also in the sitemap, JSON-LD, feeds and the markdown versions of the pages. A page that has `updated`
+  in its front matter keeps it, and now shows it in the docs theme. `git_dates = false` under `[build]` turns it off.
+  A site on the docs theme that is built by a workflow of its own needs `fetch-depth: 0` for `actions/checkout`: a
+  shallow clone gives a warning, and no dates. The reusable workflow has it. A site with a whole copy of `page.html`
+  or `docs.css` needs the `updated` block or the rules for `.updated`.
+- JSON-LD: a page with `updated` but no `date` is a `WebPage` with `dateModified`.
 
 ## 0.4.1 (2026-12-24)
 

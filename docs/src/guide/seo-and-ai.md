@@ -72,7 +72,7 @@ json_ld = true
 ```
 
 Adds [schema.org](https://schema.org) data to the pages: `WebSite` on the front page, `BlogPosting` on pages with a
-date, and `BreadcrumbList` on pages with a `parent`. The values are those of the
+`date`, `WebPage` on other pages with `updated`, and `BreadcrumbList` on pages with a `parent`. The values are those of the
 [meta tags](/guide/features/#meta-tags). The author is the page's `author` (a name, or `{ name, url }`), or else
 `site.author`, who is also the publisher. The keywords are the page's `tags`, except those in a feed's `exclude_tags`.
 A page that already has JSON-LD is left as
