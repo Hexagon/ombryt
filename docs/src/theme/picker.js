@@ -15,7 +15,7 @@
   };
   let current = known(new URLSearchParams(location.search).get("theme")) || saved() || names[0];
   const own = (on) => {
-    for (const link of document.querySelectorAll("link[href$="/css/highlight.css"]")) link.media = on ? "all" : "not all";
+    for (const link of document.querySelectorAll("link[href$='/css/highlight.css']")) link.media = on ? "all" : "not all";
   };
   if (current !== names[0]) {
     // Written, not added: the page waits for a stylesheet that is in its source.
