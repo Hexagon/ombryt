@@ -9,18 +9,20 @@
 
 Knows MkDocs, Docusaurus, VitePress, Jekyll and Hugo, and takes any other directory of markdown as documentation.
 The old site is only read, and nothing in it is run. The new directory must be empty or missing.
-Needs Python 3.11, PyYAML (`pip install pyyaml`) and `ombryt` on the PATH.
+Needs Python 3.11, PyYAML (`pip install pyyaml`) and `ombryt` 0.4.0 or later on the PATH.
 Guide: https://ombryt.56k.guru/guide/migrating/
 """
 
 import argparse
 import datetime
+import html
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import textwrap
 import tomllib
 from collections import defaultdict
 from pathlib import Path
@@ -43,6 +45,7 @@ ALERTS = {
     "CAUTION": "danger error failure fail missing bug",
 }
 ALERT = {word: kind for kind, words in ALERTS.items() for word in words.split()}
+# For the blog starter: the docs theme has its own.
 ALERT_CSS = """\
 [class^=markdown-alert-] { --c: #3b82c4; margin: 1.2rem 0; padding: 0.1rem 1rem; border-left: 4px solid var(--c); }
 [class^=markdown-alert-]::before { display: block; margin-top: 0.6rem; font-weight: 700; color: var(--c); content: "Note"; }
@@ -83,6 +86,7 @@ class Page:
         self.src, self.front, self.body = src, front, body
         self.out = self.url = self.title = self.label = self.parent = self.order = None
         self.post = self.excluded = False
+        self.aliases = []
 
 
 # Reading
@@ -193,9 +197,30 @@ def details(title, body, indent="", is_open=False):
     return ["", head, "", *(f"{indent}{li}".rstrip() for li in body), "", f"{indent}</details>", ""]
 
 
+def tabs(items, indent=""):
+    """The docs theme's tabs when each of the (label, lines) is one code block, or else the labels in bold."""
+    items = [(label, "\n".join(body).strip("\n").split("\n")) for label, body in items]
+    labels = [plain(label) for label, _ in items]
+    out = []
+    named = len(set(labels)) == len(items) > 1 and all(labels) and "," not in "".join(labels)
+    if named and all(is_code_block(body) for _, body in items):
+        out = ["", f'<div class="tabs" data-labels="{html.escape(",".join(labels))}">', ""]
+        for _, body in items:
+            out += [*body, ""]
+        return [f"{indent}{li}".rstrip() for li in [*out, "</div>", ""]]
+    for label, body in items:
+        out += ["", *([f"**{label}**", ""] if label else []), *body, ""]
+    return [f"{indent}{li}".rstrip() for li in out]
+
+
+def is_code_block(lines):
+    flags = [code for _, code in fenced(lines)]
+    return flags[0] == "open" and len(flags) > 1 and all(code is True for code in flags[1:])
+
+
 def mkdocs_blocks(lines):
     """`!!! note`, `??? note` and `=== "Tab"`: the content is what is indented below."""
-    out, i, flags = [], 0, [code for _, code in fenced(lines)]
+    out, i, flags, group = [], 0, [code for _, code in fenced(lines)], None
     while i < len(lines):
         m = None if flags[i] else re.match(r"^(\s*)(!!!|\?\?\?\+?|===[!+]?)\s+(.*)$", lines[i])
         if not m or (m[2][0] == "=" and '"' not in m[3]):
@@ -208,14 +233,20 @@ def mkdocs_blocks(lines):
             i += 1
         body = mkdocs_blocks(body)
         title = re.search(r'"(.*)"', m[3])
+        if m[2][0] == "=":
+            group = group or []
+            group.append((title[1] if title else "", body))
+            follows = None if i == len(lines) or flags[i] else re.match(r'^(\s*)===\+?\s+.*"', lines[i])
+            if not follows or follows[1] != indent:
+                out += tabs(group, indent)
+                group = None
+            continue
         kind = (re.match(r"[\w-]+", m[3]) or [""])[0]
         title = title[1] if title else ""
         if m[2][0] == "!":
             out += alert(kind, title, body, indent)
-        elif m[2][0] == "?":
-            out += details(title or kind.capitalize(), body, indent, m[2].endswith("+"))
         else:
-            out += ["", f"{indent}**{title}**", "", *(f"{indent}{li}".rstrip() for li in body), ""]
+            out += details(title or kind.capitalize(), body, indent, m[2].endswith("+"))
     return out
 
 
@@ -240,13 +271,80 @@ def colon_blocks(lines):
         body, kind = colon_blocks(body), m[3].lower()
         title = re.sub(r"\s*\{[^}]*\}\s*$", "", m[4])
         title = re.sub(r"^\[(.*)\]$", r"\1", title)
-        if kind in ("code-group", "raw", "v-pre", "tabs"):
+        if kind == "code-group":
+            out += code_group(body, indent)
+        elif kind in ("raw", "v-pre", "tabs"):
             out += body
         elif kind == "details":
             out += details(title or "Details", body, indent)
         else:
             out += alert(kind, title, body, indent)
     return out
+
+
+def code_group(lines, indent):
+    """VitePress: code blocks, each below the label that `code_headers` made of its `[label]`."""
+    items, label = [], ""
+    for line, code in fenced(lines):
+        if code == "open":
+            items.append((label, [line]))
+            label = ""
+        elif code:
+            items[-1][1].append(line)
+        elif m := re.match(r"^\s*\*\*(.+)\*\*$", line):
+            label = m[1]
+        elif line.strip():
+            return [f"{indent}{li}".rstrip() for li in lines]
+    return tabs(items, indent)
+
+
+def mdx_tabs(lines):
+    """Docusaurus' `<Tabs>` and `<TabItem>`, when each tag is on a line of its own (<Tabs> can take several)."""
+    out, i, flags = [], 0, [code for _, code in fenced(lines)]
+
+    def tag(at, pattern):
+        return None if at >= len(lines) or flags[at] else re.match(rf"^\s*{pattern}\s*$", lines[at])
+
+    def group(at):
+        """The tabs that begin on this line, and the line after them; None when they are written another way."""
+        head, items = "", []
+        while at < len(lines) and not flags[at] and not tag(at, r"<TabItem\b.*"):
+            head += lines[at] + "\n"
+            at += 1
+        names = {}
+        for entry in re.findall(r"\{[^{}]*\}", head):
+            names[js_value(entry, "value")] = js_value(entry, "label")
+        while m := tag(at, r"<TabItem\b([^>]*)>"):
+            body, depth, at = [], 1, at + 1
+            while at < len(lines):
+                depth += bool(tag(at, r"<TabItem\b.*")) - bool(tag(at, r"</TabItem>"))
+                at += 1
+                if not depth:
+                    break
+                body.append(lines[at - 1])
+            if depth:
+                return None
+            value = attribute(m[1], "value")
+            body = mdx_tabs(textwrap.dedent("\n".join(body)).split("\n"))
+            items.append((attribute(m[1], "label") or names.get(value) or value, body))
+            while at < len(lines) and not lines[at].strip():
+                at += 1
+        return (items, at + 1) if items and tag(at, "</Tabs>") else None
+
+    while i < len(lines):
+        found = group(i) if tag(i, r"<Tabs\b.*") else None
+        if found:
+            out += tabs(found[0], re.match(r"\s*", lines[i])[0])
+            i = found[1]
+        else:
+            out.append(lines[i])
+            i += 1
+    return out
+
+
+def attribute(text, name):
+    m = re.search(rf"""\b{name}=\{{?(["'`])(.*?)\1""", text)
+    return m[2] if m else ""
 
 
 def jekyll_blocks(lines):
@@ -333,6 +431,7 @@ class Site:
         self.config = {}
         self.url = self.title = self.description = ""
         self.pages, self.assets, self.links, self.tags = [], {}, [], {}
+        self.redirects = []  # (old address, new address) from the configuration
         self.setup()
 
     # What differs between generators
@@ -402,6 +501,17 @@ class Site:
             title = page.front.get("title")
             page.title = str(title) if title else h1 or page.label or name_title(page)
         self.pages = list(self.by_src.values())
+
+    def redirect(self):
+        """The redirects in the configuration become `aliases` of the pages they lead to."""
+        for old, new in self.redirects:
+            page = None if re.match(r"\w+:|//", new) else self.by_url.get(clean_url(re.sub(r"[?#].*", "", new)))
+            if not page:
+                note("Redirects to something that is not a page here", f"{old} -> {new}")
+            elif clean_url(old) in self.by_url:
+                note("Redirects left out, because there is a page at the address", old)
+            else:
+                page.aliases.append(clean_url(old))
 
     def hide_unpublished(self, page):
         """Hugo and Jekyll leave out pages with a date in the future, and Hugo those that have expired."""
@@ -586,6 +696,8 @@ class Site:
             new["description"] = description.strip()
         for key, names in (("date", ("date", "publishDate")), ("updated", ("lastmod", "last_modified_at", "updated"))):
             value = fix_date(next((old[n] for n in names if old.get(n)), None))
+            if key == "updated" and isinstance(old.get("last_update"), dict):  # Docusaurus
+                value = value or fix_date(old["last_update"].get("date"))
             if value:
                 new[key] = value
         tags = as_list(old["tags"]) if isinstance(old.get("tags"), str) else [str(t) for t in old.get("tags") or []]
@@ -608,9 +720,9 @@ class Site:
         if isinstance(image, str):
             new["metas"] = {"image": self.resolve(image, page) or image}
         moved = as_list(old.get("aliases")) + as_list(old.get("redirect_from"))
-        if moved:  # ombryt's aliases are from the root of the site
-            new["aliases"] = [m for m in moved if m.startswith("/")]
-            if len(new["aliases"]) < len(moved):
+        if moved or page.aliases:  # ombryt's aliases are from the root of the site
+            new["aliases"] = list(dict.fromkeys([m for m in moved if m.startswith("/")] + page.aliases))
+            if any(not m.startswith("/") for m in moved):
                 note("Redirects that do not start with / (aliases, redirect_from): write them from the root", page.src)
             if not new["aliases"]:
                 del new["aliases"]
@@ -645,6 +757,7 @@ class Site:
             "publishDate",
             "lastmod",
             "last_modified_at",
+            "last_update",
             "categories",
             "category",
             "image",
@@ -714,8 +827,6 @@ class Site:
             with open(src / "css/style.css", "a", encoding="utf-8") as f:
                 f.write("\n" + ALERT_CSS)
         else:
-            (src / "_includes").mkdir(exist_ok=True)
-            (src / "_includes/head.html").write_text(f"<style>\n{ALERT_CSS}</style>\n", encoding="utf-8")
             data = {"top_links": [], "nav_links": self.links}
             repo = self.config.get("repo_url") if isinstance(self.config, dict) else None
             if repo:
@@ -776,11 +887,22 @@ class MkDocs(Site):
             if isinstance(plugins, list)
             else plugins
         )
+        built_in = ("search", "tags", "meta", "offline", "minify", "autorefs", "redirects")
+        built_in += ("git-revision-date", "git-revision-date-localized")
         for name in names:
-            if name.split("/")[-1] not in ("search", "tags", "meta", "offline", "minify", "autorefs"):
+            if name.split("/")[-1] not in built_in:
                 note("MkDocs plugins: what they made is not here", name)
         for css in [*(c.get("extra_css") or []), *(c.get("extra_javascript") or [])]:
             note("Extra CSS and JavaScript: link it in src/_includes/head.html if you still need it", str(css))
+
+    def redirect(self):
+        plugins = self.config.get("plugins") or []
+        for plugin in [plugins] if isinstance(plugins, dict) else plugins:
+            options = plugin.get("redirects") if isinstance(plugin, dict) else None
+            for old, new in ((options or {}).get("redirect_maps") or {}).items():
+                page = self.by_src.get(normpath(re.sub(r"#.*", "", str(new))))
+                self.redirects.append((self.page_url(Page(str(old), {}, "")), page.url if page else str(new)))
+        super().redirect()
 
     def page_url(self, page):
         url = super().page_url(page)
@@ -849,13 +971,16 @@ class Docusaurus(Site):
     kind = "Docusaurus"
 
     def setup(self):
-        text = next(read(p) for p in sorted(self.root.glob("docusaurus.config.*")))
+        found = sorted(self.root.glob("docusaurus.config.*"), key=lambda p: (p.name.count("."), p.suffix == ".json"))
+        text = read(found[0])  # there can be others, such as docusaurus.config.localized.json
+        text = re.sub(r"(?m)^\s*//.*$", "", text)
         self.url, self.title, self.description = (js_string(text, k) for k in ("url", "title", "tagline"))
         self.url = self.url.rstrip("/") + (js_string(text, "baseUrl") or "/")
         self.content = self.root / "docs"
         if not self.content.is_dir() and (self.root.parent / "docs").is_dir():
             self.content = self.root.parent / "docs"
-        base = js_string(text, "routeBasePath")
+        docs = js_objects(text, "docs")  # the blog, and other instances of the docs plugin, have a routeBasePath too
+        base = next(filter(None, (js_value(d, "routeBasePath") for d in docs or [text])), "")
         self.base = "docs" if not base else base.strip("/")
         self.prefix = f"{self.base}/" if self.base else ""
         self.static = [self.root / "static"]
@@ -867,6 +992,13 @@ class Docusaurus(Site):
         ):
             if (self.root / name).is_dir():
                 note("Only docs/ was copied, not", what)
+        if "client-redirects" in text:
+            for entry in re.findall(r"\{[^{}]*\}", text):
+                old = re.search(r"\bfrom[\"']?\s*:\s*(\[[^\]]*\]|([\"'`]).*?\2)", entry)
+                if old and js_value(entry, "to"):
+                    self.redirects += [(o, js_value(entry, "to")) for _, o in re.findall(r"([\"'`])(.*?)\1", old[1])]
+            if "createRedirects" in text or not self.redirects:
+                note("Redirects that are made by code: write them as aliases in the pages", "docusaurus.config")
         if list(self.root.glob("sidebars.*")):
             note("The sidebar follows the directories: check nav_order against", "sidebars.js")
 
@@ -914,7 +1046,7 @@ class Docusaurus(Site):
             page.order = int(m[1])
 
     def blocks(self, lines):
-        return colon_blocks(lines)
+        return colon_blocks(mdx_tabs(lines))
 
     def find(self, path, page):
         if path.startswith("@site/"):
@@ -1296,6 +1428,24 @@ class Hugo(Site):
                 )
 
 
+def js_value(text, key):
+    """A string in an object literal, wherever on the line it is."""
+    m = re.search(rf"""\b{key}["']?\s*:\s*(["'`])(.*?)(?<!\\)\1""", text)
+    return m[2] if m else ""
+
+
+def js_objects(text, key):
+    """The object literals that are the value of a key."""
+    found = []
+    for m in re.finditer(rf"\b{key}\s*:\s*\{{", text):
+        depth, end = 1, m.end()
+        while depth and end < len(text):
+            depth += {"{": 1, "}": -1}.get(text[end], 0)
+            end += 1
+        found.append(text[m.end() : end])
+    return found
+
+
 def js_string(text, key):
     m = re.search(rf"""(?m)^\s*(?:{key}|"{key}"|'{key}')\s*:\s*(["'`])(.*?)(?<!\\)\1""", text)
     return m[2].replace("\\", "") if m else ""
@@ -1330,6 +1480,10 @@ def main():
         sys.exit("Put the new site outside the old one")
     if not shutil.which("ombryt"):
         sys.exit("ombryt is not on the PATH: https://ombryt.56k.guru/guide/getting-started/#install")
+    version = subprocess.run(["ombryt", "--version"], check=True, capture_output=True, text=True).stdout.strip()
+    number = re.search(r"(\d+)\.(\d+)", version)
+    if number and (int(number[1]), int(number[2])) < (0, 4):  # for the tabs and the aliases
+        sys.exit(f"This needs ombryt 0.4.0 or later, and the one on the PATH is {version}")
 
     site = detect(args.old)(args.old)
     if args.style and isinstance(site, (Jekyll, Hugo)):
@@ -1340,6 +1494,7 @@ def main():
     if not site.pages:
         sys.exit(f"No markdown pages in {site.content}")
     site.prepare()
+    site.redirect()
     if not site.blog:
         site.navigate()
         site.finish_navigation()
@@ -1357,8 +1512,6 @@ def main():
 
     style = "a blog" if site.blog else "documentation"
     print(f"{site.kind} site, taken as {style}: {len(site.pages)} pages and {len(site.assets)} files in {args.new}")
-    if urlsplit(site.url).path.strip("/"):
-        note("The site is under a path: use ombryt 0.1.3 or later", site.url)
     if todo:
         print("\nLeft for you:")
         for what, where in todo.items():

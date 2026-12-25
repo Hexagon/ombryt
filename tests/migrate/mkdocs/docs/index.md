@@ -16,3 +16,17 @@ See [how to install](setup/install_guide.md#on_linux) and [the picture](img/dot.
 ```md
 [left alone](nowhere.md)
 ```
+
+=== "pip & co"
+
+    ```sh
+    pip install example
+    ```
+
+=== "uv"
+
+    ```sh
+    uv add example
+    ```
+
+After the tabs.

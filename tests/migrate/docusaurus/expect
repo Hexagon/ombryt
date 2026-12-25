@@ -2,3 +2,9 @@ docs/intro/index.html	href="/docs/guide/use/"
 docs/intro/index.html	markdown-alert-tip
 docs/intro/index.html	The guide
 docs/guide/use/index.html	<strong>npm</strong>
+docs/guide/use/index.html	data-labels="With npm,With yarn"
+docs/usage/index.html	url=/docs/guide/use/
+use.html	url=/docs/guide/use/
+start/index.html	url=/docs/intro/
+docs/intro/index.html	2024-03-02
+index.html	Docu

@@ -54,8 +54,13 @@ Playwright. CI does not run it.
 
 ## Releases
 
-1. Run `tests/axe/run.sh`. Rename "Unreleased" in `CHANGELOG.md` to `## <version> (<date>)` and set `version` in `Cargo.toml`.
-2. Commit, tag `v<version>` and push the tag. Or make the release on GitHub, which makes the tag, with an empty text:
+1. Run `tests/axe/run.sh`.
+2. Check that `docs/src/migrate.py` and the [migration guides](docs/src/guide/migrating.md) are up to date. Go through
+   "Unreleased" in `CHANGELOG.md`: does ombryt now have something that the script leaves out, lists under "Left for you"
+   or works around, or that the guides call missing? Does the script need a newer ombryt than it asks for? Change the
+   script, its sites in `tests/migrate/` and the guides together, and run `tests/migrate/run.sh`.
+3. Rename "Unreleased" in `CHANGELOG.md` to `## <version> (<date>)` and set `version` in `Cargo.toml`.
+4. Commit, tag `v<version>` and push the tag. Or make the release on GitHub, which makes the tag, with an empty text:
    `https://github.com/Hexagon/ombryt/releases/new?tag=v<version>&target=main&title=v<version>&prerelease=1`. It is a
    pre-release until the workflow has added the files, and then becomes the latest.
 

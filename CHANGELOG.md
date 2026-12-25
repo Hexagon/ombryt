@@ -11,6 +11,12 @@ its section, and puts the section in the release notes.
 - The README, the front page of the documentation, `ombryt --help` and the descriptions of the packages say that ombryt
   is for documentation, blogs and other websites, where 0.5.0 named only the `docs/` folder. Nothing changes in what
   ombryt does.
+- [`migrate.py`](https://ombryt.56k.guru/guide/migrating/) follows what ombryt has had since 0.4.0, and needs that version.
+  Tabs with a code block each (MkDocs, Docusaurus, VitePress) become the docs theme's tabs. The redirects of the MkDocs
+  `redirects` plugin and Docusaurus' client redirects become `aliases`, and Docusaurus' `last_update` becomes `updated`.
+  It no longer writes styles for alerts in `src/_includes/head.html`, which the docs theme has itself. With several
+  `docusaurus.config.*` files it reads the main one, where it could take another, and the blog's
+  `routeBasePath` is no longer taken for that of the docs.
 - "Getting started" has tabs for the ways to install ombryt, and for beginning with a docs folder, new documentation or a
   blog.
 
