@@ -90,8 +90,9 @@ article h1 { font-size: 2.1rem; line-height: 1.2; margin-top: 0.5rem; }
 article h2 { margin-top: 2.4rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
 .anchor { color: var(--line); text-decoration: none; margin-left: 0.3rem; }
 h2:hover .anchor, h3:hover .anchor { color: var(--muted); }
-.edit { margin: 2.5rem 0 0; font-size: 0.88em; }
-.edit a { color: var(--muted); }
+.edit, .updated { margin: 2.5rem 0 0; color: var(--muted); font-size: 0.88em; }
+.edit a { color: inherit; }
+.edit + .updated { margin-top: 0.3rem; }
 .pager { display: flex; justify-content: space-between; margin: 3rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .hero { max-width: var(--content-width); margin: 3rem auto 1rem; padding: 0 1.5rem; }
 .hero h1 { font-size: 2.6rem; line-height: 1.15; margin-bottom: 0.5rem; }

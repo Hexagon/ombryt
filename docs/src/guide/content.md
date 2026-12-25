@@ -119,6 +119,30 @@ branch that is checked out.
 (`2023-09-21T10:00:00+02:00`). Without `date`, a date at the start of the file name is used. Dates are stored as
 UTC (`2023-09-21T00:00:00Z`), so they sort as text, and the [`date` filter](/reference/filters/) formats them.
 
+### Dates from git
+
+```toml
+[build]
+git_dates = true
+```
+
+Markdown pages without `updated` then get it from git: the time of the last commit that changed the file. It is on in
+the docs theme, which shows it below the page; `git_dates = false` turns it off. An `updated` in the front matter wins.
+A file that is not committed, or a folder outside of a git repository, gets no date. `updated` is also in the
+[sitemap](/guide/features/#sitemap), the [JSON-LD](/guide/seo-and-ai/#json-ld) and the
+[markdown versions](/guide/seo-and-ai/#markdown-for-ai-agents) of the pages, and in feeds.
+
+This needs the history of the repository. `actions/checkout` fetches only the last commit, which would give every page
+the same date, so the dates are left out then, with a warning. Fetch all of it:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+```
+
+The [reusable workflow](/guide/docs-sites/#publishing-with-github-actions) does that.
+
 ## Drafts
 
 Pages with `draft: true` are left out of the build, the feeds, the sitemap and every `search`. `--drafts` (on

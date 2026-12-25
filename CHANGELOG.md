@@ -6,6 +6,17 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
+## Unreleased
+
+- `build.git_dates`: markdown pages without `updated` get it from git, as the time of the last commit that changed the
+  file. It is on in the docs theme, which ends each page with "Last updated" and the date, in a block called `updated`.
+  The dates are also in the sitemap, JSON-LD, feeds and the markdown versions of the pages. A page that has `updated`
+  in its front matter keeps it, and now shows it in the docs theme. `git_dates = false` under `[build]` turns it off.
+  A site on the docs theme that is built by a workflow of its own needs `fetch-depth: 0` for `actions/checkout`: a
+  shallow clone gives a warning, and no dates. The reusable workflow has it. A site with a whole copy of `page.html`
+  or `docs.css` needs the `updated` block or the rules for `.updated`.
+- JSON-LD: a page with `updated` but no `date` is a `WebPage` with `dateModified`.
+
 ## 0.4.1 (2026-12-24)
 
 - Docs theme: the page scrolls when the finger or the pointer is over the menu, on phones and beside the text. In
