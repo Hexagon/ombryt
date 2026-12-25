@@ -1,0 +1,6 @@
+description = "The docs theme set like a printed manual: a serif, a narrow column and red rubrics"
+extends = "docs"
+
+[highlight]
+theme = "base16-eighties.dark"
+light_theme = "Coldark-Cold"

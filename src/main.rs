@@ -68,7 +68,7 @@ enum Command {
         dir: PathBuf,
         #[arg(long)]
         force: bool,
-        /// Start from a theme's starter instead of a blog (`docs`).
+        /// Start from a theme's starter instead of a blog (see `ombryt themes`).
         #[arg(long)]
         theme: Option<String>,
     },

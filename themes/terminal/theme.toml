@@ -1,0 +1,6 @@
+description = "The docs theme in one monospaced font, with green, dashed rules and square corners"
+extends = "docs"
+
+[highlight]
+theme = "Sublime Snazzy"
+light_theme = "Coldark-Cold"

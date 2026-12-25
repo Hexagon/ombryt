@@ -1,0 +1,6 @@
+description = "The docs theme with a full-height sidebar panel, cool greys and blue"
+extends = "docs"
+
+[highlight]
+theme = "Catppuccin Mocha"
+light_theme = "Coldark-Cold"

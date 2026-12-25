@@ -10,9 +10,11 @@
 //! - `assets/`: files copied to the output, unless the project has a file at the same path.
 //!
 //! Built-in themes may also have `starter/`, which `ombryt init --theme` copies, and `workflow.yml`, which it prints.
+//! One that extends another gets those of the other.
 //!
 //! A theme that extends another is two layers. Everything is looked up in the theme first and then in the one below.
 
+use crate::config::Config;
 use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value as Json};
 use std::path::{Path, PathBuf};
@@ -36,9 +38,18 @@ impl Builtin {
         self.files.iter().find(|(p, _)| *p == rel).and_then(|(_, bytes)| std::str::from_utf8(bytes).ok())
     }
 
+    fn setting(&self, key: &str) -> Option<String> {
+        let table: toml::Table = self.text("theme.toml").and_then(|t| toml::from_str(t).ok())?;
+        Some(table.get(key)?.as_str()?.to_string())
+    }
+
     pub fn description(&self) -> String {
-        let table: toml::Table = self.text("theme.toml").and_then(|t| toml::from_str(t).ok()).unwrap_or_default();
-        table.get("description").and_then(|d| d.as_str()).unwrap_or_default().to_string()
+        self.setting("description").unwrap_or_default()
+    }
+
+    /// The theme it extends.
+    pub fn base(&self) -> Option<&'static Builtin> {
+        Builtin::find(&self.setting("extends")?)
     }
 }
 
@@ -176,6 +187,55 @@ impl Theme {
             _ => None,
         }
     }
+}
+
+/// The themes a reader can choose between, the site's own first. Empty without `build.theme_picker`.
+pub fn picker(config: &Config) -> Vec<&str> {
+    let Some(own) = config.build.theme.as_deref().filter(|_| !config.build.theme_picker.is_empty()) else {
+        return Vec::new();
+    };
+    let mut names = vec![own];
+    for name in &config.build.theme_picker {
+        if !names.contains(&name.as_str()) {
+            names.push(name);
+        }
+    }
+    names
+}
+
+/// The choice changes stylesheets only, so all of the themes have to have the same templates: those of `docs`.
+pub fn check_picker(config: &Config) -> Result<()> {
+    let names = picker(config);
+    if names.is_empty() {
+        bail!("build.theme_picker needs a build.theme, the one that is shown first");
+    }
+    let looks = |b: &Builtin| {
+        b.name == "docs"
+            || b.base().is_some_and(|b| b.name == "docs") && !b.files.iter().any(|(p, _)| p.starts_with("_includes/"))
+    };
+    for name in names {
+        if !Builtin::find(name).is_some_and(looks) {
+            let known: Vec<_> = BUILTIN.iter().filter(|b| looks(b)).map(|b| b.name).collect();
+            bail!("build.theme_picker can not have the theme {name:?}, only {}", known.join(", "));
+        }
+    }
+    Ok(())
+}
+
+/// What a theme looks like, in one stylesheet: its highlighting and its `theme.css`.
+pub fn picker_css(config: &Config, name: &str) -> Result<String> {
+    let theme = Theme::resolve(name, &config.root)?;
+    let mut css = String::new();
+    if config.highlight.enabled {
+        let own: Config = toml::Value::Table(theme.config()).try_into().context("reading the theme's settings")?;
+        let hl = own.highlight;
+        css +=
+            &crate::highlight::css(&config.highlight.prefix, &hl.theme, hl.light_theme.as_deref(), &hl.light_selector)?;
+    }
+    if let Some((_, bytes)) = theme.assets()?.iter().find(|(p, _)| p == "theme/theme.css") {
+        css += &String::from_utf8_lossy(bytes);
+    }
+    Ok(css)
 }
 
 #[cfg(test)]

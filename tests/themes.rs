@@ -247,7 +247,7 @@ fn a_theme_in_the_project_extends_a_built_in_one() {
     assert!(read("search.json").contains("Home"), "the settings of the theme below apply");
 
     write(dir, "my-theme/theme.toml", "extends = \"nope\"\n");
-    assert!(text(&run(dir, &["build"], &[])).contains("not a built-in theme (docs)"));
+    assert!(text(&run(dir, &["build"], &[])).contains("not a built-in theme (book, "));
 }
 
 #[test]
@@ -332,5 +332,54 @@ fn templates_stay_in_their_directories() {
         write(dir, "src/_includes/head.html", &format!("{{% include {name:?} ignore missing %}}"));
         build(dir);
         assert!(!page(dir).contains("secret"), "{name}");
+    }
+}
+
+#[test]
+fn every_builtin_theme_builds_a_starter() {
+    let tmp = tempfile::tempdir().unwrap();
+    for name in ["docs", "book", "slate", "terminal", "contrast", "compact"] {
+        let dir = tmp.path().join(name);
+        let out = run(tmp.path(), &["init", name, "--theme", name], &[]);
+        assert!(out.status.success() && text(&out).contains("workflows/docs.yml"), "{}", text(&out));
+        let config = std::fs::read_to_string(dir.join("ombryt.toml")).unwrap();
+        assert!(config.contains(&format!("theme = {name:?}")), "{config}");
+        build(&dir);
+        let html = page(&dir);
+        assert!(html.contains("<aside") && !html.contains("theme-picker\" aria"), "{html}");
+        // The theme's own stylesheet comes after that of the docs theme.
+        assert_eq!(html.matches("--accent: #").count(), if name == "docs" { 2 } else { 4 }, "{name}");
+    }
+}
+
+#[test]
+fn the_reader_chooses_a_theme() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let config = |theme: &str, picker: &str| {
+        let text = format!("[site]\nurl = \"https://e.com/sub\"\n[build]\n{theme}\ntheme_picker = {picker}\n");
+        write(dir, "ombryt.toml", &text);
+    };
+    write(dir, "src/index.md", "---\ntitle: Home\n---\nHi\n");
+    write(dir, "src/theme/custom.css", ":root { --accent: red; }");
+    config("theme = \"book\"", "[\"slate\", \"book\", \"docs\"]");
+    build(dir);
+    let html = page(dir);
+    // The site's own theme is the first, and the site's own stylesheet comes after the choice.
+    assert!(html.contains("<script src=\"/sub/theme/picker.js\" data-themes=\"book,slate,docs\">"), "{html}");
+    assert!(html.contains("<option value=\"book\">Book</option><option value=\"slate\">Slate</option>"), "{html}");
+    assert!(html.find("picker.js").unwrap() < html.find("--accent: red").unwrap());
+    assert_eq!(html.matches(" data-own-theme").count(), 2);
+    let read = |name: &str| std::fs::read_to_string(dir.join(format!("_site/theme/picker/{name}.css")));
+    assert!(read("slate").unwrap().contains("--panel") && read("slate").unwrap().contains(".hl-"));
+    assert!(read("docs").unwrap().contains(".hl-") && read("book").is_err());
+
+    for (theme, picker, error) in [
+        ("theme = \"docs\"", "[\"nope\"]", "can not have the theme \"nope\""),
+        ("", "[\"book\"]", "needs a build.theme"),
+    ] {
+        config(theme, picker);
+        let out = run(dir, &["build"], &[]);
+        assert!(!out.status.success() && text(&out).contains(error), "{}", text(&out));
     }
 }

@@ -1,0 +1,35 @@
+/* One monospaced font, one colour, dashed rules and no round corners. Headings and the current page are marked as in
+   markdown and at a prompt. */
+:root {
+  --fg: #1d2a20; --bg: #f6f9f4; --muted: #56655a; --line: #c5d2c6; --accent: #14692f; --code-bg: #eaf1e8;
+  --font: var(--mono);
+  --radius: 0; --radius-small: 0;
+  --content-width: 50rem; --sidebar-width: 16rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #c9d6cb; --bg: #0d120e; --muted: #86988a; --line: #2b382e; --accent: #62d987; --code-bg: #141b16; }
+}
+body { font-size: 14.5px; }
+code { font-size: 1em; }
+.top { border-bottom-style: dashed; }
+.brand { color: var(--accent); font-size: 1rem; }
+.brand::before { content: "~/" / ""; color: var(--muted); }
+article h1, article h2, article h3, .hero h1 { line-height: 1.35; }
+article h1, .hero h1 { font-size: 1.6rem; }
+article h2 { font-size: 1.2rem; border-top-style: dashed; padding-top: 1.2rem; }
+article h3 { font-size: 1rem; }
+article h1::before, .hero h1::before { content: "# " / ""; color: var(--accent); }
+article h2::before { content: "## " / ""; color: var(--accent); }
+article h3::before { content: "### " / ""; color: var(--accent); }
+.hero .lead { font-size: 1.05rem; }
+.side ul ul { border-left-style: dashed; }
+.side a[aria-current]::before { content: "> " / ""; }
+article ul:not([class]) { list-style: "- "; }
+pre, pre.hl-code, .features div, #results { border-style: dashed; }
+th { color: var(--accent); }
+th, td { border-bottom-style: dashed; }
+.pager, footer { border-top-style: dashed; }
+/* Comments in the highlight themes are too faint to read. */
+pre[class] code[class] [class*=comment][class] { color: var(--muted); }
+:where([class^=markdown-alert-])::before { color: color-mix(in srgb, var(--c) 55%, var(--fg)); }
+@media (max-width: 760px) { body { font-size: 14px; } article h1, .hero h1 { font-size: 1.4rem; } }

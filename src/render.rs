@@ -497,6 +497,7 @@ impl Templates {
             "infer": config.build.infer,
             "search_index": config.search.index,
             "highlight_css": if config.highlight.enabled { config.highlight.css.as_str() } else { "" },
+            "theme_picker": crate::theme::picker(config),
             "generator": format!("ombryt {}", env!("CARGO_PKG_VERSION")),
         });
         env.add_global("site", Value::from(Serde(site)));

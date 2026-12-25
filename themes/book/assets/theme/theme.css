@@ -1,0 +1,41 @@
+/* Like a printed manual: a serif, a narrow column, tables with rules above and below, and red for what is a link. */
+:root {
+  --fg: #1c1b1a; --bg: #ffffff; --muted: #66615c; --line: #dcd8d3; --accent: #a11d2c; --code-bg: #f7f6f4;
+  --font: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
+  --radius: 0; --radius-small: 2px;
+  --page-width: 78rem; --content-width: 41rem; --sidebar-width: 14rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #dedad4; --bg: #1a1918; --muted: #a29c94; --line: #37342f; --accent: #ee8f93; --code-bg: #23211f; }
+}
+body { font-size: 18px; line-height: 1.6; }
+.top { border-bottom: 3px double var(--line); font-size: 0.95rem; }
+.brand { font-family: var(--font); font-size: 1.35rem; letter-spacing: 0.01em; }
+.doc { gap: 3.5rem; }
+.side, .toc { font-size: 0.86em; line-height: 1.5; }
+.side ul ul { border-left: 0; padding-left: 0.4rem; }
+.side > ul > li > a { font-weight: 600; }
+.side a[aria-current] { font-style: italic; }
+.side h4, .toc h4 { font-variant: small-caps; text-transform: none; font-size: 1em; letter-spacing: 0.04em; font-weight: 400; }
+.crumbs { font-style: italic; }
+article h1, .hero h1 { font-weight: 400; font-size: 2.6rem; letter-spacing: -0.01em; }
+article h2 { border-top: 0; padding-top: 0; font-weight: 400; font-size: 1.65rem; line-height: 1.25; }
+article h3 { font-style: italic; font-weight: 400; font-size: 1.25rem; }
+article > p, article li { hyphens: auto; }
+:not(pre) > code { background: var(--code-bg); }
+pre, pre.hl-code { border-width: 0 0 0 2px; font-size: 0.86em; }
+table { border-block: 2px solid var(--fg); font-size: 0.9em; }
+th { font-weight: 400; font-style: italic; border-bottom-color: var(--fg); }
+tr:last-child td { border-bottom: 0; }
+blockquote:not([class]) { margin-inline: 1.5rem; font-style: italic; }
+.features div { border-width: 1px 0 0; padding-inline: 0; }
+.pager { border-top: 3px double var(--line); font-style: italic; }
+/* Comments in the highlight themes are too faint to read. */
+pre[class] code[class] [class*=comment][class] { color: var(--muted); }
+:where([class^=markdown-alert-])::before { color: color-mix(in srgb, var(--c) 55%, var(--fg)); }
+@media (max-width: 760px) {
+  body { font-size: 17px; }
+  .doc { gap: 0; }
+  article h1, .hero h1 { font-size: 2.1rem; }
+  pre, pre.hl-code { border-width: 1px 0; }
+}

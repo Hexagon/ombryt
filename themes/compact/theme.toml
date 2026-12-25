@@ -1,0 +1,6 @@
+description = "The docs theme with small text and tight spacing, for large references"
+extends = "docs"
+
+[highlight]
+theme = "OneHalfDark"
+light_theme = "Coldark-Cold"

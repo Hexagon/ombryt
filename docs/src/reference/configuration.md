@@ -30,7 +30,8 @@ If `url` has a path (`https://example.com/blog`), links from the root get it in 
 | ------- | ------- | - |
 | `src` | `"src"` | source directory |
 | `out` | `"_site"` | output directory; emptied before each build, and must be inside the project |
-| `theme` | none | a [theme](/guide/themes/): built in (`"docs"`), a directory in the project, or a repository (`"github:you/theme@v1.0.0"`) |
+| `theme` | none | a [theme](/guide/themes/): [built in](/themes/) (`"docs"`), a directory in the project, or a repository (`"github:you/theme@v1.0.0"`) |
+| `theme_picker` | `[]` | built-in themes that [the reader can choose](/guide/themes/#let-the-reader-choose), besides `theme` |
 | `infer` | `false` | for plain markdown: README files as index pages, titles from headings, GitHub's heading ids, and a navigation (in the docs theme) from the directories |
 | `templates` | `"_includes"` | template directory, relative to `src` |
 | `ignore` | `[]` | paths relative to `src` that are neither pages nor copied |

@@ -340,6 +340,12 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
         files.insert(rel);
     }
 
+    for name in crate::theme::picker(config).iter().skip(1) {
+        let rel = format!("theme/picker/{name}.css");
+        output::write(&out, &rel, crate::theme::picker_css(config, name)?.as_bytes())?;
+        files.insert(rel);
+    }
+
     // Every file the site will have, known before any page is processed: links are resolved against them.
     files.extend(pages.iter().map(|p| p.out.to_string_lossy().replace('\\', "/")));
     let made = config.feeds.iter().flat_map(|f| [&f.rss, &f.atom, &f.json]).flatten().chain([&config.search.index]);

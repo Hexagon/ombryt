@@ -1,1 +1,2 @@
-<script async src="https://track.webpulseanalytics.com/client/6b09f397fcf7c94341ffc5ac" type="module"></script>
+{#- The previews in the theme gallery are not visits. #}
+{% if not preview %}<script async src="https://track.webpulseanalytics.com/client/6b09f397fcf7c94341ffc5ac" type="module"></script>{% endif %}

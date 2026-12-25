@@ -72,6 +72,8 @@ pub struct Build {
     /// A built-in theme (`docs`), one in a git repository (`github:owner/repo@v1.0.0`), or a theme directory, relative
     /// to the project.
     pub theme: Option<String>,
+    /// Built-in themes that the reader can choose between, besides the site's own. Empty for no choice.
+    pub theme_picker: Vec<String>,
     /// Work out index pages, titles and the navigation from plain markdown files. See `infer.rs`.
     pub infer: bool,
 }
@@ -214,6 +216,7 @@ impl Default for Build {
             strict_links: false,
             words_per_minute: 275,
             theme: None,
+            theme_picker: Vec::new(),
             infer: false,
         }
     }
@@ -337,6 +340,9 @@ impl Config {
             toml::Value::Table(table).try_into().with_context(|| format!("reading {}", path.display()))?;
         config.root = dir.to_path_buf();
         config.theme = theme;
+        if !config.build.theme_picker.is_empty() {
+            crate::theme::check_picker(&config)?;
+        }
         config.site.url = config.site.url.trim_end_matches('/').to_string();
         Ok(config)
     }

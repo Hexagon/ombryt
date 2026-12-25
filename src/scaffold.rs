@@ -30,7 +30,9 @@ pub fn init(dir: &Path, force: bool, theme: Option<&str>) -> Result<()> {
             }
         },
     };
-    let files: Vec<(&str, &str)> = match theme {
+    // A theme that extends another has the other's starter and workflow.
+    let base = theme.map(|b| b.base().unwrap_or(b));
+    let files: Vec<(&str, &str)> = match base {
         None => FILES.to_vec(),
         Some(b) => {
             let starter = b.files.iter().filter_map(|(p, _)| Some((p.strip_prefix("starter/")?, b.text(p)?)));
@@ -49,12 +51,18 @@ pub fn init(dir: &Path, force: bool, theme: Option<&str>) -> Result<()> {
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        std::fs::write(&target, text)?;
+        match (theme, base) {
+            (Some(theme), Some(base)) if path == crate::config::FILE_NAME => {
+                let own = |b: &Builtin| format!("theme = {:?}", b.name);
+                std::fs::write(&target, text.replace(&own(base), &own(theme)))?;
+            }
+            _ => std::fs::write(&target, text)?,
+        }
         println!("  created {path}");
     }
     println!("\nnext: cd {} && ombryt serve", dir.display());
     // The GitHub Actions workflow for a site with this theme.
-    if let Some(workflow) = theme.and_then(|b| b.text("workflow.yml")) {
+    if let Some(workflow) = base.and_then(|b| b.text("workflow.yml")) {
         println!("\nTo publish on GitHub Pages, add this as .github/workflows/docs.yml:\n\n{workflow}");
     }
     Ok(())
