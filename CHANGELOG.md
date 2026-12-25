@@ -17,6 +17,8 @@ its section, and puts the section in the release notes.
   It no longer writes styles for alerts in `src/_includes/head.html`, which the docs theme has itself. With several
   `docusaurus.config.*` files it reads the main one, where it could take another, and the blog's
   `routeBasePath` is no longer taken for that of the docs.
+- "Getting started" has tabs for the ways to install ombryt, and for beginning with a docs folder, new documentation or a
+  blog.
 
 ## 0.5.0 (2026-12-25)
 
