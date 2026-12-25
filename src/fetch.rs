@@ -2,10 +2,15 @@
 //!
 //! Fetched once, with the `git` command, into `.ombryt/themes/` in the project. The version is a tag or a full commit,
 //! never a branch, so that a site does not change when its theme does.
+//!
+//! Also what git says about the project itself: its address, and when its files were changed.
 
 use anyhow::{Context, Result, bail};
+use jiff::Timestamp;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::Mutex;
 
 #[derive(Debug, PartialEq)]
 pub struct Remote {
@@ -120,6 +125,38 @@ pub fn repo_url(dir: &Path) -> Option<String> {
     let remote = git(dir, &["remote", "get-url", "origin"]).ok()?;
     let head = git(dir, &["symbolic-ref", "--short", "-q", "HEAD"]).or_else(|_| git(dir, &["rev-parse", "HEAD"]));
     blob_url(remote.trim(), head.ok()?.trim())
+}
+
+/// When each file under `dir` was last changed: its path from there, and the time of the newest commit that names it.
+/// Empty outside of a git repository. An error for a shallow clone, where files look as old as the clone's history.
+///
+/// Git reads the whole history for this, so the answer is kept until there is another commit (for `ombryt serve`).
+pub fn dates(dir: &Path) -> Result<HashMap<String, Timestamp>> {
+    type Known = (PathBuf, String, HashMap<String, Timestamp>);
+    static KNOWN: Mutex<Option<Known>> = Mutex::new(None);
+    let Ok(state) = git(dir, &["rev-parse", "--is-shallow-repository", "HEAD"]) else { return Ok(HashMap::new()) };
+    if state.starts_with("true") {
+        bail!("a shallow clone does not have the dates of the files");
+    }
+    let mut known = KNOWN.lock().unwrap();
+    if let Some((_, _, dates)) = known.as_ref().filter(|(of, at, _)| of == dir && *at == state) {
+        return Ok(dates.clone());
+    }
+    // Without what the user's own configuration can add. `--no-renames` also spares git from reading any file.
+    let args = ["log", "-z", "--format=%x01%ct", "--name-only", "--no-renames", "--no-follow", "--no-show-signature"];
+    let log = git(dir, &[&args[..], &["--relative", "--", "."]].concat())?;
+    let mut dates = HashMap::new();
+    let mut time = None;
+    for part in log.split('\0') {
+        let part = part.trim_start_matches('\n');
+        if let Some(seconds) = part.strip_prefix('\x01') {
+            time = seconds.trim().parse().ok().and_then(|s| Timestamp::from_second(s).ok());
+        } else if let Some(time) = time.filter(|_| !part.is_empty()) {
+            dates.entry(part.to_string()).or_insert(time);
+        }
+    }
+    *known = Some((dir.to_path_buf(), state, dates.clone()));
+    Ok(dates)
 }
 
 /// `git@github.com:you/project.git` and `main` → `https://github.com/you/project/blob/main`. Only for GitHub and

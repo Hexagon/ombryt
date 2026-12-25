@@ -1,17 +1,37 @@
 # ombryt
 
-A fast static site generator in a single binary. Markdown and Jinja templates in, a complete site out: SEO
-tags, a sitemap, `llms.txt`, feeds, a search index, syntax highlighting and checked links, with nothing else to install.
+ombryt turns the `docs/` folder your repository already has into a website.
 
 ```sh
-ombryt init my-site && cd my-site
-ombryt serve
+cd your-project
+ombryt serve docs
 ```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hexagon/ombryt/main/docs/src/docs-folder-dark.png">
+  <img alt="A docs folder on GitHub with a README and three other entries, next to the website that ombryt makes of it: the same page, with a menu and search." src="https://raw.githubusercontent.com/Hexagon/ombryt/main/docs/src/docs-folder-light.png">
+</picture>
+
+- **The same markdown works on GitHub.** Links between files, headings and alerts work in both places. No
+  configuration, no front matter, nothing to rewrite.
+- **Ready for AI agents.** Every page is also there as markdown, with an `llms.txt` that lists them.
+- **Links are checked on every build**, `#fragments` too. `--strict` makes a broken one an error.
+
+It is one small binary with nothing else to install: [install it](#install), then
+[publish the site](https://ombryt.56k.guru/guide/docs-sites/) with a reusable GitHub workflow.
 
 **Documentation: [ombryt.56k.guru](https://ombryt.56k.guru)** (built by ombryt, from [docs/](docs/)).
 [Examples](https://ombryt.56k.guru/examples/): the documentation of fastify, undici, pino and containerd, built as it is.
 
-The name is Swedish: *ombrytning* is the step in printing where text is laid out into pages.
+## Blogs and other sites
+
+ombryt is also a static site generator for a site from scratch, with your own templates:
+
+```sh
+ombryt init my-site
+cd my-site
+ombryt serve
+```
 
 ## What it does
 
@@ -28,14 +48,22 @@ The name is Swedish: *ombrytning* is the step in printing where text is laid out
 - **Taxonomy pages** (one page per tag), **drafts**, **inlined CSS and JS**.
 - **A link check** of every internal link and `#fragment`, on every build.
 - **A dev server** that rebuilds and reloads the browser in milliseconds.
-- **A docs theme**: `ombryt serve docs` makes a site of the markdown a repository already has, without configuration,
-  and a reusable GitHub workflow publishes it.
+- **A docs theme** with navigation, search, and light and dark modes: what a plain folder of markdown gets.
 - **[Themes](https://ombryt.56k.guru/guide/themes/)** that are built in, in the site's repository or on GitHub. A site can
   change one block and keep the rest.
 
 A 150-page blog builds in about 0.6 seconds.
 
+The name is Swedish: *ombrytning* is the step in printing where text is laid out into pages.
+
 ## Install
+
+With Python or Node there is nothing to install first:
+
+```sh
+uvx ombryt serve docs    # or: pipx install ombryt, pip install ombryt
+npx ombryt serve docs    # or: npm install --save-dev ombryt
+```
 
 With Homebrew, on macOS and Linux:
 

@@ -14,7 +14,7 @@ translations of the docs, stay with Docusaurus.
 curl -O https://ombryt.56k.guru/migrate.py
 pip install pyyaml
 python3 migrate.py old-site new-site
-ombryt -C new-site serve
+uvx ombryt -C new-site serve    # or ombryt, if it is installed
 ```
 
 `old-site` is the directory with `docusaurus.config.js` (or `.ts`).

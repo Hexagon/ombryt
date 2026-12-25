@@ -43,6 +43,9 @@ name another branch, [say where the repository is](/guide/content/#links-between
 When the address of the repository is known, each page ends with an "Edit this page" link to its file there.
 `edit_link: false` in `_data.yaml`, or in a page, leaves it out.
 
+In a git repository, each page also says when it was last updated: the day of the last commit that changed its file.
+See [Dates from git](/guide/content/#dates-from-git), also for what your own workflow needs.
+
 A folder that is written for another generator builds too, but what that generator adds to markdown, such as the
 `!!! note` of MkDocs, is shown as text. When the folder or the one above has the configuration file of MkDocs,
 Docusaurus, VitePress, Jekyll, Hugo or Sphinx, the build ends with a note that says so, with a link to the
@@ -251,6 +254,7 @@ A template in `src/_includes/` can [replace one block](/guide/themes/#replace-a-
 | `heading` | the `<h1>`, unless `hide_title` is set |
 | `before_content`, `after_content` | empty; around the page's text |
 | `edit` | the "Edit this page" link |
+| `updated` | "Last updated" and the date |
 | `pager` | the links to the previous and the next page |
 | `toc` | "On this page" |
 
@@ -317,6 +321,8 @@ checks it against its checksums and its build provenance, and puts it on the `PA
 ```yaml
 steps:
   - uses: actions/checkout@v4
+    with:
+      fetch-depth: 0   # for "Last updated"
   - uses: Hexagon/ombryt@v0
     with:
       version: latest
