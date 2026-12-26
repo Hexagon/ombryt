@@ -388,7 +388,7 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
         bail!("{}", unused.join("\n  "));
     }
     warnings.extend(unused);
-    let pages = expand_taxonomies(pages, config, &mut warnings)?;
+    let mut pages = expand_taxonomies(pages, config, &mut warnings)?;
 
     // 3. Templates, in parallel; every page sees every other through `search`.
     let entries: Vec<Entry> = pages.par_iter().map(|p| Entry::new(p.data.clone())).collect();
@@ -404,6 +404,16 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     }
     let rendered: Vec<String> =
         pages.par_iter().zip(search.entries.par_iter()).map(|(p, e)| render_page(&tpl, e, p)).collect::<Result<_>>()?;
+    // The markdown of pages whose layout shows more than their text, for `llms.txt` and the search index.
+    let mut written: HashMap<String, String> = HashMap::new();
+    for (p, e) in pages.iter_mut().zip(search.entries.iter()).filter(|(p, _)| p.kind == Kind::Markdown && p.html) {
+        let Some(layout) = p.data.get("layout").and_then(Json::as_str) else { continue };
+        let text = tpl.markdown(layout, &p.body, &e.value);
+        if let Some(text) = text.map_err(|e| anyhow::anyhow!("{}: {}", p.src, describe(&e)))? {
+            written.insert(p.url().to_string(), text.clone());
+            p.body = text;
+        }
+    }
 
     // 4. Static files, then post-processing (which may inline them), then writing.
     clean(config)?;
@@ -538,7 +548,7 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
             .map(String::from)
             .collect();
         let path = config.search.index.trim_start_matches('/').to_string();
-        output::write(&out, &path, output::search_index(config, &search, &urls).as_bytes())?;
+        output::write(&out, &path, output::search_index(config, &search, &urls, &written).as_bytes())?;
     }
     if config.sitemap.enabled && !own_sitemap {
         let html: Vec<&Map<String, Json>> = pages.iter().filter(|p| p.html).map(|p| &p.data).collect();

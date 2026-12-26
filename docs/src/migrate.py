@@ -1104,7 +1104,7 @@ class VitePress(Site):
                     page.body += f"\n- [{action.get('text')}]({action.get('link')})"
                 for f in page.front.pop("features", None) or []:
                     page.body += f"\n- **{f.get('title')}**: {f.get('details', '')}"
-                note("The front page was a component: write your own", page.src)
+                note("The front page was a component: write your own, or see https://ombryt.56k.guru/guide/product-sites/", page.src)
 
     def blocks(self, lines):
         return colon_blocks(lines)
