@@ -1,12 +1,67 @@
 ---
 title: Deploying
-description: Publish the output directory to GitHub Pages, any static host, or a server of your own.
-nav_order: 8
+description: "Publish a site to GitHub Pages with a ready-made workflow or your own, to Netlify, Cloudflare Pages and Read the Docs, or to a server."
+parent: Getting started
+nav_order: 2
 ---
 
 `ombryt build` writes a complete site to `_site/`. There is nothing to run on the server.
 
 ## GitHub Pages
+
+ombryt has a [reusable workflow](https://docs.github.com/en/actions/sharing-automations/reusing-workflows) that
+installs ombryt, builds the site and deploys it to GitHub Pages. It works for documentation, blogs and other sites. In
+your repository, add `.github/workflows/docs.yml`:
+
+```yaml
+name: docs
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  docs:
+    uses: Hexagon/ombryt/.github/workflows/docs.yml@v0
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      path: docs    # the directory with ombryt.toml, or a folder of markdown; "." is the whole repository
+```
+
+Pages that have never been checked often have a few broken links, and those stop the workflow. `ombryt build docs` lists
+them; `strict: false` under `with:` publishes anyway.
+
+Then pick "GitHub Actions" as the source under Settings → Pages. A custom domain is set there as well, with a
+`CNAME` DNS record pointing at `<user>.github.io`. (A `CNAME` file in the site is only read by branch-based Pages.)
+
+| Input | Default | |
+| ----- | ------- | - |
+| `path` | `docs` | the directory with `ombryt.toml`, or [a folder of markdown](/guide/docs-sites/#a-folder-you-already-have) |
+| `version` | `latest` | the ombryt version, such as `0.7.0` |
+| `strict` | `true` | fail on broken links |
+| `silent` | `false` | leave out the [recommendations](/guide/seo-and-ai/#recommendations) |
+| `deploy` | `true` | `false` builds (and checks) without deploying, for pull requests |
+| `url` | the site's | override `site.url`, e.g. for a preview. Without either, the address GitHub Pages has for the repository |
+
+With `deploy: false` the workflow is a check that the docs build, which suits pull requests:
+
+```yaml
+on: pull_request
+jobs:
+  docs:
+    uses: Hexagon/ombryt/.github/workflows/docs.yml@v0
+    with:
+      deploy: false
+```
+
+## A workflow of your own
+
+For workflows of your own, the `Hexagon/ombryt` action
+([Setup ombryt](https://github.com/marketplace/actions/setup-ombryt) on the GitHub Marketplace) installs a release,
+checks it against its checksums and its build provenance, and puts it on the `PATH`. This one does what the reusable
+workflow does, for you to change:
 
 ```yaml
 # .github/workflows/pages.yml
@@ -26,6 +81,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # for "Last updated"
       - uses: Hexagon/ombryt@v0
       - run: ombryt build --strict
       - uses: actions/upload-pages-artifact@v5
@@ -36,9 +93,18 @@ jobs:
         uses: actions/deploy-pages@v5
 ```
 
-`Hexagon/ombryt@v0` installs the latest release and checks it against its checksums and build provenance; see
-[its inputs](/guide/docs-sites/#only-installing-ombryt). Pick "GitHub Actions" as the source under Settings → Pages. For a custom domain, enter it there too, and point a
-`CNAME` DNS record for it at `<user>.github.io`. (A `CNAME` file in the site is only read by branch-based Pages.)
+| Input | Default | What it does |
+| ----- | ------- | ------------ |
+| `version` | `latest` | the version to install, such as `0.7.0` |
+| `verify-attestation` | `true` | check the build provenance with `gh attestation verify` |
+| `token` | `github.token` | the token `gh` uses for that check |
+
+The installed version is in the `version` output. It works on Linux (x64, ARM64), macOS (ARM64, x64) and Windows
+(x64) runners. A self-hosted runner needs `bash`, `curl`, `tar`, `sha256sum` or `shasum`,
+and `gh` unless `verify-attestation` is `false`.
+
+`@v0` follows the newest 0.x release, and before 1.0 a minor release can change behaviour; set `version` for builds
+that must not change.
 
 The run shows broken links as errors, which stop it, and [recommendations](/guide/seo-and-ai/#recommendations) as
 notices, which do not. `ombryt build --strict --silent` leaves the recommendations out.

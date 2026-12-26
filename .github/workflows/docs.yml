@@ -12,7 +12,7 @@ name: docs
 #       with:
 #         path: docs
 #
-# See https://ombryt.56k.guru/guide/docs-sites/.
+# See https://ombryt.56k.guru/guide/deploying/#github-pages.
 on:
   workflow_call:
     inputs:
