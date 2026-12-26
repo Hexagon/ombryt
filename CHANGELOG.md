@@ -22,6 +22,9 @@ its section, and puts the section in the release notes.
 - Docs theme: "On this page" also lists the headings one level down (`###`), indented, and marks the section that is
   being read. `toc_levels = [2]` under `[markdown]` keeps the list to one level. A site with a whole copy of `docs.css`
   needs the rules for `.toc li li a` and `.toc a[aria-current]`; one with its own `toc` block keeps its own list.
+- `ombryt serve` shows a build that failed in the browser: the error is laid over the open pages, and over one that
+  is opened while the build is broken, until a build works again. Before, it was only in the terminal, and the browser
+  kept showing the old page.
 
 ## 0.7.0 (2026-12-26)
 

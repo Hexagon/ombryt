@@ -15,6 +15,20 @@ use std::rc::Rc;
 
 pub const LIVE_PATH: &str = "/_ombryt/live";
 
+/// What `ombryt serve` adds to each page: load again after a build, and show over the page why a build failed.
+const LIVE_SCRIPT: &str = r#"{
+  const live = new EventSource("LIVE_PATH");
+  live.onmessage = () => location.reload();
+  live.addEventListener("failed", (e) => {
+    const box = document.getElementById("_ombryt_failed") || document.body.appendChild(document.createElement("pre"));
+    box.id = "_ombryt_failed";
+    box.setAttribute("role", "alert");
+    box.style.cssText = "position:fixed;inset:0;z-index:2147483647;margin:0;padding:2rem;overflow:auto;border:0;border-radius:0;background:#1c1b1f;color:#ffd9d9;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;cursor:pointer";
+    box.textContent = "The build failed. Below this is the site as it was last built; click to see it.\n\n" + e.data;
+    box.onclick = () => box.remove();
+  });
+}"#;
+
 #[derive(Debug, Default)]
 pub struct Processed {
     pub html: String,
@@ -400,9 +414,7 @@ pub fn process_html(
             if live {
                 el.on_end_tag(end_tag!(|end| {
                     end.before(
-                        &format!(
-                            "<script>new EventSource(\"{LIVE_PATH}\").onmessage = () => location.reload();</script>"
-                        ),
+                        &format!("<script>{}</script>", LIVE_SCRIPT.replace("LIVE_PATH", LIVE_PATH)),
                         ContentType::Html,
                     );
                     Ok(())
