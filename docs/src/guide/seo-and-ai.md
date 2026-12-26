@@ -19,6 +19,29 @@ the same markdown and front matter.
 
 A file of your own at the same path, or a tag that a template has written, always wins.
 
+## Recommendations
+
+`ombryt build` looks at the finished pages, and says where they do not follow common recommendations:
+
+```
+recommendation: 2 pages have no description of their own: src/install.md, src/usage.md; add description to the front matter
+```
+
+| It looks for | Recommended by |
+| ------------ | -------------- |
+| pages without a `<title>`, or with the same one as another page | [Google on titles](https://developers.google.com/search/docs/appearance/title-link) |
+| pages without a description, or with the site's (the front page may have that) | [Google on descriptions](https://developers.google.com/search/docs/appearance/snippet) |
+| articles in [JSON-LD](#json-ld) without an author | [Google on articles](https://developers.google.com/search/docs/appearance/structured-data/article) |
+| images without an `alt` attribute (`alt=""` is right for a decoration) | [Google on images](https://developers.google.com/search/docs/appearance/google-images) |
+
+Each kind is one line, with the first five files. They are advice: they do not count as warnings, and `--strict` does
+not fail on them. `ombryt build --silent` leaves them out, and still shows warnings such as broken links.
+`ombryt serve` does not show them. Pages with `robots: noindex` are not looked at.
+
+In GitHub Actions each line is also a notice on the page of the workflow run, and the run still passes. To turn them off
+there, add `--silent` to the build command, or `silent: true` under `with:` for the
+[reusable workflow](/guide/docs-sites/#publishing-with-github-actions).
+
 ## Markdown for AI agents
 
 ```toml

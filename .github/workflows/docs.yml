@@ -32,6 +32,10 @@ on:
         description: "Fail on broken internal links"
         type: boolean
         default: true
+      silent:
+        description: "Leave out the recommendations (needs ombryt 0.6.0 or later)"
+        type: boolean
+        default: false
       deploy:
         description: "Deploy to GitHub Pages (false: build and check only)"
         type: boolean
@@ -72,10 +76,12 @@ jobs:
         env:
           DIR: ${{ inputs.path }}
           STRICT: ${{ inputs.strict }}
+          SILENT: ${{ inputs.silent }}
           URL: ${{ inputs.url || steps.pages.outputs.base_url }}
         run: |
           set -- -C "$DIR" build
           [ "$STRICT" = true ] && set -- "$@" --strict
+          [ "$SILENT" = true ] && set -- "$@" --silent
           [ -n "$URL" ] && set -- "$@" --url "$URL"
           ombryt "$@"
       - if: inputs.deploy

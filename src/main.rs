@@ -44,6 +44,9 @@ enum Command {
         /// Fail on broken internal links.
         #[arg(long)]
         strict: bool,
+        /// Leave out the recommendations. Warnings, such as broken links, are still shown.
+        #[arg(long)]
+        silent: bool,
         /// Build for another URL than `site.url`, such as a preview.
         #[arg(long)]
         url: Option<String>,
@@ -113,10 +116,16 @@ fn run() -> Result<()> {
     let cli = Cli::parse();
     let root = |dir: Option<PathBuf>| dir.map(|d| cli.root.join(d)).unwrap_or_else(|| cli.root.clone());
     match cli.command {
-        Command::Build { dir, drafts, strict, url } => {
+        Command::Build { dir, drafts, strict, silent, url } => {
             let mut config = config::Config::load(&root(dir))?;
             config.build.strict_links |= strict;
             let report = build::build(&config, &build::Options { drafts, site_url: url, ..Default::default() })?;
+            if !silent {
+                for r in &report.recommendations {
+                    eprintln!("recommendation: {r}");
+                    build::notice(r);
+                }
+            }
             print_report(&report);
             print_note(&config);
         }

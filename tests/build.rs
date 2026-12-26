@@ -664,3 +664,58 @@ fn link_problems_name_the_file_and_the_line() {
     assert!(!ok && report.contains("::error file=docs/guide/use.md,line=6::no #nowhere in /#nowhere\n"), "{report}");
     assert!(report.contains("2 broken links:"), "{report}");
 }
+
+#[test]
+fn recommendations_are_no_errors_and_can_be_left_out() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let write = |path: &str, text: &str| std::fs::write(dir.join(path), text).unwrap();
+    std::fs::create_dir_all(dir.join("src/_includes")).unwrap();
+    let config =
+        "[site]\nurl = \"https://x.test\"\ntitle = \"X\"\ndescription = \"The site\"\n[metas]\njson_ld = true\n";
+    write("ombryt.toml", config);
+    write("src/_data.yaml", "layout: base.html\n");
+    let head = "<!doctype html><html><head>{% if title %}<title>{{ title }}</title>{% endif %}</head>";
+    write("src/_includes/base.html", &format!("{head}<body>{{{{ content | safe }}}}</body></html>"));
+    // The front page may have the site's description.
+    write("src/index.md", "---\ntitle: Home\n---\n![](a.png)\n");
+    write("src/a.png", "");
+    write("src/good.md", "---\ntitle: Good\ndescription: Good\ndate: 2026-01-01\nauthor: Ann\n---\n");
+    write("src/post.md", "---\ntitle: Same\ndescription: A post\ndate: 2026-01-01\n---\n");
+    write("src/other.md", "---\ntitle: Same\ndescription: Other\n---\n<img src=\"/a.png\">\n");
+    write("src/bare.md", "<svg><title>Icon</title></svg>\n");
+    write("src/hidden.md", "---\nrobots: noindex\n---\n<img src=\"/a.png\">\n");
+
+    let report = ombryt(dir, &["build", "--strict"]);
+    let lines: Vec<&str> = report.lines().filter(|l| l.starts_with("recommendation: ")).collect();
+    let has = |what: &str, files: &[&str]| {
+        let line = lines.iter().find(|l| l.contains(what)).unwrap_or_else(|| panic!("{what}: {report}"));
+        for file in ["index", "good", "post", "other", "bare", "hidden"] {
+            assert_eq!(line.contains(&format!("src/{file}.md")), files.contains(&file), "{file}: {line}");
+        }
+    };
+    has("2 pages share a <title>", &["post", "other"]);
+    has("1 page has no description", &["bare"]);
+    has("1 page is an article without an author", &["post"]);
+    has("1 page has an image without alt", &["other"]);
+    assert!(!report.contains("warning"), "{report}");
+
+    // In GitHub Actions they are also notices, without --silent.
+    let actions = |args: &[&str]| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ombryt"));
+        let out = command.arg("-C").arg(dir).args(args).env("GITHUB_ACTIONS", "true").output().unwrap();
+        assert!(out.status.success());
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    assert_eq!(actions(&["build", "--strict"]).matches("::notice title=ombryt::1 page ").count(), 3);
+    assert!(!actions(&["build", "--strict", "--silent"]).contains("::notice"));
+
+    // Broken links are still shown.
+    write("src/good.md", "---\ntitle: Good\ndescription: Good\n---\n[x](/nowhere/)\n");
+    let report = ombryt(dir, &["build", "--silent"]);
+    assert!(!report.contains("recommendation") && report.contains("broken link /nowhere/"), "{report}");
+
+    // The site's author is the author of its articles.
+    write("ombryt.toml", &config.replace("[metas]", "author = { name = \"Me\" }\n[metas]"));
+    assert!(!ombryt(dir, &["build"]).contains("without an author"));
+}

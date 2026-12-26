@@ -82,6 +82,9 @@ warning: docs/guide/use.md:12: broken link missing.md
 A problem names the file it is in, and the first line that has the link. A link that a layout makes has no line. In
 GitHub Actions the problems are annotations too, so a pull request shows them where they are.
 
+`ombryt build` also gives [recommendations](/guide/seo-and-ai/#recommendations), such as a description for each page.
+They are never errors.
+
 ## Live reload
 
 `ombryt serve` adds a small script to each page that reloads it after a rebuild. Nothing is added by

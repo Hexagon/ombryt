@@ -11,7 +11,7 @@ use crate::util::{json_str, slugify};
 use anyhow::{Context, Result, bail};
 use rayon::prelude::*;
 use serde_json::{Map, Value as Json};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -30,6 +30,8 @@ pub struct Report {
     pub pages: usize,
     pub assets: usize,
     pub warnings: Vec<String>,
+    /// What the pages could do better for search engines and screen readers. Never an error.
+    pub recommendations: Vec<String>,
     pub elapsed: Duration,
 }
 
@@ -197,6 +199,66 @@ fn render_page(tpl: &Templates, entry: &Entry, page: &Page) -> Result<String> {
 
 use minijinja::Value;
 
+/// The source file of a page, as a path from where ombryt runs.
+fn source_path(config: &Config, page: &Page) -> String {
+    let path = config.src_dir().join(&page.src);
+    let path: PathBuf = path.components().filter(|c| !matches!(c, std::path::Component::CurDir)).collect();
+    path.to_string_lossy().replace('\\', "/")
+}
+
+/// Recommendations for the finished pages, one for each kind however many pages it is about. Pages made for
+/// directories without an index are left out: they have no file to change.
+fn recommend(config: &Config, pages: &[Page], processed: &[Option<Processed>]) -> Vec<String> {
+    let checked: Vec<(&Page, &output::Advice)> = pages
+        .iter()
+        .zip(processed)
+        .filter(|(p, _)| !p.generated)
+        .filter_map(|(p, x)| Some((p, &x.as_ref()?.advice)))
+        .collect();
+    let mut titles: HashMap<&str, HashSet<&str>> = HashMap::new();
+    for (p, a) in &checked {
+        if let Some(title) = a.title.as_deref().filter(|t| !t.is_empty()) {
+            titles.entry(title).or_default().insert(p.url());
+        }
+    }
+    let shared = |a: &output::Advice| a.title.as_deref().and_then(|t| titles.get(t)).is_some_and(|urls| urls.len() > 1);
+    let mut out = Vec::new();
+    let mut add = |has: &dyn Fn(&output::Advice) -> bool, one: &str, many: &str, fix: &str| {
+        // A taxonomy makes many pages from one file.
+        let files: BTreeSet<String> =
+            checked.iter().filter(|(_, a)| has(a)).map(|(p, _)| source_path(config, p)).collect();
+        if files.is_empty() {
+            return;
+        }
+        let what = if files.len() == 1 { format!("1 page {one}") } else { format!("{} pages {many}", files.len()) };
+        let named: Vec<&str> = files.iter().take(5).map(String::as_str).collect();
+        let more = files.len() - named.len();
+        let more = if more > 0 { format!(" and {more} more") } else { String::new() };
+        out.push(format!("{what}: {}{more}; {fix}", named.join(", ")));
+    };
+    add(&|a| a.title.as_deref() == Some(""), "has no <title>", "have no <title>", "add one in the layout");
+    add(&shared, "shares its <title> with another", "share a <title> with another", "give each its own title");
+    add(
+        &|a| a.no_description,
+        "has no description of its own",
+        "have no description of their own",
+        "add description to the front matter",
+    );
+    add(
+        &|a| a.no_author,
+        "is an article without an author",
+        "are articles without an author",
+        "set author under [site] in ombryt.toml, or in the front matter",
+    );
+    add(
+        &|a| a.no_alt,
+        "has an image without alt",
+        "have images without alt",
+        "describe the image, or write alt=\"\" for a decoration",
+    );
+    out
+}
+
 /// Where a link of a page is in its source: the file, as a path from where ombryt runs, and the first line that has
 /// the link or its `#fragment` (0 when none has, as for a link that a layout makes). `None` for a page without a file.
 fn place(config: &Config, page: &Page, link: &str) -> Option<(String, usize)> {
@@ -205,18 +267,32 @@ fn place(config: &Config, page: &Page, link: &str) -> Option<(String, usize)> {
     let fragment = link.find('#').map(|i| &link[i..]).filter(|f| f.len() > 1);
     let line = |needle: &str| text.lines().position(|l| l.contains(needle)).map(|i| i + 1);
     let line = line(link).or_else(|| fragment.and_then(line)).unwrap_or(0);
-    let path: PathBuf = path.components().filter(|c| !matches!(c, std::path::Component::CurDir)).collect();
-    Some((path.to_string_lossy().replace('\\', "/"), line))
+    Some((source_path(config, page), line))
+}
+
+/// In GitHub Actions, a recommendation is also a notice on the run's page. It is about many files, so it is on none.
+pub fn notice(message: &str) {
+    if in_actions() {
+        println!("::notice title=ombryt::{}", escape(message));
+    }
+}
+
+fn in_actions() -> bool {
+    std::env::var("GITHUB_ACTIONS").is_ok_and(|v| v == "true")
+}
+
+/// The text of a workflow command.
+fn escape(s: &str) -> String {
+    s.replace('%', "%25").replace('\r', "%0D").replace('\n', "%0A")
 }
 
 /// In GitHub Actions, a problem in a file of the repository is also shown at its line in the pull request.
 fn annotate(level: &str, file: &str, line: usize, message: &str) {
-    if std::env::var("GITHUB_ACTIONS").is_ok_and(|v| v == "true")
+    if in_actions()
         && let Ok(root) = Path::new(&std::env::var("GITHUB_WORKSPACE").unwrap_or_default()).canonicalize()
         && let Ok(path) = Path::new(file).canonicalize()
         && let Ok(path) = path.strip_prefix(root)
     {
-        let escape = |s: &str| s.replace('%', "%25").replace('\r', "%0D").replace('\n', "%0A");
         let file = escape(&path.to_string_lossy().replace('\\', "/")).replace(':', "%3A").replace(',', "%2C");
         let line = if line > 0 { format!(",line={line}") } else { String::new() };
         println!("::{level} file={file}{line}::{}", escape(message));
@@ -469,7 +545,8 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
         output::write(&out, "sitemap.xml", output::sitemap(config, &html).as_bytes())?;
     }
 
-    // 6. Links.
+    // 6. Recommendations and links.
+    let recommendations = recommend(config, &pages, &processed);
     let mut ids: HashMap<String, HashSet<String>> = HashMap::new();
     let mut page_links: Vec<(String, Vec<String>)> = Vec::new();
     for (p, proc) in pages.iter().zip(processed) {
@@ -512,7 +589,7 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     warnings.extend(broken);
 
     crate::highlight::sweep();
-    Ok(Report { pages: pages.len(), assets: source.assets.len(), warnings, elapsed: start.elapsed() })
+    Ok(Report { pages: pages.len(), assets: source.assets.len(), warnings, recommendations, elapsed: start.elapsed() })
 }
 
 /// The directories and files a build reads, for the watcher.
