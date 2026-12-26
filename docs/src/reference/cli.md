@@ -15,16 +15,18 @@ be [a plain folder of markdown](/guide/docs-sites/#a-folder-you-already-have): `
 ## build
 
 ```sh
-ombryt build [dir] [--drafts] [--strict] [--url <url>]
+ombryt build [dir] [--drafts] [--strict] [--silent] [--url <url>]
 ```
 
 Builds the site into the output directory, which is emptied first. Prints the number of pages and files, the time
-it took, and link warnings.
+it took, warnings such as broken links, and
+[recommendations](/guide/seo-and-ai/#recommendations).
 
 | Option | |
 | ------ | - |
 | `--drafts` | include pages with `draft: true` |
 | `--strict` | fail on broken internal links, on taxonomy terms whose pages clash, and on blocks that the theme does not have |
+| `--silent` | leave out the recommendations; warnings are still shown |
 | `--url <url>` | build for another URL than `site.url`, such as a preview |
 
 The exit code is 0 on success and 1 on any error.

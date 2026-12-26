@@ -8,6 +8,9 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- `ombryt build` gives [recommendations](https://ombryt.56k.guru/guide/seo-and-ai/#recommendations): pages without a
+  title or description of their own, articles without an author, and images without `alt`. They are not warnings, and
+  `--strict` does not fail on them, so a site that builds today still does. `--silent` leaves them out.
 - The README, the front page of the documentation, `ombryt --help` and the descriptions of the packages say that ombryt
   is for documentation, blogs and other websites, where 0.5.0 named only the `docs/` folder. Nothing changes in what
   ombryt does.

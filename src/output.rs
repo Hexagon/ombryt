@@ -6,9 +6,9 @@ use crate::links::map_srcset;
 use crate::render::{Entry, Search, format_date};
 use crate::util::{escape_xml, json_str, one_line, strip_tags};
 use lol_html::html_content::ContentType;
-use lol_html::{RewriteStrSettings, element, end_tag, rewrite_str};
+use lol_html::{RewriteStrSettings, element, end_tag, rewrite_str, text};
 use serde_json::{Map, Value as Json};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
@@ -20,6 +20,20 @@ pub struct Processed {
     pub html: String,
     pub links: Vec<String>,
     pub ids: HashSet<String>,
+    pub advice: Advice,
+}
+
+/// What a page lacks that search engines and screen readers are recommended to get, from its finished HTML.
+/// All `None` and `false` for a page that search engines are asked to leave out.
+#[derive(Debug, Default)]
+pub struct Advice {
+    /// The text of `<title>`, empty without one.
+    pub title: Option<String>,
+    pub no_description: bool,
+    /// An article in JSON-LD without an author.
+    pub no_author: bool,
+    /// An `<img>` without an `alt` attribute. `alt=""` is right for a decoration.
+    pub no_alt: bool,
 }
 
 /// Reads a site-relative file for inlining: from the output (already copied assets) or the source directory.
@@ -120,6 +134,19 @@ pub fn noindex(data: &Map<String, Json>) -> bool {
     robots(data).is_some_and(|r| r.contains("noindex"))
 }
 
+/// Who wrote an article, for JSON-LD: the page's `author`, a name or `{ name, url }`, or else the site's.
+fn article_author(config: &Config, data: &Map<String, Json>) -> Option<Json> {
+    use serde_json::json;
+    match data.get("author") {
+        // The site's address belongs to the site's author only.
+        Some(Json::String(name)) if config.site.author.as_ref().is_none_or(|a| a.name != *name) => {
+            Some(json!({"@type": "Person", "name": name}))
+        }
+        Some(Json::Object(a)) => Some(json!({"@type": "Person", "name": a.get("name"), "url": a.get("url")})),
+        _ => config.site.author.as_ref().map(|a| json!({"@type": "Person", "name": a.name, "url": a.url})),
+    }
+}
+
 /// The page as schema.org JSON-LD: the site on its front page, an article for a page with a `date`,
 /// the page and its `updated` for others, and the `trail` of pages
 /// above it (title and URL, from the top). Empty when there is nothing to say.
@@ -134,15 +161,7 @@ fn json_ld(config: &Config, data: &Map<String, Json>, trail: &[(String, String)]
             json!({"@type": "WebSite", "name": config.site.title, "url": url, "description": meta("description")}),
         );
     } else if let Some(date) = meta("article:published_time") {
-        // The page's `author` is a name or `{ name, url }`; the site's address belongs to the site's author only.
         let site = config.site.author.as_ref().map(|a| json!({"@type": "Person", "name": a.name, "url": a.url}));
-        let author = match data.get("author") {
-            Some(Json::String(name)) if config.site.author.as_ref().is_none_or(|a| a.name != *name) => {
-                Some(json!({"@type": "Person", "name": name}))
-            }
-            Some(Json::Object(a)) => Some(json!({"@type": "Person", "name": a.get("name"), "url": a.get("url")})),
-            _ => site.clone(),
-        };
         // Tags that a feed does not list as categories are for the site itself, not for readers.
         let internal = |tag: &String| config.feeds.iter().any(|f| f.exclude_tags.contains(tag));
         let tags = data.get("tags").and_then(Json::as_array).into_iter().flatten().map(json_str);
@@ -156,7 +175,7 @@ fn json_ld(config: &Config, data: &Map<String, Json>, trail: &[(String, String)]
             "dateModified": meta("article:modified_time").unwrap_or(date),
             "image": meta("og:image"),
             "keywords": keywords.join(", "),
-            "author": author,
+            "author": article_author(config, data),
             "publisher": site,
         }));
     } else if let Some(updated) = data.get("updated") {
@@ -237,7 +256,7 @@ fn with_base(config: &Config, files: &HashSet<String>, link: &str) -> Option<Str
 ///   `<head>`, except those the page already has;
 /// - links from the root get the path of `site.url`, if it has one and they lead to one of `files`;
 /// - with `live`, the live-reload script is added to `<body>`;
-/// - links and element ids are collected for the link check.
+/// - links and element ids are collected for the link check, and what the page lacks for the recommendations.
 pub fn process_html(
     config: &Config,
     data: &Map<String, Json>,
@@ -248,7 +267,9 @@ pub fn process_html(
 ) -> anyhow::Result<Processed> {
     let links = Rc::new(RefCell::new(Vec::<String>::new()));
     let ids = Rc::new(RefCell::new(HashSet::<String>::new()));
-    let present = Rc::new(RefCell::new(HashSet::<String>::new()));
+    let present = Rc::new(RefCell::new(HashMap::<String, String>::new()));
+    let titles = Rc::new(RefCell::new(Vec::<String>::new()));
+    let no_alt = Rc::new(Cell::new(false));
     let on = config.metas.enabled && data.get("metas") != Some(&Json::Bool(false));
     let metas = if on { meta_tags(config, data) } else { vec![] };
     let page_url = data.get("url").and_then(Json::as_str).unwrap_or("/");
@@ -270,7 +291,27 @@ pub fn process_html(
 
     let (l1, l2, i1) = (links.clone(), links.clone(), ids.clone());
     let (p1, p2, p3) = (present.clone(), present.clone(), present.clone());
+    let article = ld.contains("\"@type\":\"BlogPosting\"");
+    let own_description = metas.iter().find(|(_, key, _)| key == "description").map(|(_, _, v)| v.clone());
+    let (t1, t2, a1) = (titles.clone(), titles.clone(), no_alt.clone());
     let settings = RewriteStrSettings::new()
+        .append_element_content_handler(element!("title", move |_| {
+            t1.borrow_mut().push(String::new());
+            Ok(())
+        }))
+        .append_element_content_handler(text!("title", move |chunk| {
+            if let Some(title) = t2.borrow_mut().last_mut() {
+                title.push_str(chunk.as_str());
+            }
+            Ok(())
+        }))
+        .append_element_content_handler(element!("img:not([alt])", move |el| {
+            let is = |attr: &str, values: &[&str]| el.get_attribute(attr).is_some_and(|v| values.contains(&v.as_str()));
+            if !is("aria-hidden", &["true"]) && !is("role", &["none", "presentation"]) {
+                a1.set(true);
+            }
+            Ok(())
+        }))
         .append_element_content_handler(element!("link[rel=stylesheet][inline][href]", |el| {
             if let Some(css) = read_local(config, &el.get_attribute("href").unwrap_or_default()) {
                 if css.trim().is_empty() {
@@ -324,13 +365,13 @@ pub fn process_html(
         .append_element_content_handler(element!("meta", move |el| {
             for attr in ["name", "property"] {
                 if let Some(v) = el.get_attribute(attr) {
-                    p1.borrow_mut().insert(v);
+                    p1.borrow_mut().insert(v, el.get_attribute("content").unwrap_or_default());
                 }
             }
             Ok(())
         }))
         .append_element_content_handler(element!("head link[rel=canonical]", move |_| {
-            p3.borrow_mut().insert("canonical".into());
+            p3.borrow_mut().insert("canonical".into(), String::new());
             Ok(())
         }))
         .append_element_content_handler(element!("head", move |el| {
@@ -341,11 +382,11 @@ pub fn process_html(
                 let present = present.borrow();
                 let mut tags = String::new();
                 for (attr, key, value) in &metas {
-                    if !present.contains(key) {
+                    if !present.contains_key(key) {
                         tags += &format!("<meta {attr}=\"{key}\" content=\"{}\">\n", escape_xml(value));
                     }
                 }
-                if !present.contains("canonical") {
+                if !present.contains_key("canonical") {
                     tags += &canonical;
                 }
                 tags += &head;
@@ -372,7 +413,20 @@ pub fn process_html(
     let html = rewrite_str(html, settings)?;
     let links = links.borrow().clone();
     let ids = ids.borrow().clone();
-    Ok(Processed { html, links, ids })
+    let present = present.borrow();
+    let mut advice = Advice::default();
+    if !noindex && !present.get("robots").is_some_and(|r| r.contains("noindex")) {
+        // The page's own `<title>` is the first; those after it are in SVG images.
+        advice.title = Some(titles.borrow().first().map(|t| one_line(t)).unwrap_or_default());
+        // The site's description stands in for a missing one, and is right for the front page only.
+        let description = present.get("description").cloned().or(own_description).unwrap_or_default();
+        let shared = [inline_text(config, &config.site.description), escape_xml(&config.site.description)];
+        advice.no_description = description.trim().is_empty() || page_url != "/" && shared.contains(&description);
+        let named = |a: Json| a.get("name").and_then(Json::as_str).is_some_and(|name| !name.trim().is_empty());
+        advice.no_author = article && !article_author(config, data).is_some_and(named);
+        advice.no_alt = no_alt.get();
+    }
+    Ok(Processed { html, links, ids, advice })
 }
 
 /// The page at an old address of `page` (`aliases`): it sends the reader on, and tells search engines where the page
