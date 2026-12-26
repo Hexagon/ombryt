@@ -89,6 +89,8 @@ mark { background: #e8ac4c55; color: inherit; }
 .side li a, .toc li a { display: block; padding: 0.15rem 0; color: var(--fg); text-decoration: none; }
 .side a[aria-current] { color: var(--accent); font-weight: 600; }
 .toc li a { color: var(--muted); }
+.toc li li a { padding-left: 0.9rem; font-size: 0.95em; }
+.toc a[aria-current] { color: var(--fg); font-weight: 600; }
 article h1 { font-size: 2.1rem; line-height: 1.2; margin-top: 0.5rem; }
 article h2 { margin-top: 2.4rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
 .anchor { color: var(--line); text-decoration: none; margin-left: 0.3rem; }

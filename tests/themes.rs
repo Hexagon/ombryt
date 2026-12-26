@@ -153,6 +153,20 @@ fn landmarks_and_labels() {
 }
 
 #[test]
+fn on_this_page_has_two_levels() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    write(dir, "src/long.md", "---\ntitle: Long\n---\n\n## One\n\n### Inside\n\n#### Deeper\n\n## Two\n");
+    build(dir);
+    let html = std::fs::read_to_string(dir.join("_site/long/index.html")).unwrap();
+    let toc = html.split("class=\"toc\"").nth(1).unwrap().split("</nav>").next().unwrap();
+    let list =
+        "<li><a href=\"#one\">One</a><ul><li><a href=\"#inside\">Inside</a></li></ul></li><li><a href=\"#two\">Two</a>";
+    assert!(toc.contains(list) && !toc.contains("Deeper"), "{toc}");
+}
+
+#[test]
 fn the_copy_button_can_be_turned_off() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();

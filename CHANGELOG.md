@@ -19,6 +19,9 @@ its section, and puts the section in the release notes.
   choose a result, which a screen reader names, and Enter opens it. With more than eight results there is a "Show more"
   button, and the count says how many there are. A site with a whole copy of `docs.css` needs the rules for
   `#results a[aria-selected="true"]` and `#results button`.
+- Docs theme: "On this page" also lists the headings one level down (`###`), indented, and marks the section that is
+  being read. `toc_levels = [2]` under `[markdown]` keeps the list to one level. A site with a whole copy of `docs.css`
+  needs the rules for `.toc li li a` and `.toc a[aria-current]`; one with its own `toc` block keeps its own list.
 
 ## 0.7.0 (2026-12-26)
 
