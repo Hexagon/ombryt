@@ -6,11 +6,12 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
-## Unreleased
+## 0.6.0 (2026-12-26)
 
 - `ombryt build` gives [recommendations](https://ombryt.56k.guru/guide/seo-and-ai/#recommendations): pages without a
   title or description of their own, articles without an author, and images without `alt`. They are not warnings, and
-  `--strict` does not fail on them, so a site that builds today still does. `--silent` leaves them out.
+  `--strict` does not fail on them, so a site that builds today still does. In GitHub Actions they are also notices on
+  the run. `--silent` leaves them out, as does `silent: true` for the reusable workflow.
 - The README, the front page of the documentation, `ombryt --help` and the descriptions of the packages say that ombryt
   is for documentation, blogs and other websites, where 0.5.0 named only the `docs/` folder. Nothing changes in what
   ombryt does.

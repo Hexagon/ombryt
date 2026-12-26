@@ -700,6 +700,16 @@ fn recommendations_are_no_errors_and_can_be_left_out() {
     has("1 page has an image without alt", &["other"]);
     assert!(!report.contains("warning"), "{report}");
 
+    // In GitHub Actions they are also notices, without --silent.
+    let actions = |args: &[&str]| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ombryt"));
+        let out = command.arg("-C").arg(dir).args(args).env("GITHUB_ACTIONS", "true").output().unwrap();
+        assert!(out.status.success());
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    assert_eq!(actions(&["build", "--strict"]).matches("::notice title=ombryt::1 page ").count(), 3);
+    assert!(!actions(&["build", "--strict", "--silent"]).contains("::notice"));
+
     // Broken links are still shown.
     write("src/good.md", "---\ntitle: Good\ndescription: Good\n---\n[x](/nowhere/)\n");
     let report = ombryt(dir, &["build", "--silent"]);

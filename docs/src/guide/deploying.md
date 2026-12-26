@@ -39,6 +39,9 @@ jobs:
 [its inputs](/guide/docs-sites/#only-installing-ombryt). Pick "GitHub Actions" as the source under Settings → Pages. For a custom domain, enter it there too, and point a
 `CNAME` DNS record for it at `<user>.github.io`. (A `CNAME` file in the site is only read by branch-based Pages.)
 
+The run shows broken links as errors, which stop it, and [recommendations](/guide/seo-and-ai/#recommendations) as
+notices, which do not. `ombryt build --strict --silent` leaves the recommendations out.
+
 ## A site under a path
 
 A project site on GitHub Pages is at `https://<user>.github.io/<repo>/`. Set that as the site's URL:
@@ -64,7 +67,7 @@ Their build machines have Node, so there is nothing to install:
 | Vercel (preset "Other") | `npx --yes ombryt build --strict` | `_site` |
 
 If the site is not at the top of the repository, set the host's root directory (Netlify: base directory) to the
-directory with `ombryt.toml`. `npx --yes ombryt@0.5.0` stays on one version.
+directory with `ombryt.toml`. `npx --yes ombryt@0.6.0` stays on one version.
 
 Read the Docs builds with Python, and takes the site from a directory of its own:
 

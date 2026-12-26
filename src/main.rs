@@ -123,6 +123,7 @@ fn run() -> Result<()> {
             if !silent {
                 for r in &report.recommendations {
                     eprintln!("recommendation: {r}");
+                    build::notice(r);
                 }
             }
             print_report(&report);

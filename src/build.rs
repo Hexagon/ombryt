@@ -270,14 +270,29 @@ fn place(config: &Config, page: &Page, link: &str) -> Option<(String, usize)> {
     Some((source_path(config, page), line))
 }
 
+/// In GitHub Actions, a recommendation is also a notice on the run's page. It is about many files, so it is on none.
+pub fn notice(message: &str) {
+    if in_actions() {
+        println!("::notice title=ombryt::{}", escape(message));
+    }
+}
+
+fn in_actions() -> bool {
+    std::env::var("GITHUB_ACTIONS").is_ok_and(|v| v == "true")
+}
+
+/// The text of a workflow command.
+fn escape(s: &str) -> String {
+    s.replace('%', "%25").replace('\r', "%0D").replace('\n', "%0A")
+}
+
 /// In GitHub Actions, a problem in a file of the repository is also shown at its line in the pull request.
 fn annotate(level: &str, file: &str, line: usize, message: &str) {
-    if std::env::var("GITHUB_ACTIONS").is_ok_and(|v| v == "true")
+    if in_actions()
         && let Ok(root) = Path::new(&std::env::var("GITHUB_WORKSPACE").unwrap_or_default()).canonicalize()
         && let Ok(path) = Path::new(file).canonicalize()
         && let Ok(path) = path.strip_prefix(root)
     {
-        let escape = |s: &str| s.replace('%', "%25").replace('\r', "%0D").replace('\n', "%0A");
         let file = escape(&path.to_string_lossy().replace('\\', "/")).replace(':', "%3A").replace(',', "%2C");
         let line = if line > 0 { format!(",line={line}") } else { String::new() };
         println!("::{level} file={file}{line}::{}", escape(message));

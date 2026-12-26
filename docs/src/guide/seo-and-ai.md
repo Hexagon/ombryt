@@ -38,6 +38,10 @@ Each kind is one line, with the first five files. They are advice: they do not c
 not fail on them. `ombryt build --silent` leaves them out, and still shows warnings such as broken links.
 `ombryt serve` does not show them. Pages with `robots: noindex` are not looked at.
 
+In GitHub Actions each line is also a notice on the page of the workflow run, and the run still passes. To turn them off
+there, add `--silent` to the build command, or `silent: true` under `with:` for the
+[reusable workflow](/guide/docs-sites/#publishing-with-github-actions).
+
 ## Markdown for AI agents
 
 ```toml
