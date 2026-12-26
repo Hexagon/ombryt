@@ -6,6 +6,13 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
+## Unreleased
+
+- Docs theme: a site with many pages builds faster. The navigation's order is worked out once and not for every page:
+  905 pages (hatch's documentation eight times) take 1 s where they took 4.4, and 1 809 pages 2.4 s where they took 23.
+  The pages are the same. Templates have it as `search.tree(query, parent, key, sort, depth)`, see
+  [Functions and globals](https://ombryt.56k.guru/reference/filters/#functions-and-globals).
+
 ## 0.7.0 (2026-12-26)
 
 - A new built-in theme, [`product`](https://ombryt.56k.guru/guide/product-sites/), for the site of a product or project.

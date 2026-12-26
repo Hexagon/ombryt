@@ -48,6 +48,7 @@ Dates are in UTC.
 | `search.page(query, sort)` | the first of them |
 | `search.next(url, query, sort)` | the page after `url` in that list |
 | `search.previous(url, query, sort)` | the page before it |
+| `search.tree(query, parent, key, sort, depth)` | the pages of a navigation in its order: those matching `query` that have no `parent` field, each followed by the pages whose `parent` is its `key` field, for `depth` levels (3 if not given). Pages without a title are left out. The list also has `.next(url)`, `.previous(url)` and `.find(field, value)`, the first page with that value |
 | `search.values(key, query, exclude)` | distinct values of `key`, with counts: `[{name, count}]` |
 | `search.tags(query, exclude)` | the same for `tags` |
 

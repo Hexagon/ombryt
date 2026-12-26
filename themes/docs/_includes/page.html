@@ -7,19 +7,15 @@ layout: base.html
 {%- set key = "url" if site.infer else "title" -%}
 {%- set order = "nav_order src" if site.infer else "nav_order title" -%}
 {%- set depth = 99 if site.infer else 3 -%}
-{%- set ns = namespace(flat=[]) -%}
 {%- set top = search.pages("nav_exclude!=true " ~ by ~ "=", order) -%}
-{%- for p in top if p.title recursive -%}
-  {%- set ns.flat = ns.flat + [p] -%}
-  {%- if loop.depth < depth %}{{ loop(search.pages('nav_exclude!=true ' ~ by ~ '="' ~ p[key] ~ '"', order)) }}{% endif -%}
-{%- endfor -%}
+{%- set ns = namespace(flat=search.tree("nav_exclude!=true", by, key, order, depth)) -%}
 {#- With many pages, a section is folded unless it is on the way to this page (or has nav_open). Below the first
     level, the pages of a folded section are left out: its link leads to where they are shown. -#}
 {%- set fold = nav_fold if nav_fold is defined else ns.flat | length > 30 -%}
 {%- set path = namespace(keys=[url if site.infer else title], next=parent_url if site.infer else parent) -%}
 {%- for _ in range(10) if fold and path.next -%}
   {%- set path.keys = path.keys + [path.next] -%}
-  {%- set page = ns.flat | selectattr(key, "eq", path.next) | first -%}
+  {%- set page = ns.flat.find(key, path.next) -%}
   {%- set path.next = page[by] if page else "" -%}
 {%- endfor -%}
 <div class="doc">
@@ -64,7 +60,7 @@ layout: base.html
       {#- The pages above this one, from the top. A parent that is not in the navigation is shown as text. #}
       {%- set up = namespace(pages=[], next=parent_url if site.infer else parent) %}
       {%- for _ in range(10) if up.next %}
-        {%- set page = ns.flat | selectattr(key, "eq", up.next) | first %}
+        {%- set page = ns.flat.find(key, up.next) %}
         {%- if page %}{% set up.pages = [page] + up.pages %}{% endif %}
         {%- set up.next = page[by] if page else "" %}
       {%- endfor %}
@@ -81,14 +77,10 @@ layout: base.html
       {% block updated %}{% if updated %}<p class="updated">Last updated <time datetime="{{ updated }}">{{ updated | date("HUMAN_DATE") }}</time></p>{% endif %}{% endblock %}
     </article>
     {% block pager %}<nav class="pager" aria-label="Previous and next page">
-      {%- set ns2 = namespace(prev=none, next=none, seen=false) %}
-      {%- for p in ns.flat %}
-        {%- if ns2.seen and ns2.next is none %}{% set ns2.next = p %}{% endif %}
-        {%- if p.url == url %}{% set ns2.seen = true %}{% endif %}
-        {%- if not ns2.seen %}{% set ns2.prev = p %}{% endif %}
-      {%- endfor %}
-      {%- if ns2.seen and ns2.prev %}<a href="{{ ns2.prev.url }}">← {{ ns2.prev.nav_title or ns2.prev.title }}</a>{% else %}<span></span>{% endif %}
-      {%- if ns2.next %}<a href="{{ ns2.next.url }}">{{ ns2.next.nav_title or ns2.next.title }} →</a>{% endif %}
+      {%- set prev = ns.flat.previous(url) %}
+      {%- set next = ns.flat.next(url) %}
+      {%- if prev %}<a href="{{ prev.url }}">← {{ prev.nav_title or prev.title }}</a>{% else %}<span></span>{% endif %}
+      {%- if next %}<a href="{{ next.url }}">{{ next.nav_title or next.title }} →</a>{% endif %}
     </nav>{% endblock %}
   </main>
   {%- block toc %}{% if toc | length > 1 and not hide_toc %}
