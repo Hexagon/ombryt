@@ -324,7 +324,7 @@ checks it against its checksums and its build provenance, and puts it on the `PA
 
 ```yaml
 steps:
-  - uses: actions/checkout@v4
+  - uses: actions/checkout@v7
     with:
       fetch-depth: 0   # for "Last updated"
   - uses: Hexagon/ombryt@v0
