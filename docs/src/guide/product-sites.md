@@ -1,20 +1,30 @@
 ---
 title: Product sites
-description: The built-in product theme makes a front page with features, screenshots and questions from data, next to the documentation.
+seo_title: "Product sites: a landing page and documentation from markdown · ombryt"
+description: Make a product's landing page and its documentation as one static site, from markdown. Features, screenshots, questions and a call to action.
 parent: Documentation sites
 nav_order: 1
 ---
 
-The `product` theme is for the site of an app, a library or another project: a front page that shows what it is, and
-its guides and documentation. [See an example](//ombryt.56k.guru/examples/product/), which is what this makes:
+A site for an app, a library or another project usually has two parts: a front page that shows what it is, and its
+guides and documentation. In ombryt they are one site with one theme, and each page says which kind it is with
+`layout`:
+
+| Page | Layout |
+| ---- | ------ |
+| the front page (landing page), with features, screenshots and questions | `layout: product.html` |
+| documentation, with the navigation at the side | `page.html`, which pages have without a `layout` |
+
+To begin with a whole site, which you can [see here in every theme](//ombryt.56k.guru/examples/product/):
 
 ```sh
 ombryt init my-site --theme product
 ```
 
-It is [the docs theme](/guide/docs-sites/) with a front page. The navigation, search, colours, fields and blocks of the
-docs theme are the same, so a site on that theme can change to this one with `theme = "product"` and then get its front
-page.
+A site on [the docs theme](/guide/docs-sites/), or on [another built-in one](/themes/), already has the layout: write
+[a front page](#the-front-page) as below. No setting has to change, and the page has the theme's colours and fonts.
+
+![The front page of the same product in six themes, light and dark: docs, book, slate, terminal, contrast and compact.](../product-themes.png)
 
 ## The front page
 
@@ -88,7 +98,7 @@ with an `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">`. Icons are d
 ```
 
 The section's title and text are above it. `src/_includes/section-numbers.md` is the same as markdown, for the search
-and for AI agents; without it, they get the title and the text only. A file with the name of one of the theme's types, such as
+and for AI agents; without it, they get the title and the text only. A file with the name of one of the types above, such as
 `section-faq.html`, replaces that one.
 
 ### Images
@@ -105,7 +115,7 @@ In `src/_data.yaml`:
 | Field | |
 | ----- | - |
 | `cta` | a last call to action above the footer: `{ title, text, actions }`. `cta: false` in a page leaves it out |
-| `favicon` | the address of the icon, which is then also shown next to the site's title in the header |
+| `favicon` | the address of the icon. With `theme = "product"` it is also shown next to the site's title in the header |
 | `version` | the current version, such as `1.2.0`. Shown in a badge or a button that has `version: true` |
 | `github` | `owner/repository`, see below |
 
@@ -118,8 +128,8 @@ With `github: owner/repository`, the reader's browser asks GitHub's API for the 
 `1.0.0-rc.1`. A button with `stars: true` shows the number of stars. Without an answer, the page shows `version` and no
 stars.
 
-It is a request to another host from your readers, so say so if your site has a privacy policy. Without `github`, the
-theme makes none.
+It is a request to another host from your readers, so say so if your site has a privacy policy. Without `github`, there
+is none.
 
 ## Search engines
 
@@ -160,7 +170,7 @@ For code blocks alone, use [the docs theme's tabs](/guide/docs-sites/#tabs-for-c
 
 ## Colours and templates
 
-The [docs theme's variables](/guide/docs-sites/#colours-and-fonts) work here, in `src/theme/custom.css`. This theme has
+The [docs theme's variables](/guide/docs-sites/#colours-and-fonts) work here, in `src/theme/custom.css`, and there are
 four more:
 
 | Variable | |
@@ -170,6 +180,10 @@ four more:
 | `--on-accent` | the text on the button that stands out, which has the background `--accent` |
 | `--product-width` | the width of the sections |
 
+The first three are made from the theme's own colours unless you set them. The stylesheet and the script of the layout,
+`theme/product.css` and `theme/product.js`, are only on pages that need them: those with the layout, `cta`, `lead`,
+[panels](#panels-in-the-text) or cards. `product_styles: true` in `src/_data.yaml` has them on every page.
+
 The cards can be used in other pages too, such as in a `.jinja` page that lists the guides. The numbers are the level of
 the headings and the columns:
 
@@ -177,3 +191,9 @@ the headings and the columns:
 {% from "blocks.html" import cards %}
 {{ cards([{ "title": "Install", "url": "/guide/installation/", "text": "In a minute." }], 2, 2) }}
 ```
+
+## The product theme
+
+`theme = "product"` is the docs theme with two differences: the site's `favicon` is next to its title in the header, and
+the layout's stylesheet is on every page. ombryt 0.7.0 had the layout in that theme only. Sites on it work as before,
+and can change to any other theme and keep their front page.

@@ -6,7 +6,8 @@
 #
 # The markdown is as it is in the project. What is added is for a copy on another site: `robots: noindex`, a canonical
 # link to the project's own documentation, a note at the top of each page (docs/examples/_includes/) and the licence.
-# Last, product/ is what `ombryt init --theme product` makes, for the theme gallery, with this site's theme menu.
+# Last, product/ is what `ombryt init --theme product` makes, on the docs theme and with this site's theme menu, so that
+# the front page can be seen in every theme. Run docs/themes.sh first, which makes the menu's stylesheets.
 # Needs target/release/ombryt, or $OMBRYT.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -91,26 +92,11 @@ done < docs/examples/projects
 
 product="$clones/product"
 "$ombryt" init "$product" --theme product > /dev/null
+sed -i 's/^theme = "product"/theme = "docs"/' "$product/ombryt.toml"
 echo "robots: noindex" >> "$product/src/_data.yaml"
 mkdir -p "$product/src/_includes" "$product/src/theme"
-cp docs/src/_includes/theme-picker.html "$product/src/_includes/"
-cp docs/src/theme/custom.css "$product/src/theme/"
-cat > "$product/src/_includes/base.html" <<'HTML'
-{% extends "theme/base.html" %}
-{% block header_links %}{{ super() }}
-    {% include "theme-picker.html" %}
-    <script>{
-      const select = document.getElementById("theme-picker");
-      select.value = "product";
-      select.hidden = false;
-      select.addEventListener("change", () => {
-        const name = select.value;
-        select.value = "product";
-        try { localStorage.setItem("theme", name); } catch {}
-        location.href = "/";
-      });
-    }</script>{% endblock %}
-HTML
+cp docs/src/_includes/{base,theme-picker}.html "$product/src/_includes/"
+cp -r docs/src/theme/{custom.css,picker.js,picker} "$product/src/theme/"
 "$ombryt" build "$product" --strict --silent --url https://ombryt.56k.guru/examples/product
 rm -rf "$out/product"
 mv "$product/_site" "$out/product"

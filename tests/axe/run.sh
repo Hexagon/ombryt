@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the documentation and the product theme's starter, and checks every page with axe (https://github.com/dequelabs/axe-core): light and dark, wide
+# Builds the documentation and the product theme's starter in every theme, and checks every page with axe (https://github.com/dequelabs/axe-core): light and dark, wide
 # and narrow. Run it before a release, and after a change to the docs or product theme. `tests/axe/run.sh <directory>` checks a site
 # that is already built. Needs Node.js, and Playwright with its Chromium: `npm install -g playwright` and
 # `playwright install chromium`. axe is kept in $AXE (default: a new temporary directory) and is not fetched twice.
@@ -18,10 +18,16 @@ product=
 if [ -z "$site" ]; then
   cargo run --release --locked -- -C docs build --strict
   site="$PWD/docs/_site"
-  rm -rf "$dir/product"
-  target/release/ombryt init "$dir/product" --theme product > /dev/null
-  target/release/ombryt build "$dir/product" --strict --silent --url https://example.com
-  product="$dir/product/_site"
+  product="$dir/product"
+  rm -rf "$product" "$product-site"
+  target/release/ombryt init "$product-site" --theme product > /dev/null
+  for theme in themes/*/; do
+    name=$(basename "$theme")
+    sed -i.old "s/^theme = .*/theme = \"$name\"/" "$product-site/ombryt.toml"
+    target/release/ombryt build "$product-site" --strict --silent --url "https://example.com/$name"
+    mkdir -p "$product"
+    mv "$product-site/_site" "$product/$name"
+  done
 fi
 export NODE_PATH="${NODE_PATH:-$(npm root -g)}"
 node tests/axe/run.cjs "$site" "$dir/package/axe.min.js"

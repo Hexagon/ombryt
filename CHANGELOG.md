@@ -32,6 +32,12 @@ its section, and puts the section in the release notes.
   whole copy of `docs.css` needs the two rules. PNG, JPEG, GIF, WebP and SVG with a size in pixels are read; the
   files are not changed, and an image that says its size keeps it. For a layout's own images there is the `image_size`
   filter. See [Images](https://ombryt.56k.guru/guide/content/#images).
+- The front page for a product, `layout: product.html`, is in the docs theme, so `book`, `slate`, `terminal`, `contrast`,
+  `compact` and other themes that extend `docs` have it too, in their own colours and fonts. So are `cta`, `lead`, panels
+  and cards. `theme = "product"` works as before; its `--bg-alt`, `--card` and `--on-accent` now follow the theme's other
+  colours unless the site sets them. A site on another theme that already has a `lead` or a `cta` with a `title` in its data gets them shown: rename
+  the field if that is not wanted. See [Product sites](https://ombryt.56k.guru/guide/product-sites/).
+- `contrast`: the links next to headings are underlined, so they do not differ from the heading in colour only.
 - The documentation is in sections, with a menu that folds. "Feeds, SEO and highlighting" is divided between the pages on
   content, templates, search engines and search, and all that publishes a site is in
   [Deploying](https://ombryt.56k.guru/guide/deploying/). The old addresses still work.

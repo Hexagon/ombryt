@@ -34,7 +34,7 @@ uvx ombryt -C new-site serve    # or ombryt, if it is installed
 
 - **The sidebar is code, and is not read.** The navigation follows the directories. Adjust `nav_order`.
 - **The front page** (`layout: home`) becomes a plain page with the same text and links. The
-  [product theme](/guide/product-sites/) has a hero and features as data too, if you want them back.
+  [`product.html` layout](/guide/product-sites/) has a hero and features as data too, if you want them back.
 - **The site's address**: set `url` in `ombryt.toml`.
 - **Vue** (`{{ … }}` and components): the script lists the pages.
 - **Included files** (`<<<`, `@include`): paste the text in.
