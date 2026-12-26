@@ -6,7 +6,7 @@
 #
 # The markdown is as it is in the project. What is added is for a copy on another site: `robots: noindex`, a canonical
 # link to the project's own documentation, a note at the top of each page (docs/examples/_includes/) and the licence.
-# Last, product/ is what `ombryt init --theme product` makes, for the theme gallery.
+# Last, product/ is what `ombryt init --theme product` makes, for the theme gallery, with this site's theme menu.
 # Needs target/release/ombryt, or $OMBRYT.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -92,6 +92,25 @@ done < docs/examples/projects
 product="$clones/product"
 "$ombryt" init "$product" --theme product > /dev/null
 echo "robots: noindex" >> "$product/src/_data.yaml"
+mkdir -p "$product/src/_includes" "$product/src/theme"
+cp docs/src/_includes/theme-picker.html "$product/src/_includes/"
+cp docs/src/theme/custom.css "$product/src/theme/"
+cat > "$product/src/_includes/base.html" <<'HTML'
+{% extends "theme/base.html" %}
+{% block header_links %}{{ super() }}
+    {% include "theme-picker.html" %}
+    <script>{
+      const select = document.getElementById("theme-picker");
+      select.value = "product";
+      select.hidden = false;
+      select.addEventListener("change", () => {
+        const name = select.value;
+        select.value = "product";
+        try { localStorage.setItem("theme", name); } catch {}
+        location.href = "/";
+      });
+    }</script>{% endblock %}
+HTML
 "$ombryt" build "$product" --strict --silent --url https://ombryt.56k.guru/examples/product
 rm -rf "$out/product"
 mv "$product/_site" "$out/product"

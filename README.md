@@ -27,7 +27,7 @@ no configuration and no front matter:
   <img alt="A docs folder on GitHub with a README and three other entries, next to the website that ombryt makes of it: the same page, with a menu and search." src="https://raw.githubusercontent.com/Hexagon/ombryt/main/docs/src/docs-folder-light.png">
 </picture>
 
-A reusable GitHub workflow [publishes the site](https://ombryt.56k.guru/guide/docs-sites/).
+A reusable GitHub workflow [publishes the site](https://ombryt.56k.guru/guide/deploying/#github-pages).
 [Examples](https://ombryt.56k.guru/examples/): the documentation of fastify, undici, pino and containerd, built as it is.
 
 ## Blogs and other sites
@@ -124,7 +124,7 @@ unless `verify-attestation` is `false`.
 (`version: 0.7.0`) for builds that must not change.
 
 For documentation sites there is also a reusable workflow that builds and publishes to GitHub Pages; see
-[Docs sites](https://ombryt.56k.guru/guide/docs-sites/).
+[Deploying](https://ombryt.56k.guru/guide/deploying/#github-pages).
 
 ## Building from source
 

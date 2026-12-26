@@ -1,7 +1,8 @@
 ---
 title: Product sites
 description: The built-in product theme makes a front page with features, screenshots and questions from data, next to the documentation.
-nav_order: 10
+parent: Documentation sites
+nav_order: 1
 ---
 
 The `product` theme is for the site of an app, a library or another project: a front page that shows what it is, and

@@ -25,6 +25,9 @@ its section, and puts the section in the release notes.
 - `ombryt serve` shows a build that failed in the browser: the error is laid over the open pages, and over one that
   is opened while the build is broken, until a build works again. Before, it was only in the terminal, and the browser
   kept showing the old page.
+- The documentation is in sections, with a menu that folds. "Feeds, SEO and highlighting" is divided between the pages on
+  content, templates, search engines and search, and all that publishes a site is in
+  [Deploying](https://ombryt.56k.guru/guide/deploying/). The old addresses still work.
 
 ## 0.7.0 (2026-12-26)
 

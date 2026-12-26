@@ -3,7 +3,6 @@ title: Migrating from Hugo
 nav_title: From Hugo
 description: "Move a Hugo blog or documentation site to ombryt: content, front matter and permalinks move, Go templates do not."
 parent: Migrating to ombryt
-grand_parent: Guide
 nav_order: 5
 ---
 
