@@ -1,0 +1,14 @@
+{%- from "blocks.html" import picture -%}
+<div class="shots">
+  {%- for item in s.items %}
+  <figure data-label="{{ item.title }}"{% if item.phone %} class="with-phone"{% endif %}>
+    <div class="browser">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i>{% if s.address %}<span>{{ s.address }}</span>{% endif %}</div>
+      {{ picture(dict(s.image or {}, **item.image)) }}
+    </div>
+    {%- if item.phone %}
+    <div class="phone">{{ picture(dict(s.phone or {}, **item.phone)) }}</div>
+    {%- endif %}
+  </figure>
+  {%- endfor %}
+</div>

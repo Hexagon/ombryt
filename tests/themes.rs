@@ -398,3 +398,64 @@ fn code_is_readable_on_its_background() {
         assert!(colours > 5, "{css}");
     }
 }
+
+#[test]
+fn a_product_site() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let out = run(dir, &["init", "--theme", "product"], &[]);
+    assert!(out.status.success() && text(&out).contains("workflows/docs.yml"), "{}", text(&out));
+    assert!(std::fs::read_to_string(dir.join("ombryt.toml")).unwrap().contains("theme = \"product\""));
+    let url = ["build", "--strict", "--url", "https://example.com/app"];
+    let out = run(dir, &url, &[]);
+    assert!(out.status.success(), "{}", text(&out));
+    let html = page(dir);
+    for part in [
+        "<main id=\"_main\">",
+        "New release · <span data-release>v1.0.0</span>",
+        "<a class=\"button\" href=\"/app/guide/installation/\">Get started</a>",
+        "<svg class=\"icon\"",
+        "<figure data-label=\"Overview\" class=\"with-phone\">",
+        "src=\"/app/img/overview.svg\"",
+        "\"@type\": \"FAQPage\"",
+        "\"softwareVersion\": \"1.0.0\"",
+        "<section class=\"cta\"",
+    ] {
+        assert!(html.contains(part), "{part}: {html}");
+    }
+    assert_eq!(html.matches("application/ld+json").count(), 1);
+    assert!(!html.contains("data-github"), "nothing is asked of GitHub unless the site says so");
+    // The guide that comes with the docs theme's starter, on this theme.
+    let guide = std::fs::read_to_string(dir.join("_site/guide/usage/index.html")).unwrap();
+    assert!(guide.contains("<nav class=\"menu\"") && guide.contains("<section class=\"cta\""), "{guide}");
+
+    // A section, an icon and images of the site's own. The text comes last without a section for it.
+    write(dir, "src/_data.yaml", "github: you/app\nversion: 2.0.0\n");
+    write(dir, "src/_includes/section-numbers.html", "<b>{{ s.items | sum }}</b>");
+    write(dir, "src/_includes/icon-boat.html", "<svg id=\"boat\"/>");
+    write(
+        dir,
+        "src/index.md",
+        "---\ntitle: App\nlayout: product.html\nhero:\n  image: { src: /img/a.b.png, alt: \"\", widths: [800, 1600], formats: [webp] }\n\
+         sections:\n  - { type: numbers, items: [1, 2] }\n  - { type: cards, items: [{ title: Sea, icon: boat }] }\n---\n\nThe text.\n",
+    );
+    for file in ["a.b.png", "a.b-800.webp", "a.b-1600.webp"] {
+        write(dir, &format!("src/img/{file}"), "");
+    }
+    let out = run(dir, &["build", "--strict"], &[]);
+    assert!(out.status.success(), "{}", text(&out));
+    let html = page(dir);
+    assert!(html.contains("<h1>App</h1>") && html.contains("<b>3</b>") && html.contains("id=\"boat\""), "{html}");
+    assert!(html.contains("srcset=\"/img/a.b-800.webp 800w, /img/a.b-1600.webp 1600w\""), "{html}");
+    assert!(html.find("id=\"boat\"") < html.find("<p>The text.</p>") && html.contains("The text."), "{html}");
+    assert!(html.contains(" data-github=\"you/app\"") && !html.contains("FAQPage"), "{html}");
+
+    // A name that is wrong does not go unnoticed.
+    for (right, wrong) in [("type: numbers", "type: nmbers"), ("icon: boat", "icon: baot")] {
+        let index = std::fs::read_to_string(dir.join("src/index.md")).unwrap();
+        write(dir, "src/index.md", &index.replace(right, wrong));
+        let out = run(dir, &["build"], &[]);
+        assert!(!out.status.success() && text(&out).contains(&wrong[6..]), "{}", text(&out));
+        write(dir, "src/index.md", &index);
+    }
+}

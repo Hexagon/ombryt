@@ -1,0 +1,43 @@
+---
+layout: base.html
+---
+{#- A front page, from the page's front matter. The fields are in docs/src/guide/product-sites.md. Each section is made by
+    section-<type>.html, which has the section as `s`, so a site can add a type of its own. -#}
+{%- from "blocks.html" import actions, picture, release -%}
+<main id="_main">
+<section class="hero{% if hero.image %} has-image{% endif %}">
+  {%- if hero.image %}
+  {{ picture(hero.image, "hero-image", true) }}
+  {%- endif %}
+  {%- if hero.badge %}
+  <a class="badge" href="{{ hero.badge.url }}">{{ hero.badge.title }}{% if hero.badge.version and version %} · {{ release(version) }}{% endif %}</a>
+  {%- endif %}
+  <h1>{{ hero.title or title }}{% if hero.tagline %} <span>{{ hero.tagline }}</span>{% endif %}</h1>
+  {%- if hero.text %}
+  <p class="lead">{{ hero.text | md_inline }}</p>
+  {%- endif %}
+  {{ actions(hero.actions, version) }}
+  {%- if hero.note %}
+  <p class="note">{{ hero.note | md_inline }}</p>
+  {%- endif %}
+</section>
+{#- The page's text comes last when no section is for it. #}
+{%- set all = sections or [] %}
+{%- if content | trim and not (all | selectattr("type", "eq", "content") | list) %}{% set all = all + [{"type": "content"}] %}{% endif %}
+{%- for s in all %}
+<section class="section"{% if s.id %} id="{{ s.id }}"{% endif %}>
+  {%- if s.title or s.text %}
+  <div class="intro">
+    {%- if s.title %}
+    <h2>{{ s.title }}</h2>
+    {%- endif %}
+    {%- if s.text %}
+    <p class="lead">{{ s.text | md_inline }}</p>
+    {%- endif %}
+  </div>
+  {%- endif %}
+  {% include "section-" ~ s.type ~ ".html" %}
+</section>
+{%- endfor %}
+</main>
+{%- include "product-jsonld.html" %}

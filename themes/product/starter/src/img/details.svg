@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+<style>.a{fill:#fbfaf7}.b{fill:#e3e0d8}.c{fill:#9a5d0a}.d{fill:#c9c4b8}@media (prefers-color-scheme:dark){.a{fill:#17181b}.b{fill:#2b2d32}.c{fill:#e8ac4c}.d{fill:#4a4d54}}</style>
+<rect class="a" x="0" y="0" width="1600" height="900" rx="0"/>
+<rect class="b" x="0" y="0" width="300" height="900" rx="0"/>
+<rect class="c" x="50" y="60" width="150" height="24" rx="8"/>
+<rect class="d" x="50" y="150" width="200" height="18" rx="8"/>
+<rect class="d" x="50" y="210" width="160" height="18" rx="8"/>
+<rect class="d" x="50" y="270" width="180" height="18" rx="8"/>
+<rect class="d" x="50" y="330" width="140" height="18" rx="8"/>
+<rect class="d" x="50" y="390" width="190" height="18" rx="8"/>
+<rect class="d" x="370" y="60" width="420" height="32" rx="8"/>
+<rect class="b" x="370" y="140" width="1155" height="690" rx="16"/>
+<rect class="d" x="420" y="190" width="260" height="18" rx="8"/>
+<rect class="d" x="800" y="190" width="320" height="18" rx="8"/>
+<rect class="d" x="1330" y="190" width="120" height="18" rx="8"/>
+<rect class="d" x="420" y="268" width="260" height="18" rx="8"/>
+<rect class="d" x="800" y="268" width="260" height="18" rx="8"/>
+<rect class="d" x="1330" y="268" width="120" height="18" rx="8"/>
+<rect class="c" x="420" y="346" width="260" height="18" rx="8"/>
+<rect class="d" x="800" y="346" width="380" height="18" rx="8"/>
+<rect class="d" x="1330" y="346" width="120" height="18" rx="8"/>
+<rect class="d" x="420" y="424" width="260" height="18" rx="8"/>
+<rect class="d" x="800" y="424" width="300" height="18" rx="8"/>
+<rect class="d" x="1330" y="424" width="120" height="18" rx="8"/>
+<rect class="d" x="420" y="502" width="260" height="18" rx="8"/>
+<rect class="d" x="800" y="502" width="220" height="18" rx="8"/>
+<rect class="d" x="1330" y="502" width="120" height="18" rx="8"/>
+<rect class="d" x="420" y="580" width="260" height="18" rx="8"/>
+<rect class="d" x="800" y="580" width="340" height="18" rx="8"/>
+<rect class="d" x="1330" y="580" width="120" height="18" rx="8"/>
+<rect class="d" x="420" y="658" width="260" height="18" rx="8"/>
+<rect class="d" x="800" y="658" width="280" height="18" rx="8"/>
+<rect class="d" x="1330" y="658" width="120" height="18" rx="8"/>
+<rect class="d" x="420" y="736" width="260" height="18" rx="8"/>
+<rect class="d" x="800" y="736" width="310" height="18" rx="8"/>
+<rect class="d" x="1330" y="736" width="120" height="18" rx="8"/>
+</svg>

@@ -6,6 +6,7 @@
 #
 # The markdown is as it is in the project. What is added is for a copy on another site: `robots: noindex`, a canonical
 # link to the project's own documentation, a note at the top of each page (docs/examples/_includes/) and the licence.
+# Last, product/ is what `ombryt init --theme product` makes, for the theme gallery.
 # Needs target/release/ombryt, or $OMBRYT.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -87,3 +88,10 @@ while read -r -a project; do
   case "${project[0]:-}" in "" | "#"*) continue ;; esac
   build "${project[@]}"
 done < docs/examples/projects
+
+product="$clones/product"
+"$ombryt" init "$product" --theme product > /dev/null
+echo "robots: noindex" >> "$product/src/_data.yaml"
+"$ombryt" build "$product" --strict --silent --url https://ombryt.56k.guru/examples/product
+rm -rf "$out/product"
+mv "$product/_site" "$out/product"

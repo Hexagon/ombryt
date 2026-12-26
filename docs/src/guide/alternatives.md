@@ -2,7 +2,7 @@
 title: ombryt and the alternatives
 nav_title: Alternatives
 description: ombryt compared with MkDocs, Docusaurus, VitePress, Starlight, mdBook, Hugo, Jekyll, Zola, Eleventy and Astro, and when to choose which.
-nav_order: 12
+nav_order: 13
 ---
 
 ombryt is for blogs and documentation that are mostly markdown, by people who want one small program and little to
@@ -40,7 +40,7 @@ ombryt writes a [markdown version of every page, `llms.txt` and `llms-full.txt`]
 ## What ombryt does not do
 
 Translations, versioned docs, image processing, pagination and plugins. [Gaps](/guide/migrating/#gaps-and-what-to-do-about-them) has a
-way around for each. It is also young: there are [six built-in themes](/themes/) for documentation and one starter for
+way around for each. It is also young: there are [seven built-in themes](/themes/) for documentation and product sites, and one starter for
 blogs, and few themes by others.
 
 ## Try it with your own site

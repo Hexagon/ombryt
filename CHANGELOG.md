@@ -8,6 +8,9 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- A new built-in theme, [`product`](https://ombryt.56k.guru/guide/product-sites/), for the site of a product or project.
+  It is the docs theme with a front page that is written as data: a hero with buttons, cards, screenshots, questions and
+  a last call to action. `ombryt init my-site --theme product` makes one. Other themes and sites are as before.
 - `cargo install ombryt --locked` no longer warns that serde 1.0.229 is yanked: `Cargo.lock` has 1.0.230.
 - The reusable docs workflow uses the current versions of GitHub's actions, so its runs no longer warn about Node.js 20.
   Sites need no change. In a workflow of your own, `actions/upload-pages-artifact` leaves out files whose names start

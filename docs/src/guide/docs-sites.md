@@ -6,7 +6,8 @@ nav_order: 9
 
 ombryt has a built-in theme for documentation. A project needs a folder of markdown; the theme brings the layout,
 the navigation, search, highlighting and light and dark modes. These pages are made with it. The
-[other built-in themes](/themes/) are the same theme with another look.
+[other built-in themes](/themes/) are the same theme with another look, and [`product`](/guide/product-sites/) adds a
+front page for a product.
 
 ## A folder you already have
 
