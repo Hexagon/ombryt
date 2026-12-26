@@ -666,6 +666,24 @@ fn link_problems_name_the_file_and_the_line() {
 }
 
 #[test]
+fn heading_links_in_upper_case() {
+    let tmp = tempfile::tempdir().unwrap();
+    let docs = tmp.path().join("docs");
+    std::fs::create_dir_all(&docs).unwrap();
+    let text = "# API\n\n## pino stdSerializers\n\n[Here](#pino-stdSerializers), [there](other.md#The-End), [the same](#api)\nand [nowhere](#Not-Here).\n";
+    std::fs::write(docs.join("README.md"), text).unwrap();
+    std::fs::write(docs.join("other.md"), "# Other\n\n## The end\n\n[Back](README.md#API)\n").unwrap();
+    let report = ombryt(tmp.path(), &["build", "docs", "--url", "https://x.test"]);
+    // As on GitHub, such a link leads to the heading. One that names no heading is still a problem.
+    let html = read(&docs, "index.html");
+    for href in ["href=\"#pino-stdserializers\"", "href=\"/other/#the-end\"", "href=\"#api\"", "href=\"#Not-Here\""] {
+        assert!(html.contains(href), "{href}: {html}");
+    }
+    assert!(read(&docs, "other/index.html").contains("href=\"/#api\""));
+    assert!(report.contains("README.md:6: no #Not-Here in #Not-Here") && report.contains("1 warning"), "{report}");
+}
+
+#[test]
 fn recommendations_are_no_errors_and_can_be_left_out() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();

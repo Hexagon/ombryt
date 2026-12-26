@@ -12,6 +12,9 @@ its section, and puts the section in the release notes.
   905 pages (hatch's documentation eight times) take 1 s where they took 4.4, and 1 809 pages 2.4 s where they took 23.
   The pages are the same. Templates have it as `search.tree(query, parent, key, sort, depth)`, see
   [Functions and globals](https://ombryt.56k.guru/reference/filters/#functions-and-globals).
+- In a plain folder of markdown, a link to a heading that has upper case, such as `#Getting-Started`, leads to the
+  heading: the link is written with the heading's id, which is in lower case. Before, it was a warning and a link that
+  did nothing. A fragment that names no heading is a warning as before.
 
 ## 0.7.0 (2026-12-26)
 

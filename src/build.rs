@@ -507,7 +507,7 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
         }
     }
 
-    let processed: Vec<Option<Processed>> = pages
+    let mut processed: Vec<Option<Processed>> = pages
         .par_iter()
         .zip(rendered.par_iter())
         .map(|(p, html)| -> Result<Option<Processed>> {
@@ -523,6 +523,11 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
                 .with_context(|| format!("post-processing {}", p.src))
         })
         .collect::<Result<_>>()?;
+    if config.build.infer {
+        let outs: Vec<String> = pages.iter().map(|p| p.out.to_string_lossy().replace('\\', "/")).collect();
+        let places: Vec<(&str, &str)> = pages.iter().zip(&outs).map(|(p, out)| (p.url(), out.as_str())).collect();
+        output::fold_fragments(config, &places, &mut processed, &files);
+    }
     pages.par_iter().zip(rendered.par_iter()).zip(processed.par_iter()).try_for_each(|((p, html), proc)| {
         let body = proc.as_ref().map(|x| x.html.as_str()).unwrap_or(html);
         output::write(&out, &p.out.to_string_lossy(), body.as_bytes())

@@ -499,6 +499,47 @@ pub fn check_links(
     problems
 }
 
+/// For a folder of markdown as it is: a `#Fragment` that names an id of its target but for upper case is written as the
+/// id. Headings get ids in lower case, on GitHub too, where such links work; a browser does not follow them.
+pub fn fold_fragments(
+    config: &Config,
+    pages: &[(&str, &str)],
+    processed: &mut [Option<Processed>],
+    files: &HashSet<String>,
+) {
+    let ids: HashMap<&str, &HashSet<String>> =
+        pages.iter().zip(processed.iter()).filter_map(|((_, file), proc)| Some((*file, &proc.as_ref()?.ids))).collect();
+    let fixes: Vec<Vec<(String, String)>> = pages
+        .iter()
+        .zip(processed.iter())
+        .map(|((url, file), proc)| {
+            let links = proc.iter().flat_map(|proc| &proc.links);
+            let fixed = links.filter_map(|link| {
+                let target = internal(config, url, link)?;
+                let (path, fragment) = target.split_once('#')?;
+                let path = path.split('?').next().unwrap_or("");
+                let to = if path.is_empty() { Some(file.to_string()) } else { file_for(path, files) };
+                let known = ids.get(to?.as_str())?;
+                let id = crate::util::percent_decode(fragment).to_lowercase();
+                let at = link.rfind('#')?;
+                (!known.contains(&crate::util::percent_decode(fragment)) && known.contains(&id))
+                    .then(|| (link.clone(), format!("{}#{id}", &link[..at])))
+            });
+            fixed.collect()
+        })
+        .collect();
+    for (proc, fixes) in processed.iter_mut().zip(fixes) {
+        let Some(proc) = proc else { continue };
+        for (from, to) in fixes {
+            let href = |link: &str| format!("href=\"{}\"", escape_xml(link));
+            if proc.html.contains(&href(&from)) {
+                proc.html = proc.html.replace(&href(&from), &href(&to));
+                proc.links.iter_mut().filter(|link| **link == from).for_each(|link| *link = to.clone());
+            }
+        }
+    }
+}
+
 /// The site-absolute path a link points to, or `None` for external links.
 pub fn internal(config: &Config, page_url: &str, link: &str) -> Option<String> {
     let link = link.trim();
