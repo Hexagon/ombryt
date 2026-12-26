@@ -15,6 +15,10 @@ its section, and puts the section in the release notes.
 - In a plain folder of markdown, a link to a heading that has upper case, such as `#Getting-Started`, leads to the
   heading: the link is written with the heading's id, which is in lower case. Before, it was a warning and a link that
   did nothing. A fragment that names no heading is a warning as before.
+- Docs theme: the search works with the keyboard alone. `Ctrl+K` and `⌘K` go to it, as `/` does; the up and down keys
+  choose a result, which a screen reader names, and Enter opens it. With more than eight results there is a "Show more"
+  button, and the count says how many there are. A site with a whole copy of `docs.css` needs the rules for
+  `#results a[aria-selected="true"]` and `#results button`.
 
 ## 0.7.0 (2026-12-26)
 

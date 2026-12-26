@@ -55,7 +55,9 @@ th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(
 #search { flex: 0 1 18rem; min-width: 7rem; padding: 0.35rem 0.6rem; border: 1px solid var(--line); border-radius: var(--radius-small); background: transparent; color: var(--fg); font: inherit; }
 #results { position: fixed; top: 3.4rem; left: 50%; transform: translateX(-50%); width: min(40rem, 94vw); max-height: 70vh; overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px #0004; z-index: 3; }
 #results a { display: block; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--fg); }
-#results a:hover, #results a:focus { background: var(--line); }
+#results a:hover, #results a:focus, #results a[aria-selected="true"] { background: var(--line); }
+#results button { display: block; width: 100%; padding: 0.6rem 0.9rem; border: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+#results button:hover, #results button:focus-visible { background: var(--line); }
 #results span { display: block; color: var(--muted); font-size: 0.88em; }
 #results p { padding: 0.6rem 0.9rem; margin: 0; color: var(--muted); }
 mark { background: #e8ac4c55; color: inherit; }
