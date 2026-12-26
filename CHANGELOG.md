@@ -8,6 +8,7 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- winget: `winget install Hexagon.Ombryt`.
 - The documentation is in sections, with a menu that folds. "Feeds, SEO and highlighting" is divided between the pages on
   content, templates, search engines and search, and all that publishes a site is in
   [Deploying](https://ombryt.56k.guru/guide/deploying/). The old addresses still work.

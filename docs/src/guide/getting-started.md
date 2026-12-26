@@ -8,7 +8,7 @@ nav_order: 1
 
 Use the one you have:
 
-<div class="tabs" data-labels="npm,uv,pip,Homebrew,Cargo">
+<div class="tabs" data-labels="npm,uv,pip,Homebrew,winget,Cargo">
 
 ```sh
 npm install --global ombryt
@@ -28,13 +28,18 @@ brew install hexagon/ombryt/ombryt
 ```
 
 ```sh
+winget install Hexagon.Ombryt
+```
+
+```sh
 cargo install ombryt --locked
 ```
 
 </div>
 
 It is the same program in all of them, for Linux and macOS (x86_64 and arm64) and Windows (x86_64). Homebrew is for macOS
-and Linux, and Cargo builds it from source.
+and Linux, winget for Windows (open a new terminal afterwards, so that it finds `ombryt`), and Cargo builds it from
+source.
 
 **Without installing:** write `npx ombryt` or `uvx ombryt` instead of `ombryt` in the commands below.
 

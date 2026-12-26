@@ -13,8 +13,6 @@ each (`P0` to `P3`). This file has the rest.
 
 ## Next
 
-- [ ] winget: the first submission (see "Releases" in `CONTRIBUTING.md`), then `winget install Hexagon.Ombryt` in the
-  README and "Getting started".
 - [ ] Homebrew: move the formula to homebrew-core, for `brew install ombryt`, when the project has 225 stars (what they
   ask of a project that its owner submits).
 
