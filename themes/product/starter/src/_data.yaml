@@ -1,0 +1,20 @@
+# For every page. The fields are described in https://ombryt.56k.guru/guide/product-sites/.
+top_links:
+  - { title: Features, url: /#features }
+  - { title: Guide, url: /guide/ }
+  - { title: GitHub, url: https://github.com/you/your-project }
+nav_links:
+  - { title: Changelog, url: https://github.com/you/your-project/blob/main/CHANGELOG.md }
+
+# The current version, for the badge on the front page.
+version: 1.0.0
+# Shows the newest release instead, and stars in buttons, from GitHub's API in the reader's browser:
+# github: you/your-project
+
+# Above the footer of every page. `cta: false` in a page leaves it out.
+cta:
+  title: Ready to try it?
+  text: Free and open source. Up and running in a minute.
+  actions:
+    - { title: Install My Project, url: /guide/installation/ }
+    - { title: Source code, url: https://github.com/you/your-project }

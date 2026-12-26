@@ -30,13 +30,21 @@ pub fn init(dir: &Path, force: bool, theme: Option<&str>) -> Result<()> {
             }
         },
     };
-    // A theme that extends another has the other's starter and workflow.
+    // A theme that extends another has the other's starter, with its own files over it, and the other's workflow.
     let base = theme.map(|b| b.base().unwrap_or(b));
     let files: Vec<(&str, &str)> = match base {
         None => FILES.to_vec(),
         Some(b) => {
-            let starter = b.files.iter().filter_map(|(p, _)| Some((p.strip_prefix("starter/")?, b.text(p)?)));
-            starter.chain([IGNORE]).collect()
+            let starter = |b: &'static Builtin| {
+                b.files.iter().filter_map(|(p, _)| Some((p.strip_prefix("starter/")?, b.text(p)?)))
+            };
+            let mut files: Vec<_> = starter(b).chain([IGNORE]).collect();
+            // The theme's own files replace the other's of the same name.
+            if let Some(own) = theme.filter(|t| t.name != b.name) {
+                files.retain(|(path, _)| starter(own).all(|(p, _)| p != *path));
+                files.extend(starter(own));
+            }
+            files
         }
     };
     if dir.join(crate::config::FILE_NAME).exists() && !force {

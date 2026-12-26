@@ -1,0 +1,5 @@
+{%- from "blocks.html" import cards -%}
+{{ cards(s.items, 3, s.columns) }}
+{%- if s.after %}
+<div class="after">{{ s.after | md }}</div>
+{%- endif %}

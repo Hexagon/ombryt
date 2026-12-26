@@ -48,7 +48,7 @@ ombryt init [dir] [--force] [--theme <name>]
 ```
 
 Writes a starter site into `dir` (default: the current directory): a blog, or with `--theme docs` or another
-[built-in theme](/themes/) a documentation site on that theme. It stops if there is an `ombryt.toml` already;
+[built-in theme](/themes/) a documentation site on that theme (`product` also has [a front page](/guide/product-sites/)). It stops if there is an `ombryt.toml` already;
 `--force` overwrites the starter's files and leaves others alone.
 
 ## new

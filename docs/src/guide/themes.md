@@ -1,7 +1,7 @@
 ---
 title: Themes
 description: Change a part of a theme, make your own in the site's repository, or use and publish one on GitHub.
-nav_order: 10
+nav_order: 11
 ---
 
 A theme gives a site its templates, stylesheets and default settings. It is one line in `ombryt.toml`, wherever the
@@ -28,8 +28,9 @@ A site without a theme has its own [templates](/guide/templates/).
 | `terminal` | one monospaced font, green, square corners |
 | `contrast` | black and white, large text and thick lines |
 | `compact` | small text and tight spacing, for large references |
+| `product` | [a front page for a product](/guide/product-sites/), and the docs theme's pages |
 
-They differ in their stylesheet and highlighting only. Everything in
+All but `product` differ in their stylesheet and highlighting only, and `product` adds to the docs theme. Everything in
 [Documentation sites](/guide/docs-sites/) is the same for all of them, such as the navigation, the fields, the
 variables and the blocks, so a site can change theme without changing its pages.
 
