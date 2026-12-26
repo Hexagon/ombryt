@@ -56,7 +56,10 @@ fn a_project_changes_blocks_of_the_theme() {
     let html = page(dir);
     assert!(html.contains("<b>Logo</b> <a class=\"brand\""), "{html}");
     assert!(html.contains("<p>Bye, Home</p>") && html.contains("<h1>Home</h1>"), "{html}");
-    assert!(html.contains("<aside") && html.contains(">On this page<") && html.contains("aria-current"), "{html}");
+    assert!(
+        html.contains("class=\"side\"") && html.contains(">On this page<") && html.contains("aria-current"),
+        "{html}"
+    );
     assert_eq!(html.matches("<head>").count(), 1);
     let (theme, own) = (html.find("--accent: #").unwrap(), html.find("--accent: red").unwrap());
     assert!(theme < own, "the project's stylesheet comes last");
@@ -64,7 +67,7 @@ fn a_project_changes_blocks_of_the_theme() {
     // A template that does not extend the theme's still replaces it.
     write(dir, "src/_includes/page.html", "---\nlayout: base.html\n---\n<main>{{ content }}</main>");
     build(dir);
-    assert!(!page(dir).contains("<aside") && page(dir).contains("<b>Logo</b>"));
+    assert!(!page(dir).contains("class=\"side\"") && page(dir).contains("<b>Logo</b>"));
 }
 
 #[test]
@@ -136,9 +139,12 @@ fn landmarks_and_labels() {
     build(dir);
     let html = page(dir);
     assert_eq!(html.matches("<main").count(), 1, "{html}");
-    for part in
-        ["<nav aria-label=\"Site\">", "<nav class=\"pager\" aria-label=", "<h4 aria-hidden=\"true\">On this page</h4>"]
-    {
+    for part in [
+        "<nav aria-label=\"Site\">",
+        "<nav class=\"menu\" aria-label=\"Pages\">",
+        "<nav class=\"pager\" aria-label=",
+        "<h4 aria-hidden=\"true\">On this page</h4>",
+    ] {
         assert!(html.contains(part), "{part}: {html}");
     }
     // A page on base.html alone is the main part as it is.
@@ -239,7 +245,10 @@ fn a_theme_in_the_project_extends_a_built_in_one() {
     build(dir);
     let html = page(dir);
     assert!(
-        html.contains("<i>Hello</i>!") && html.contains("<aside") && html.contains("@mine") && html.contains("Footer"),
+        html.contains("<i>Hello</i>!")
+            && html.contains("class=\"side\"")
+            && html.contains("@mine")
+            && html.contains("Footer"),
         "{html}"
     );
     let read = |p: &str| std::fs::read_to_string(dir.join("_site").join(p)).unwrap();
@@ -247,7 +256,7 @@ fn a_theme_in_the_project_extends_a_built_in_one() {
     assert!(read("search.json").contains("Home"), "the settings of the theme below apply");
 
     write(dir, "my-theme/theme.toml", "extends = \"nope\"\n");
-    assert!(text(&run(dir, &["build"], &[])).contains("not a built-in theme (docs)"));
+    assert!(text(&run(dir, &["build"], &[])).contains("not a built-in theme (book, "));
 }
 
 #[test]
@@ -302,7 +311,7 @@ fn a_theme_from_a_git_repository() {
         site(dir, &format!("github:you/theme@{version}"));
         let out = run(dir, &["build", "--strict"], &env);
         assert!(out.status.success() && text(&out).contains(&format!("(commit {commit})")), "{}", text(&out));
-        assert!(page(dir).contains("<i>Hello</i>") && page(dir).contains("<aside"));
+        assert!(page(dir).contains("<i>Hello</i>") && page(dir).contains("class=\"side\""));
         // The second time there is nothing to fetch.
         std::fs::remove_dir_all(dir.join("_site")).unwrap();
         assert!(!build(dir).contains("fetched"));
@@ -332,5 +341,60 @@ fn templates_stay_in_their_directories() {
         write(dir, "src/_includes/head.html", &format!("{{% include {name:?} ignore missing %}}"));
         build(dir);
         assert!(!page(dir).contains("secret"), "{name}");
+    }
+}
+
+#[test]
+fn every_builtin_theme_builds_a_starter() {
+    let tmp = tempfile::tempdir().unwrap();
+    for name in ["docs", "book", "slate", "terminal", "contrast", "compact"] {
+        let dir = tmp.path().join(name);
+        let out = run(tmp.path(), &["init", name, "--theme", name], &[]);
+        assert!(out.status.success() && text(&out).contains("workflows/docs.yml"), "{}", text(&out));
+        let config = std::fs::read_to_string(dir.join("ombryt.toml")).unwrap();
+        assert!(config.contains(&format!("theme = {name:?}")), "{config}");
+        build(&dir);
+        let html = page(&dir);
+        assert!(html.contains("<nav class=\"menu\""), "{html}");
+        // The theme's own stylesheet comes after that of the docs theme.
+        assert_eq!(html.matches("--accent: #").count(), if name == "docs" { 2 } else { 4 }, "{name}");
+    }
+}
+
+/// The contrast between two `#rrggbb` colours, as WCAG counts it.
+fn contrast(a: &str, b: &str) -> f64 {
+    let light = |hex: &str| {
+        let part = |i: usize| {
+            let v = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).unwrap()) / 255.0;
+            if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * part(1) + 0.7152 * part(3) + 0.0722 * part(5)
+    };
+    let (a, b) = (light(a), light(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+#[test]
+fn code_is_readable_on_its_background() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    build(dir);
+    // The first --code-bg is for light mode and the second for dark; the highlight stylesheet has them the other way.
+    let read = |path: &str| std::fs::read_to_string(dir.join("_site").join(path)).unwrap();
+    let theme = read("theme/docs.css");
+    let backgrounds: Vec<&str> = theme.split("--code-bg: ").skip(1).map(|s| &s[..7]).collect();
+    let css = read("css/highlight.css");
+    let (dark, light) = css.split_once("@media").unwrap();
+    assert_eq!(backgrounds.len(), 2);
+    for (css, background) in [(light, backgrounds[0]), (dark, backgrounds[1])] {
+        let mut colours = 0;
+        for rule in css.split('}').filter(|r| !r.contains("invalid")) {
+            let Some((_, colour)) = rule.split_once("\n color: ") else { continue };
+            let ratio = contrast(&colour[..7], background);
+            assert!(ratio >= 4.5, "{ratio:.2} on {background}: {rule}");
+            colours += 1;
+        }
+        assert!(colours > 5, "{css}");
     }
 }

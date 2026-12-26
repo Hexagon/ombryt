@@ -12,7 +12,7 @@ version=${1:?usage: packages.sh <version> <SHA256SUMS>}
 sums=${2:?usage: packages.sh <version> <SHA256SUMS>}
 root=$(cd "$(dirname "$0")/.." && pwd)
 releases=https://github.com/Hexagon/ombryt/releases
-description="Static site generator for blogs and documentation"
+description="Static site generator for documentation, blogs and other websites"
 
 # The checksum of one archive.
 sum() {

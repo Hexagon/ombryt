@@ -55,8 +55,35 @@ JavaScript. `ombryt serve` shows the site without the path.
 
 ## Netlify, Cloudflare Pages and others
 
-Set the build command to download ombryt from the
-[releases](https://github.com/Hexagon/ombryt/releases) and run `ombryt build`, and the publish directory to `_site`.
+Their build machines have Node, so there is nothing to install:
+
+| Host | Build command | Output directory |
+| ---- | ------------- | ---------------- |
+| Netlify | `npx --yes ombryt build --strict` | `_site` |
+| Cloudflare Pages | `npx --yes ombryt build --strict` | `_site` |
+| Vercel (preset "Other") | `npx --yes ombryt build --strict` | `_site` |
+
+If the site is not at the top of the repository, set the host's root directory (Netlify: base directory) to the
+directory with `ombryt.toml`. `npx --yes ombryt@0.5.0` stays on one version.
+
+Read the Docs builds with Python, and takes the site from a directory of its own:
+
+```yaml
+# .readthedocs.yaml
+version: 2
+build:
+  os: ubuntu-24.04
+  tools:
+    python: "3.13"
+  jobs:
+    install:
+      - pip install ombryt
+    build:
+      html:
+        - ombryt build --strict
+        - mkdir -p $READTHEDOCS_OUTPUT
+        - cp -r _site $READTHEDOCS_OUTPUT/html
+```
 
 ## A server of your own
 

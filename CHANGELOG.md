@@ -9,6 +9,50 @@ its section, and puts the section in the release notes.
 ## Unreleased
 
 - winget: `winget install Hexagon.Ombryt`.
+- The README, the front page of the documentation, `ombryt --help` and the descriptions of the packages say that ombryt
+  is for documentation, blogs and other websites, where 0.5.0 named only the `docs/` folder. Nothing changes in what
+  ombryt does.
+- [`migrate.py`](https://ombryt.56k.guru/guide/migrating/) follows what ombryt has had since 0.4.0, and needs that version.
+  Tabs with a code block each (MkDocs, Docusaurus, VitePress) become the docs theme's tabs. The redirects of the MkDocs
+  `redirects` plugin and Docusaurus' client redirects become `aliases`, and Docusaurus' `last_update` becomes `updated`.
+  It no longer writes styles for alerts in `src/_includes/head.html`, which the docs theme has itself. With several
+  `docusaurus.config.*` files it reads the main one, where it could take another, and the blog's
+  `routeBasePath` is no longer taken for that of the docs.
+- "Getting started" has tabs for the ways to install ombryt, and for beginning with a docs folder, new documentation or a
+  blog.
+
+## 0.5.0 (2026-12-25)
+
+- `uvx ombryt` and `npx ombryt` run ombryt without installing it first. The binaries of each release are on
+  [PyPI](https://pypi.org/project/ombryt/) and [npm](https://www.npmjs.com/package/ombryt), so `pip install ombryt` and
+  `npm install --save-dev ombryt` work too. [Deploying](https://ombryt.56k.guru/guide/deploying/) has the build commands
+  for Netlify, Cloudflare Pages, Vercel and Read the Docs.
+- The README, the front page of the documentation and the crate's description say first what ombryt is for: turning
+  the `docs/` folder a repository already has into a website. Nothing changes in what ombryt does.
+- `build.git_dates`: markdown pages without `updated` get it from git, as the time of the last commit that changed the
+  file. It is on in the docs theme, which ends each page with "Last updated" and the date, in a block called `updated`.
+  The dates are also in the sitemap, JSON-LD, feeds and the markdown versions of the pages. A page that has `updated`
+  in its front matter keeps it, and now shows it in the docs theme. `git_dates = false` under `[build]` turns it off.
+  A site on the docs theme that is built by a workflow of its own needs `fetch-depth: 0` for `actions/checkout`: a
+  shallow clone gives a warning, and no dates. The reusable workflow has it. A site with a whole copy of `page.html`
+  or `docs.css` needs the `updated` block or the rules for `.updated`.
+- JSON-LD: a page with `updated` but no `date` is a `WebPage` with `dateModified`.
+- Docs theme: code has other colours, Coldark-Cold in light mode and Coldark-Dark in dark mode, where OneHalfLight and
+  OneHalfDark were too faint to read well (down to 2.2 to 1; all are now at least 4.5 to 1). The code background in dark
+  mode is darker, `--code-bg: #1c1e22`. To keep the old ones, set `theme = "OneHalfDark"` and
+  `light_theme = "OneHalfLight"` under `[highlight]` in `ombryt.toml`, and `--code-bg: #282c34` for dark mode in
+  `src/theme/custom.css`. A site that sets its own `--code-bg` should look at its code blocks.
+- Docs theme: works better with a keyboard. Tab goes to the Menu button on narrow screens, which only a pointer could
+  open, and to code blocks and tables that scroll sideways.
+- Docs theme: the navigation is a `<nav class="menu">` around `.side`, which was an `aside` and is now a `div`. CSS of
+  your own for `aside.side` should say `.side`.
+- Five new built-in themes for documentation: `book`, `slate`, `terminal`, `contrast` and `compact`. They are the docs
+  theme with another stylesheet and highlighting, so `theme = "book"` is all that changes in a site. See them in the
+  [gallery](https://ombryt.56k.guru/themes/). `ombryt init --theme` takes them too.
+- Docs theme: a theme that extends it can put its styles in `assets/theme/theme.css`, without a template. It is loaded
+  before the site's `theme/custom.css`. A site with a whole copy of the theme's `base.html` does not load it, and needs
+  its `<link>` to use one of the new themes.
+- `serde_json` 1.0.157, which fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659.
 
 ## 0.4.1 (2026-12-24)
 

@@ -1,0 +1,6 @@
+{#- The docs theme with a menu for trying the built-in themes. Only on this site: see docs/themes.sh. -#}
+{% extends "theme/base.html" %}
+{% block styles %}{{ super() }}
+  <script src="/theme/picker.js" data-themes="docs,book,slate,terminal,contrast,compact"></script>{% endblock %}
+{% block header_links %}{{ super() }}
+    <select id="theme-picker" aria-label="Theme" hidden>{% for name in ["docs", "book", "slate", "terminal", "contrast", "compact"] %}<option value="{{ name }}">{{ name | capitalize }}</option>{% endfor %}</select>{% endblock %}

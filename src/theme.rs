@@ -10,6 +10,7 @@
 //! - `assets/`: files copied to the output, unless the project has a file at the same path.
 //!
 //! Built-in themes may also have `starter/`, which `ombryt init --theme` copies, and `workflow.yml`, which it prints.
+//! One that extends another gets those of the other.
 //!
 //! A theme that extends another is two layers. Everything is looked up in the theme first and then in the one below.
 
@@ -36,9 +37,18 @@ impl Builtin {
         self.files.iter().find(|(p, _)| *p == rel).and_then(|(_, bytes)| std::str::from_utf8(bytes).ok())
     }
 
+    fn setting(&self, key: &str) -> Option<String> {
+        let table: toml::Table = self.text("theme.toml").and_then(|t| toml::from_str(t).ok())?;
+        Some(table.get(key)?.as_str()?.to_string())
+    }
+
     pub fn description(&self) -> String {
-        let table: toml::Table = self.text("theme.toml").and_then(|t| toml::from_str(t).ok()).unwrap_or_default();
-        table.get("description").and_then(|d| d.as_str()).unwrap_or_default().to_string()
+        self.setting("description").unwrap_or_default()
+    }
+
+    /// The theme it extends.
+    pub fn base(&self) -> Option<&'static Builtin> {
+        Builtin::find(&self.setting("extends")?)
     }
 }
 

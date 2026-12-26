@@ -34,7 +34,7 @@ nav_order: 3
 | `src` | its path in the source directory |
 | `edit_url` | where the page's file can be edited, when [`build.repo_url`](/reference/configuration/#build) is an address on GitHub or GitLab with `/blob/<branch>` and the source directory is in a git repository. A value of your own is kept |
 | `slug` | the last part of its URL |
-| `date`, `updated` | in RFC 3339, UTC |
+| `date`, `updated` | in RFC 3339, UTC; `updated` also [from git](/guide/content/#dates-from-git) |
 | `content` | the HTML of a markdown page |
 | `source` | the markdown of a markdown page, without front matter |
 | `toc` | `[{level, text, id, children}]` |

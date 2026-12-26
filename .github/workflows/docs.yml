@@ -53,6 +53,9 @@ jobs:
       pages: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Pages are dated from the commits that changed them.
+          fetch-depth: 0
       - uses: Hexagon/ombryt@v0
         with:
           version: ${{ inputs.version }}

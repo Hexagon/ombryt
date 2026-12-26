@@ -13,7 +13,7 @@ This suits documentation that is mostly markdown. If your pages use Vue componen
 curl -O https://ombryt.56k.guru/migrate.py
 pip install pyyaml
 python3 migrate.py old-site new-site
-ombryt -C new-site serve
+uvx ombryt -C new-site serve    # or ombryt, if it is installed
 ```
 
 `old-site` is the directory that has `.vitepress/` in it, often `docs/`.
@@ -28,7 +28,7 @@ ombryt -C new-site serve
 | `cleanUrls: true` | `/guide/page/` |
 | `::: tip Title` | `> [!TIP]`, with the title in bold |
 | `::: details` | `<details>` |
-| `::: code-group` | the blocks one after the other, each with its label in bold |
+| `::: code-group` | [tabs](/guide/docs-sites/#tabs-for-code) |
 | `<script setup>`, `<style>` | removed |
 
 ## Left for you

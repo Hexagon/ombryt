@@ -8,14 +8,14 @@
   --page-width: 82rem; --content-width: 46rem; --sidebar-width: 14rem;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --fg: #e3e5e8; --bg: #17181b; --muted: #9a9fa7; --line: #2b2d32; --accent: #e8ac4c; --code-bg: #282c34; }
+  :root { --fg: #e3e5e8; --bg: #17181b; --muted: #9a9fa7; --line: #2b2d32; --accent: #e8ac4c; --code-bg: #1c1e22; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.65 var(--font); color: var(--fg); background: var(--bg); }
 a { color: var(--accent); text-underline-offset: 2px; }
 code { font-family: var(--mono); font-size: 0.88em; }
 :not(pre) > code { background: var(--line); padding: 0.1em 0.35em; border-radius: 4px; }
-a > code { background: var(--code-bg); } /* the link colour needs a lighter background than other code */
+a code, :not(pre) > code:has(a) { background: var(--code-bg); } /* the link colour needs a lighter background than other code */
 /* Over the highlight theme's own background, which in light mode is the page's colour. */
 pre, pre.hl-code { background: var(--code-bg); border: 1px solid var(--line); padding: 0.9rem 1rem; border-radius: var(--radius); overflow-x: auto; line-height: 1.5; }
 /* Placeholders such as <NAME> are not mistakes: no alarm colours for what a grammar does not know. */
@@ -52,7 +52,7 @@ th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(
 .top nav { margin-left: auto; display: flex; gap: 1.1rem; }
 .top nav:empty { display: none; }
 .top nav a { color: var(--muted); text-decoration: none; }
-#search { flex: 0 1 18rem; padding: 0.35rem 0.6rem; border: 1px solid var(--line); border-radius: var(--radius-small); background: transparent; color: var(--fg); font: inherit; }
+#search { flex: 0 1 18rem; min-width: 7rem; padding: 0.35rem 0.6rem; border: 1px solid var(--line); border-radius: var(--radius-small); background: transparent; color: var(--fg); font: inherit; }
 #results { position: fixed; top: 3.4rem; left: 50%; transform: translateX(-50%); width: min(40rem, 94vw); max-height: 70vh; overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px #0004; z-index: 3; }
 #results a { display: block; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--fg); }
 #results a:hover, #results a:focus { background: var(--line); }
@@ -80,6 +80,7 @@ mark { background: #e8ac4c55; color: inherit; }
 .crumbs { color: var(--muted); font-size: 0.88em; margin: 0.6rem 0 -0.6rem; }
 .crumbs a { color: inherit; text-decoration: none; }
 .crumbs a:hover { color: var(--accent); text-decoration: underline; }
+.menu { display: contents; } /* .side is a column of .doc */
 .menu-toggle, .menu-button, .side .top-links { display: none; }
 .side h4, .toc h4 { margin: 1.2rem 0 0.3rem; color: var(--muted); font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.06em; }
 .side ul, .toc ul { list-style: none; padding: 0; margin: 0; }
@@ -90,12 +91,14 @@ article h1 { font-size: 2.1rem; line-height: 1.2; margin-top: 0.5rem; }
 article h2 { margin-top: 2.4rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
 .anchor { color: var(--line); text-decoration: none; margin-left: 0.3rem; }
 h2:hover .anchor, h3:hover .anchor { color: var(--muted); }
-.edit { margin: 2.5rem 0 0; font-size: 0.88em; }
-.edit a { color: var(--muted); }
+.edit, .updated { margin: 2.5rem 0 0; color: var(--muted); font-size: 0.88em; }
+.edit a { color: inherit; }
+.edit + .updated { margin-top: 0.3rem; }
 .pager { display: flex; justify-content: space-between; margin: 3rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .hero { max-width: var(--content-width); margin: 3rem auto 1rem; padding: 0 1.5rem; }
 .hero h1 { font-size: 2.6rem; line-height: 1.15; margin-bottom: 0.5rem; }
 .hero .lead { font-size: 1.2rem; color: var(--muted); }
+.hero .lead code { background: var(--code-bg); }
 .home { max-width: var(--content-width); margin: 0 auto; padding: 0 1.5rem 2rem; }
 .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin: 2rem 0; }
 .features div { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 1rem; }
@@ -119,6 +122,9 @@ pre, table { max-width: 100%; }
   .menu-button { display: inline-flex; align-items: center; gap: 0.4rem; justify-self: start; cursor: pointer;
     color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-small); padding: 0.3rem 0.7rem; font-size: 0.9em; }
   .menu-button::before { content: "☰"; }
+  /* Not seen, but there for the keyboard: Tab goes to it and Space opens the menu. */
+  .menu-toggle { display: block; position: absolute; opacity: 0; pointer-events: none; }
+  .menu-toggle:focus-visible + .menu-button { outline: 2px solid var(--accent); outline-offset: 2px; }
   .side { position: static; display: none; max-height: none; overflow: visible; margin: 0.6rem 0 0.4rem; padding: 0.2rem 0.8rem 0.6rem;
     border: 1px solid var(--line); border-radius: var(--radius); }
   .menu-toggle:checked ~ .side { display: block; }

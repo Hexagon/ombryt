@@ -7,8 +7,8 @@ nav_order: 11
 
 A script copies your pages, images and settings into a new ombryt project. The old site is only read.
 
-1. [Install ombryt](/guide/getting-started/#install) (0.1.3 or later if the site is under a path, such as
-   `you.github.io/project`), Python 3.11 or later, and PyYAML (`pip install pyyaml`).
+1. [Install ombryt](/guide/getting-started/#install) 0.4.0 or later, Python 3.11 or later, and PyYAML
+   (`pip install pyyaml`).
 2. Download [migrate.py](/migrate.py) and run it:
 
    ```sh
@@ -34,10 +34,11 @@ From Lume or Eleventy, the templates can come along: see [Coming from Lume](/gui
 - **Addresses.** Pages keep their URLs, so links and search results still work.
 - **Titles, dates, tags, descriptions and drafts**, from the front matter.
 - **Links and images**, rewritten to the new addresses, `#fragments` included.
-- **Callouts, tabs and collapsible blocks.** Callouts become [alerts](/guide/content/#markdown), tabs become
-  headings in bold, one after the other.
+- **Callouts, tabs and collapsible blocks.** Callouts become [alerts](/guide/content/#markdown). Tabs with a code
+  block each become [tabs](/guide/docs-sites/#tabs-for-code), and other tabs headings in bold, one after the other.
 - **Navigation**, for documentation: from `mkdocs.yml`, or from the directories.
-- **Redirects** that are in the front matter: Hugo's `aliases` and Jekyll's `redirect_from` become `aliases`.
+- **Redirects** become [`aliases`](/guide/content/#urls): Hugo's `aliases`, Jekyll's `redirect_from`, the MkDocs
+  `redirects` plugin and Docusaurus' client redirects.
 
 The design does not move. Documentation gets the [docs theme](/guide/docs-sites/), and a blog gets the starter that
 `ombryt init` makes. `--as docs` or `--as blog` overrides the guess for Jekyll and Hugo.
@@ -48,6 +49,9 @@ The design does not move. Documentation gets the [docs theme](/guide/docs-sites/
 2. Compare a few addresses with the old site.
 3. If pages moved, give them their old addresses as [`aliases`](/guide/content/#urls), or set up redirects at your
    host.
+4. For documentation, set [`build.repo_url`](/reference/configuration/#build) to the address of the new `src/` in the
+   repository, and pages get an "Edit this page" link. "Last updated" comes from git, so until a page is changed it is
+   the day of the move: `git_dates = false` under `[build]` leaves it out.
 
 ## Publish with GitHub Actions
 

@@ -22,7 +22,12 @@ jobs:
       - name: The crate packages (what crates.io would get)
         run: cargo package --locked
       - name: The documentation builds, with no broken links
-        run: cargo run --release --locked -- -C docs build --strict
+        run: |
+          cargo build --release --locked
+          docs/themes.sh target/release/ombryt
+          ./target/release/ombryt -C docs build --strict
+      - name: The examples on the documentation site build
+        run: scripts/examples.sh docs/_site/examples
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

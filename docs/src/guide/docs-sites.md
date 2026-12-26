@@ -5,7 +5,8 @@ nav_order: 9
 ---
 
 ombryt has a built-in theme for documentation. A project needs a folder of markdown; the theme brings the layout,
-the navigation, search, highlighting and light and dark modes. These pages are made with it.
+the navigation, search, highlighting and light and dark modes. These pages are made with it. The
+[other built-in themes](/themes/) are the same theme with another look.
 
 ## A folder you already have
 
@@ -42,6 +43,9 @@ name another branch, [say where the repository is](/guide/content/#links-between
 
 When the address of the repository is known, each page ends with an "Edit this page" link to its file there.
 `edit_link: false` in `_data.yaml`, or in a page, leaves it out.
+
+In a git repository, each page also says when it was last updated: the day of the last commit that changed its file.
+See [Dates from git](/guide/content/#dates-from-git), also for what your own workflow needs.
 
 A folder that is written for another generator builds too, but what that generator adds to markdown, such as the
 `!!! note` of MkDocs, is shown as text. When the folder or the one above has the configuration file of MkDocs,
@@ -225,7 +229,9 @@ For the rest, [replace a block](#blocks) of the theme's templates.
 | `--radius`, `--radius-small` | rounded corners |
 | `--page-width`, `--content-width`, `--sidebar-width` | the whole page, the text, the navigation |
 
-The colours have other values in dark mode, so set them for both. The stylesheet becomes part of each page: addresses
+The colours have other values in dark mode, so set them for both. The [highlight themes](/guide/features/#syntax-highlighting),
+Coldark-Cold and Coldark-Dark, are chosen to be readable (4.5 to 1) on the theme's `--code-bg`: if you change one,
+check the other. The stylesheet becomes part of each page: addresses
 in `url()` have to start with `/`, and include the path if the site is [under one](/guide/deploying/#a-site-under-a-path).
 
 ### Blocks
@@ -251,6 +257,7 @@ A template in `src/_includes/` can [replace one block](/guide/themes/#replace-a-
 | `heading` | the `<h1>`, unless `hide_title` is set |
 | `before_content`, `after_content` | empty; around the page's text |
 | `edit` | the "Edit this page" link |
+| `updated` | "Last updated" and the date |
 | `pager` | the links to the previous and the next page |
 | `toc` | "On this page" |
 
@@ -292,7 +299,7 @@ Then pick "GitHub Actions" as the source under Settings → Pages. A custom doma
 | Input | Default | |
 | ----- | ------- | - |
 | `path` | `docs` | the directory with `ombryt.toml`, or [a folder of markdown](#a-folder-you-already-have) |
-| `version` | `latest` | the ombryt version, such as `0.4.1` |
+| `version` | `latest` | the ombryt version, such as `0.5.0` |
 | `strict` | `true` | fail on broken links |
 | `deploy` | `true` | `false` builds (and checks) without deploying, for pull requests |
 | `url` | the site's | override `site.url`, e.g. for a preview. Without either, the address GitHub Pages has for the repository |
@@ -317,6 +324,8 @@ checks it against its checksums and its build provenance, and puts it on the `PA
 ```yaml
 steps:
   - uses: actions/checkout@v4
+    with:
+      fetch-depth: 0   # for "Last updated"
   - uses: Hexagon/ombryt@v0
     with:
       version: latest
@@ -325,7 +334,7 @@ steps:
 
 | Input | Default | What it does |
 | ----- | ------- | ------------ |
-| `version` | `latest` | the version to install, such as `0.4.1` |
+| `version` | `latest` | the version to install, such as `0.5.0` |
 | `verify-attestation` | `true` | check the build provenance with `gh attestation verify` |
 | `token` | `github.token` | the token `gh` uses for that check |
 

@@ -42,11 +42,11 @@ network; `--open` opens a browser.
 ## init
 
 ```sh
-ombryt init [dir] [--force] [--theme docs]
+ombryt init [dir] [--force] [--theme <name>]
 ```
 
-Writes a starter site into `dir` (default: the current directory): a blog, or with `--theme docs` a documentation
-site on the docs theme. It stops if there is an `ombryt.toml` already;
+Writes a starter site into `dir` (default: the current directory): a blog, or with `--theme docs` or another
+[built-in theme](/themes/) a documentation site on that theme. It stops if there is an `ombryt.toml` already;
 `--force` overwrites the starter's files and leaves others alone.
 
 ## new

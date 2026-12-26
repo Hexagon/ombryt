@@ -1,0 +1,146 @@
+name: publish
+
+# PyPI and npm, for a release: its binaries, packaged by scripts/registries.py. release.yml starts this when the release
+# is made; it can also be run by hand. A pull request that changes the packages gets the tests only.
+#
+# Both registries know this repository and this file's name as their trusted publisher, so no tokens are kept. The
+# exception is the first version of an npm package: with the NPM_TOKEN secret the packages are staged, and the owner
+# approves them on npmjs.com. See "Releases" in CONTRIBUTING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release to publish, e.g. v0.5.0 (empty: the latest)"
+  pull_request:
+    paths:
+      - .github/workflows/publish.yml
+      - scripts/npm-launcher.js
+      - scripts/registries.py
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The archives of the release, checked
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          tag=${TAG:-$(gh release view --json tagName --jq .tagName)}
+          mkdir archives
+          gh release download "$tag" --dir archives
+          cd archives
+          sha256sum -c SHA256SUMS
+          for file in *.tar.gz *.zip; do gh attestation verify "$file" --repo "$GITHUB_REPOSITORY"; done
+          echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
+      - run: python3 scripts/registries.py "$VERSION" archives
+      - name: Pack for npm
+        run: |
+          mkdir dist/tarballs
+          for package in dist/npm/*/; do npm pack "./$package" --pack-destination dist/tarballs; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: |
+            dist/pypi
+            dist/tarballs
+          if-no-files-found: error
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, platform: linux-x64 }
+          - { os: ubuntu-24.04-arm, platform: linux-arm64 }
+          - { os: macos-latest, platform: darwin-arm64 }
+          - { os: macos-15-intel, platform: darwin-x64 }
+          - { os: windows-latest, platform: win32-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: The wheel installs and works
+        run: |
+          pip install --no-index --find-links pypi ombryt
+          ombryt --version
+          ombryt init from-pypi
+          ombryt -C from-pypi build --strict
+          pip uninstall --yes ombryt
+      - name: The npm package installs and works
+        run: |
+          mkdir npm-test
+          cd npm-test
+          npm init --yes > /dev/null
+          npm install ../tarballs/ombryt-${{ matrix.platform }}-*.tgz ../tarballs/ombryt-[0-9]*.tgz
+          npx --no-install ombryt --version
+          npx --no-install ombryt init from-npm
+          npx --no-install ombryt -C from-npm build --strict
+          if npx --no-install ombryt no-such-command; then echo "::error::the exit code is lost"; exit 1; fi
+
+  pypi:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: pypi
+          skip-existing: true
+
+  npm:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # trusted publishing
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global npm@12
+      - name: Publish, or stage with NPM_TOKEN
+        run: |
+          command="publish"
+          if [ -n "$NPM_TOKEN" ]; then
+            command="stage publish"
+            npm config set '//registry.npmjs.org/:_authToken=${NPM_TOKEN}'
+          fi
+          # The binaries first: the launcher depends on them.
+          for file in tarballs/ombryt-*-*.tgz tarballs/ombryt-[0-9]*.tgz; do
+            read -r name version < <(tar -xzOf "$file" package/package.json | jq -r '"\(.name) \(.version)"')
+            if [ -n "$(npm view "$name@$version" version 2> /dev/null)" ]; then
+              echo "$name $version is already published"
+              continue
+            fi
+            npm $command "./$file" --access public
+          done
+          if [ -n "$NPM_TOKEN" ]; then
+            echo "::notice::Staged. Approve the packages under Staged Packages on npmjs.com, @ombryt/* before ombryt."
+          fi

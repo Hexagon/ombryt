@@ -1,0 +1,49 @@
+---
+title: Theme gallery
+layout: base.html
+nav_exclude: true
+description: The themes that are built into ombryt for documentation sites, live, in light and dark mode. Try one on this site.
+themes:
+  - name: docs
+    text: "The default: warm greys, a sidebar and plenty of room."
+  - name: book
+    text: Set like a printed manual, with a serif and a narrow column. For guides that are read from start to end.
+  - name: slate
+    text: The navigation in a panel along the edge, cool greys and blue. For a product's documentation.
+  - name: terminal
+    text: One monospaced font, green, and square corners. For command line tools.
+  - name: contrast
+    text: Black and white, large text and thick lines, with a contrast of at least 7:1 for text and links.
+  - name: compact
+    text: Small text and tight spacing, for large references where you look things up.
+---
+<style>
+  .gallery-intro, .gallery { max-width: 76rem; margin: 0 auto; padding: 0 1.5rem; }
+  .gallery-intro { padding-top: 2rem; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 2rem 1.5rem; padding-block: 1.5rem 3rem; }
+  .gallery h2 { margin: 0.8rem 0 0.2rem; font-size: 1.2rem; }
+  .gallery p { margin: 0 0 0.7rem; }
+  .gallery .shot { container-type: inline-size; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
+  .gallery iframe { width: 1200px; height: 900px; border: 0; transform-origin: 0 0; transform: scale(tan(atan2(100cqw, 1200px))); }
+  .gallery button { font: inherit; padding: 0.3rem 0.8rem; margin-right: 0.8rem; color: var(--bg); background: var(--accent); border: 0; border-radius: var(--radius-small); cursor: pointer; }
+</style>
+<div class="gallery-intro">
+  <h1>Theme gallery</h1>
+  <p>Built into ombryt, each with light and dark mode, search and the same navigation. A theme is one line in
+  <code>ombryt.toml</code>, and changing it changes nothing in your pages. Try one on this site here, or with the menu
+  at the top of every page.</p>
+</div>
+<div class="gallery">
+{% for theme in themes %}<section>
+  <div class="shot"><iframe src="/themes/preview/?theme={{ theme.name }}" title="A page in the {{ theme.name }} theme" loading="lazy" tabindex="-1" inert></iframe></div>
+  <h2>{{ theme.name | capitalize }}</h2>
+  <p>{{ theme.text }}</p>
+  <p><code>theme = "{{ theme.name }}"</code></p>
+  <button type="button" data-pick-theme="{{ theme.name }}" aria-label="Try it here: {{ theme.name }}">Try it here</button>
+  <a href="/themes/preview/?theme={{ theme.name }}">Open the example</a>
+</section>
+{% endfor %}</div>
+<div class="gallery-intro">
+  <p>Change <a href="/guide/docs-sites/#colours-and-fonts">the colours and fonts</a> of any of them, or
+  <a href="/guide/themes/">make a theme of your own</a>.</p>
+</div>

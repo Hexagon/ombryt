@@ -1,0 +1,33 @@
+/* More on the screen: small text, tight spacing and a wide column, for large references where you look things up. */
+:root {
+  --fg: #22262a; --bg: #ffffff; --muted: #5d666e; --line: #d9dee2; --accent: #0a6b73; --code-bg: #f3f6f7;
+  --radius: 3px; --radius-small: 3px;
+  --page-width: 104rem; --content-width: 66rem; --sidebar-width: 15rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #d6dbdf; --bg: #1b1e21; --muted: #98a2aa; --line: #343a40; --accent: #62c7ce; --code-bg: #23282c; }
+}
+body { font-size: 14px; line-height: 1.5; }
+p, article ul:not([class]), article ol { margin-block: 0.6rem; }
+.top { padding: 0.4rem 1rem; }
+.brand { font-size: 1rem; }
+#search { padding-block: 0.2rem; }
+#results { top: 2.7rem; }
+.doc { gap: 1.8rem; padding: 0.8rem 1rem; margin: 0; }
+.side, .toc { top: 3.2rem; font-size: 0.93em; line-height: 1.35; max-height: calc(100vh - 4rem); }
+.side ul ul { margin-left: 0.5rem; }
+article h1 { font-size: 1.55rem; margin-bottom: 0.5rem; }
+article h2 { font-size: 1.2rem; margin-top: 1.5rem; margin-bottom: 0.4rem; border-top: 0; border-bottom: 1px solid var(--line); padding: 0 0 0.2rem; }
+article h3 { font-size: 1.02rem; margin-block: 1.1rem 0.3rem; }
+pre, pre.hl-code { padding: 0.55rem 0.75rem; line-height: 1.42; margin-block: 0.6rem; }
+th, td { padding: 0.22rem 0.5rem; border: 1px solid var(--line); }
+th { background: var(--code-bg); }
+:where([class^=markdown-alert-]) { margin: 0.7rem 0; padding: 0.4rem 0.75rem; }
+.pager { margin-top: 1.5rem; padding-top: 0.6rem; }
+.hero { margin-top: 1.6rem; } .hero h1 { font-size: 1.9rem; } .hero .lead { font-size: 1.05rem; }
+.features { gap: 0.6rem; margin: 1rem 0; } .features div { padding: 0.5rem 0.7rem; }
+footer { padding-block: 1rem; }
+/* Comments in the highlight themes are too faint to read. */
+pre[class] code[class] [class*=comment][class] { color: var(--muted); }
+:where([class^=markdown-alert-])::before { color: color-mix(in srgb, var(--c) 55%, var(--fg)); }
+@media (max-width: 760px) { .doc { padding: 0.6rem 1rem 1rem; gap: 0; } .side { max-height: none; } }

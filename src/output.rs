@@ -120,7 +120,8 @@ pub fn noindex(data: &Map<String, Json>) -> bool {
     robots(data).is_some_and(|r| r.contains("noindex"))
 }
 
-/// The page as schema.org JSON-LD: the site on its front page, an article for a dated page, and the `trail` of pages
+/// The page as schema.org JSON-LD: the site on its front page, an article for a page with a `date`,
+/// the page and its `updated` for others, and the `trail` of pages
 /// above it (title and URL, from the top). Empty when there is nothing to say.
 fn json_ld(config: &Config, data: &Map<String, Json>, trail: &[(String, String)]) -> String {
     use serde_json::json;
@@ -157,6 +158,14 @@ fn json_ld(config: &Config, data: &Map<String, Json>, trail: &[(String, String)]
             "keywords": keywords.join(", "),
             "author": author,
             "publisher": site,
+        }));
+    } else if let Some(updated) = data.get("updated") {
+        graph.push(json!({
+            "@type": "WebPage",
+            "name": meta("og:title"),
+            "description": meta("description"),
+            "url": url,
+            "dateModified": updated,
         }));
     }
     if !trail.is_empty() {

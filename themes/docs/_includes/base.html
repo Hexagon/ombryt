@@ -9,6 +9,7 @@
   <link rel="icon" href="{{ favicon or '/favicon.svg' }}">
   {% block styles %}<link rel="stylesheet" href="/theme/docs.css" inline>
   {% if site.highlight_css %}<link rel="stylesheet" href="{{ site.highlight_css }}">{% endif %}
+  <link rel="stylesheet" href="/theme/theme.css" inline>
   <link rel="stylesheet" href="/theme/custom.css" inline>{% endblock %}
   {% if site.search_index %}<script src="/theme/search.js" data-index="{{ site.search_index }}" defer></script>{% endif %}
   {% if code_copy != false %}<script src="/theme/code.js" defer></script>{% endif %}
@@ -26,5 +27,7 @@
   {#- A page without page.html, such as a front page of its own, is the main part as it is. #}
   {% if "<main" in content %}{{ content }}{% else %}<main>{{ content }}</main>{% endif %}
   {% block before_footer %}{% endblock %}<footer>{% block footer %}{% include "footer.html" ignore missing %}{% if not footer_hide_generator %}<span>Built with <a href="https://ombryt.56k.guru">ombryt</a>.</span>{% endif %}{% endblock %}</footer>
+  {#- What scrolls sideways can be reached with Tab, and then scrolled with the arrow keys. #}
+  <script>{ const o = new ResizeObserver((all) => all.forEach(({ target: t }) => t.scrollWidth > t.clientWidth ? (t.tabIndex = 0) : t.removeAttribute("tabindex"))); document.querySelectorAll("pre, table").forEach((t) => o.observe(t)); }</script>
 </body>
 </html>

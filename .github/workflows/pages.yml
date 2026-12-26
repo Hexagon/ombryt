@@ -1,10 +1,11 @@
 name: pages
 
-# The documentation at https://ombryt.56k.guru, built by ombryt from this commit: docs/ on the docs theme.
+# The documentation at https://ombryt.56k.guru, built by ombryt from this commit: docs/ on the docs theme, and
+# under /examples/ the documentation of the projects in docs/examples/projects.
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "themes/**", "src/**", "build.rs", "Cargo.*", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "themes/**", "src/**", "build.rs", "Cargo.*", "scripts/examples.sh", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -19,10 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --locked
+      - run: docs/themes.sh target/release/ombryt
       - run: ./target/release/ombryt -C docs build --strict
+      - run: scripts/examples.sh docs/_site/examples
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs/_site
