@@ -666,6 +666,75 @@ fn link_problems_name_the_file_and_the_line() {
 }
 
 #[test]
+fn heading_links_in_upper_case() {
+    let tmp = tempfile::tempdir().unwrap();
+    let docs = tmp.path().join("docs");
+    std::fs::create_dir_all(&docs).unwrap();
+    let text = "# API\n\n## pino stdSerializers\n\n[Here](#pino-stdSerializers), [there](other.md#The-End), [the same](#api)\nand [nowhere](#Not-Here).\n";
+    std::fs::write(docs.join("README.md"), text).unwrap();
+    std::fs::write(docs.join("other.md"), "# Other\n\n## The end\n\n[Back](README.md#API)\n").unwrap();
+    let report = ombryt(tmp.path(), &["build", "docs", "--url", "https://x.test"]);
+    // As on GitHub, such a link leads to the heading. One that names no heading is still a problem.
+    let html = read(&docs, "index.html");
+    for href in ["href=\"#pino-stdserializers\"", "href=\"/other/#the-end\"", "href=\"#api\"", "href=\"#Not-Here\""] {
+        assert!(html.contains(href), "{href}: {html}");
+    }
+    assert!(read(&docs, "other/index.html").contains("href=\"/#api\""));
+    assert!(report.contains("README.md:6: no #Not-Here in #Not-Here") && report.contains("1 warning"), "{report}");
+}
+
+#[test]
+fn images_get_their_size_from_the_files() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    std::fs::create_dir_all(dir.join("src/_includes")).unwrap();
+    std::fs::create_dir_all(dir.join("src/guide/shots")).unwrap();
+    let config = "[site]\nurl = \"https://x.test/docs\"\ntitle = \"X\"\n";
+    std::fs::write(dir.join("src/_data.yaml"), "layout: base.html\n").unwrap();
+    // A layout asks for the size where it wants it.
+    let base = "<!doctype html><html><body><img src=\"/logo.png\" alt=\"\">{% set size = \"/logo.png\" | image_size %}\
+        <i>{{ size.width }} by {{ size.height }}, {{ \"/guide/broken.png\" | image_size }}, {{ \"/../x.png\" | image_size }}\
+        </i>{{ content | safe }}</body></html>";
+    std::fs::write(dir.join("src/_includes/base.html"), base).unwrap();
+    let png = |width: u32, height: u32| {
+        let size = [width.to_be_bytes(), height.to_be_bytes()].concat();
+        [b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".as_slice(), &size, b"\x08\x06\0\0\0"].concat()
+    };
+    std::fs::write(dir.join("src/logo.png"), png(64, 64)).unwrap();
+    std::fs::write(dir.join("src/guide/shots/a b.png"), png(800, 600)).unwrap();
+    std::fs::write(dir.join("src/guide/wide.png"), png(1200, 300)).unwrap();
+    std::fs::write(dir.join("src/guide/broken.png"), "not a picture").unwrap();
+    let text = "---\ntitle: Guide\n---\n![One](shots/a%20b.png)\n\n![Two](wide.png)\n\n![Three](broken.png)\n\n\
+        <img src=\"wide.png\" width=\"300\" alt=\"Four\"> <img src=\"/logo.png\" loading=\"eager\" alt=\"Five\">\n\n\
+        ![Six](https://other.test/far.png)\n";
+    std::fs::write(dir.join("src/guide/index.md"), text).unwrap();
+
+    // Not asked for: nothing is added.
+    std::fs::write(dir.join("ombryt.toml"), config).unwrap();
+    let report = ombryt(dir, &["build"]);
+    let html = read(dir, "guide/index.html");
+    assert!(!html.contains("height=") && !html.contains("loading=\"lazy\""), "{report}\n{html}");
+
+    std::fs::write(dir.join("ombryt.toml"), format!("{config}[markdown]\nimage_sizes = true\n")).unwrap();
+    let report = ombryt(dir, &["build"]);
+    let html = read(dir, "guide/index.html");
+    for tag in [
+        // The first image of the page is loaded at once.
+        "<img src=\"shots/a%20b.png\" alt=\"One\" width=\"800\" height=\"600\" />",
+        "<img src=\"wide.png\" alt=\"Two\" loading=\"lazy\" decoding=\"async\" width=\"1200\" height=\"300\" />",
+        // A file that is no picture, an image that says a size, and one that says how it loads, and one from elsewhere.
+        "<img src=\"broken.png\" alt=\"Three\" loading=\"lazy\" decoding=\"async\" />",
+        "<img src=\"wide.png\" width=\"300\" alt=\"Four\" loading=\"lazy\" decoding=\"async\">",
+        "<img src=\"/docs/logo.png\" loading=\"eager\" alt=\"Five\" width=\"64\" height=\"64\">",
+        "<img src=\"https://other.test/far.png\" alt=\"Six\" loading=\"lazy\" decoding=\"async\" />",
+        // The layout's own images are the layout's.
+        "<body><img src=\"/docs/logo.png\" alt=\"\"><i>64 by 64, , </i>",
+    ] {
+        assert!(html.contains(tag), "{tag}\n{report}\n{html}");
+    }
+}
+
+#[test]
 fn recommendations_are_no_errors_and_can_be_left_out() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path();

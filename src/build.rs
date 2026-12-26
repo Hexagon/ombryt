@@ -358,9 +358,13 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
         let rooted: Vec<_> = targets.iter().map(|(path, url)| (format!("/{name}/{path}"), url.clone())).collect();
         targets.extend(rooted);
     }
+    let images: Option<links::Files> = config.markdown.image_sizes.then(|| {
+        let name = |to: &PathBuf| to.to_string_lossy().replace('\\', "/");
+        source.assets.iter().map(|(from, to)| (name(to), from.clone())).collect()
+    });
     source.pages.par_iter_mut().filter(|p| p.kind == Kind::Markdown).try_for_each(|p| -> Result<()> {
         let r = md.render(&p.body);
-        let html = links::rewrite(&config, &targets, &p.src, p.url(), &r.html)
+        let html = links::rewrite(&config, &targets, images.as_ref(), &p.src, p.url(), &r.html)
             .with_context(|| format!("rewriting links in {}", p.src))?;
         p.data.insert("content".into(), Json::String(html));
         p.data.insert("toc".into(), serde_json::to_value(&r.toc).unwrap_or(Json::Null));
@@ -507,7 +511,7 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
         }
     }
 
-    let processed: Vec<Option<Processed>> = pages
+    let mut processed: Vec<Option<Processed>> = pages
         .par_iter()
         .zip(rendered.par_iter())
         .map(|(p, html)| -> Result<Option<Processed>> {
@@ -523,6 +527,11 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
                 .with_context(|| format!("post-processing {}", p.src))
         })
         .collect::<Result<_>>()?;
+    if config.build.infer {
+        let outs: Vec<String> = pages.iter().map(|p| p.out.to_string_lossy().replace('\\', "/")).collect();
+        let places: Vec<(&str, &str)> = pages.iter().zip(&outs).map(|(p, out)| (p.url(), out.as_str())).collect();
+        output::fold_fragments(config, &places, &mut processed, &files);
+    }
     pages.par_iter().zip(rendered.par_iter()).zip(processed.par_iter()).try_for_each(|((p, html), proc)| {
         let body = proc.as_ref().map(|x| x.html.as_str()).unwrap_or(html);
         output::write(&out, &p.out.to_string_lossy(), body.as_bytes())

@@ -66,7 +66,8 @@ lines of directory trees and diagrams are left out.
 For a few hundred pages, loading the index on the first keystroke and searching it in plain JavaScript is fast
 enough. The docs theme, which these docs use, does that:
 [`themes/docs/assets/theme/search.js`](https://github.com/Hexagon/ombryt/blob/main/themes/docs/assets/theme/search.js)
-is about 130 lines with no dependencies. Try it with <kbd>/</kbd>.
+is about 170 lines with no dependencies. Try it with <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>: the arrow keys
+choose a result and <kbd>Enter</kbd> opens it.
 
 For fuzzy matching, prefixes and better ranking, give the documents to a library:
 

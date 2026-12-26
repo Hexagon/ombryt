@@ -18,6 +18,10 @@ code { font-family: var(--mono); font-size: 0.88em; }
 a code, :not(pre) > code:has(a) { background: var(--code-bg); } /* the link colour needs a lighter background than other code */
 /* Over the highlight theme's own background, which in light mode is the page's colour. */
 pre, pre.hl-code { background: var(--code-bg); border: 1px solid var(--line); padding: 0.9rem 1rem; border-radius: var(--radius); overflow-x: auto; line-height: 1.5; }
+/* An image is no wider than the text, and keeps its shape when it has a width and a height (ombryt gives it both,
+   see image_sizes). One with a height alone keeps that height. */
+article img { max-width: 100%; }
+article img[width] { height: auto; }
 /* Placeholders such as <NAME> are not mistakes: no alarm colours for what a grammar does not know. */
 pre[class] code [class*=invalid] { color: inherit; background: none; }
 /* The button that theme/code.js adds to each code block. Shown when the pointer is over the block, or it has the focus. */
@@ -55,7 +59,9 @@ th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(
 #search { flex: 0 1 18rem; min-width: 7rem; padding: 0.35rem 0.6rem; border: 1px solid var(--line); border-radius: var(--radius-small); background: transparent; color: var(--fg); font: inherit; }
 #results { position: fixed; top: 3.4rem; left: 50%; transform: translateX(-50%); width: min(40rem, 94vw); max-height: 70vh; overflow-y: auto; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px #0004; z-index: 3; }
 #results a { display: block; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--fg); }
-#results a:hover, #results a:focus { background: var(--line); }
+#results a:hover, #results a:focus, #results a[aria-selected="true"] { background: var(--line); }
+#results button { display: block; width: 100%; padding: 0.6rem 0.9rem; border: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+#results button:hover, #results button:focus-visible { background: var(--line); }
 #results span { display: block; color: var(--muted); font-size: 0.88em; }
 #results p { padding: 0.6rem 0.9rem; margin: 0; color: var(--muted); }
 mark { background: #e8ac4c55; color: inherit; }
@@ -87,6 +93,8 @@ mark { background: #e8ac4c55; color: inherit; }
 .side li a, .toc li a { display: block; padding: 0.15rem 0; color: var(--fg); text-decoration: none; }
 .side a[aria-current] { color: var(--accent); font-weight: 600; }
 .toc li a { color: var(--muted); }
+.toc li li a { padding-left: 0.9rem; font-size: 0.95em; }
+.toc a[aria-current] { color: var(--fg); font-weight: 600; }
 article h1 { font-size: 2.1rem; line-height: 1.2; margin-top: 0.5rem; }
 article h2 { margin-top: 2.4rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
 .anchor { color: var(--line); text-decoration: none; margin-left: 0.3rem; }

@@ -25,7 +25,8 @@ as it is, with the docs theme:
 - The navigation follows the directories, in the order of the file names. `nav_order`, `parent` and the other fields
   [below](#navigation) still work where you want something else.
 - Links work as on GitHub: [relative paths](/guide/content/#links-between-files), directories, `/docs/usage.md` from
-  the root of the repository, and `#fragments`, as headings get the ids that GitHub gives them.
+  the root of the repository, and `#fragments`, as headings get the ids that GitHub gives them. A fragment with
+  upper case, such as `#Getting-Started`, is written as the id, which is in lower case.
 
 The site's title is the front page's. To set it, and the address, add an `ombryt.toml` to the folder:
 

@@ -38,8 +38,8 @@ ombryt serve [dir] [--port 8000] [--host 127.0.0.1] [--drafts] [--open]
 ```
 
 Builds, serves the output, watches the source directory and `ombryt.toml`, rebuilds on changes and reloads open
-pages. A failed rebuild prints the error and keeps the last good build. `--host 0.0.0.0` serves on the local
-network; `--open` opens a browser.
+pages. A failed rebuild prints the error, shows it over the open pages and keeps the last good build.
+`--host 0.0.0.0` serves on the local network; `--open` opens a browser.
 
 `ombryt serve` adds a small script to each page that reloads it after a rebuild. Nothing is added by
 `ombryt build`. The dev server uses `http://<host>:<port>` as the site URL, so absolute links stay local.
