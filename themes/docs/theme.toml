@@ -7,6 +7,8 @@ git_dates = true
 
 [markdown]
 heading_anchors = true
+# docs.css has what this needs: max-width, and height: auto for images with a width.
+image_sizes = true
 
 # With 4.5:1 or more on the --code-bg of docs.css; tests/themes.rs checks it.
 [highlight]

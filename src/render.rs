@@ -11,7 +11,7 @@ use crate::util;
 use minijinja::value::{Enumerator, Kwargs, Object, ObjectRepr, Serde, from_args};
 use minijinja::{AutoEscape, Environment, Error, ErrorKind, State, UndefinedBehavior, Value};
 use serde_json::{Map, Value as Json};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -561,6 +561,21 @@ impl Templates {
                 format!("{origin}{path}")
             } else {
                 path
+            }
+        });
+        // The size of an image among the site's files, for a layout's own `<img>`: `{width, height}`, or none.
+        let (src, base) = (config.src_dir(), config.base().to_string());
+        env.add_filter("image_size", move |v: Value| -> Value {
+            let url = v.to_string();
+            let path = url.strip_prefix(&base).filter(|rest| rest.starts_with('/')).unwrap_or(&url);
+            let path = util::percent_decode(path.split(['?', '#']).next().unwrap_or_default());
+            let Some(path) = path.strip_prefix('/').filter(|p| !p.starts_with('/') && !p.split('/').any(|s| s == ".."))
+            else {
+                return Value::from(());
+            };
+            match crate::image::size_of(&src.join(path)) {
+                Some((width, height)) => Value::from(BTreeMap::from([("width", width), ("height", height)])),
+                None => Value::from(()),
             }
         });
         env.add_filter("dump", |v: Value| -> Result<Value, Error> {

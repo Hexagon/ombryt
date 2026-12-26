@@ -18,6 +18,10 @@ code { font-family: var(--mono); font-size: 0.88em; }
 a code, :not(pre) > code:has(a) { background: var(--code-bg); } /* the link colour needs a lighter background than other code */
 /* Over the highlight theme's own background, which in light mode is the page's colour. */
 pre, pre.hl-code { background: var(--code-bg); border: 1px solid var(--line); padding: 0.9rem 1rem; border-radius: var(--radius); overflow-x: auto; line-height: 1.5; }
+/* An image is no wider than the text, and keeps its shape when it has a width and a height (ombryt gives it both,
+   see image_sizes). One with a height alone keeps that height. */
+article img { max-width: 100%; }
+article img[width] { height: auto; }
 /* Placeholders such as <NAME> are not mistakes: no alarm colours for what a grammar does not know. */
 pre[class] code [class*=invalid] { color: inherit; background: none; }
 /* The button that theme/code.js adds to each code block. Shown when the pointer is over the block, or it has the focus. */

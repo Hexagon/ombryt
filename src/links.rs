@@ -132,9 +132,45 @@ pub fn map_srcset(old: &str, url: impl Fn(&str) -> Option<String>) -> Option<Str
     changed.then(|| items.join(", "))
 }
 
-/// Rewrites the links in a page's rendered markdown, HTML written in the markdown included.
-pub fn rewrite(config: &Config, targets: &Targets, src: &str, page_url: &str, html: &str) -> Result<String> {
+/// The site's files that are not pages, by their path in the output: where each one is read from.
+pub type Files = HashMap<String, PathBuf>;
+
+/// Rewrites the links in a page's rendered markdown, HTML written in the markdown included. With `images`, the site's
+/// files, an image that is one of them and says no size gets its `width` and `height`, and all but the first are
+/// loaded when they are near.
+pub fn rewrite(
+    config: &Config,
+    targets: &Targets,
+    images: Option<&Files>,
+    src: &str,
+    page_url: &str,
+    html: &str,
+) -> Result<String> {
     let url = |link: &str| resolve(config, targets, src, page_url, link);
+    let seen = std::cell::Cell::new(0);
+    let image = |el: &mut lol_html::html_content::Element, files: &Files| -> lol_html::HandlerResult {
+        // The first image of a page is likely in view when the page opens.
+        let nth = seen.replace(seen.get() + 1);
+        if nth > 0 && !el.has_attribute("loading") {
+            el.set_attribute("loading", "lazy")?;
+            if !el.has_attribute("decoding") {
+                el.set_attribute("decoding", "async")?;
+            }
+        }
+        if el.has_attribute("width") || el.has_attribute("height") {
+            return Ok(());
+        }
+        let size = el.get_attribute("src").and_then(|link| {
+            let path = internal(config, page_url, &link)?;
+            let path = percent_decode(path.split(['?', '#']).next()?);
+            crate::image::size_of(files.get(path.trim_start_matches('/'))?)
+        });
+        if let Some((width, height)) = size {
+            el.set_attribute("width", &width.to_string())?;
+            el.set_attribute("height", &height.to_string())?;
+        }
+        Ok(())
+    };
     let attr = |el: &mut lol_html::html_content::Element, name: &str| -> lol_html::HandlerResult {
         if let Some(new) = el.get_attribute(name).and_then(|v| url(&v)) {
             el.set_attribute(name, &new)?;
@@ -144,6 +180,10 @@ pub fn rewrite(config: &Config, targets: &Targets, src: &str, page_url: &str, ht
     let settings = RewriteStrSettings::new()
         .append_element_content_handler(element!("a[href]", |el| attr(el, "href")))
         .append_element_content_handler(element!("[src]", |el| attr(el, "src")))
+        .append_element_content_handler(element!("img[src]", |el| match images {
+            Some(files) => image(el, files),
+            None => Ok(()),
+        }))
         .append_element_content_handler(element!("[srcset]", |el| {
             if let Some(new) = el.get_attribute("srcset").and_then(|old| map_srcset(&old, url)) {
                 el.set_attribute("srcset", &new)?;
@@ -167,7 +207,7 @@ mod tests {
         ]
         .map(|(a, b)| (a.to_string(), b.to_string()))
         .into();
-        rewrite(&Config::default(), &targets, src, page_url, html).unwrap()
+        rewrite(&Config::default(), &targets, None, src, page_url, html).unwrap()
     }
 
     #[test]

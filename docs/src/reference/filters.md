@@ -15,6 +15,7 @@ All of [MiniJinja's built-in filters](https://docs.rs/minijinja/latest/minijinja
 | `md_inline` | the same, without the surrounding `<p>` |
 | `date(format)` | formats a date, see below |
 | `url(absolute=false)` | a site path with the site's base path; `url(true)` adds the origin |
+| `image_size` | the size of an image among the site's files, from its site path: `{width, height}`, or nothing when it is not known. See [Images](/guide/content/#images) |
 | `slugify` | `"Hello, World"` → `hello-world` |
 | `plaintext` | the text of HTML, tags removed |
 | `one_line` | whitespace collapsed to single spaces |
