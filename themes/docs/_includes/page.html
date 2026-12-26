@@ -71,7 +71,8 @@ layout: base.html
       </nav>
       {%- endif %}
       {%- endblock %}
-      {% block heading %}{% if not hide_title %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
+      {% block heading %}{% if not hide_title %}<h1>{{ title }}</h1>{% endif %}{% if lead %}
+      <p class="lead">{{ lead | md_inline }}</p>{% endif %}{% endblock %}
       {% block before_content %}{% endblock %}{{ content }}{% block after_content %}{% endblock %}
       {% block edit %}{% if edit_url and edit_link != false %}<p class="edit"><a href="{{ edit_url }}">Edit this page</a></p>{% endif %}{% endblock %}
       {% block updated %}{% if updated %}<p class="updated">Last updated <time datetime="{{ updated }}">{{ updated | date("HUMAN_DATE") }}</time></p>{% endif %}{% endblock %}

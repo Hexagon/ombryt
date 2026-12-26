@@ -1,4 +1,4 @@
-{#- What product.html and base.html are made of. A page can use them too: {% from "blocks.html" import cards %}. -#}
+{#- What product.html and the call to action in base.html are made of. A page can use them too: {% from "blocks.html" import cards %}. -#}
 
 {%- macro release(version) %}<span data-release>v{{ version }}</span>{% endmacro -%}
 
@@ -13,7 +13,7 @@
 {#- `level` is the level of the cards' headings. #}
 {%- macro cards(items, level=3, columns=none) %}
 {%- from "icons.html" import icon %}
-  <div class="cards"{% if columns %} style="--columns: {{ columns }}"{% endif %}>
+  <div class="front cards"{% if columns %} style="--columns: {{ columns }}"{% endif %}>
     {%- for c in items %}
     <div class="card">
       {%- if c.icon %}{{ icon(c.icon) }}{% endif %}

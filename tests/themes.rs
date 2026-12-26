@@ -375,6 +375,40 @@ fn every_builtin_theme_builds_a_starter() {
     }
 }
 
+#[test]
+fn a_product_page_in_every_theme() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    run(dir, &["init", "--theme", "product"], &[]);
+    let config = std::fs::read_to_string(dir.join("ombryt.toml")).unwrap();
+    write(dir, "src/plain.md", "---\ntitle: Plain\ncta: false\n---\n\nText.\n");
+    write(dir, "src/lead.md", "---\ntitle: Lead\ncta: false\nlead: In *short*.\n---\n\nText.\n");
+    write(
+        dir,
+        "src/cards.jinja",
+        "---\ntitle: Cards\ncta: false\n---\n{% from \"blocks.html\" import cards %}{{ cards([{ \"title\": \"A\" }], 2) }}",
+    );
+    write(dir, "src/panels.md", "---\ntitle: Panels\ncta: false\n---\n\n<div class=\"panels\">\n\nText.\n\n</div>\n");
+    for name in ["docs", "book", "slate", "terminal", "contrast", "compact"] {
+        write(dir, "ombryt.toml", &config.replace("\"product\"", &format!("{name:?}")));
+        let out = run(dir, &["build", "--strict"], &[]);
+        assert!(out.status.success(), "{name}: {}", text(&out));
+        let html = page(dir);
+        assert!(html.contains("class=\"front\"") && html.contains("<section class=\"cta\""), "{name}: {html}");
+        // The layout's stylesheet is before the theme's own, which can change it.
+        let (layout, theme) = (html.find("--product-width: ").unwrap(), html.rfind("--accent: #").unwrap());
+        assert!(name == "docs" || layout < theme, "{name}");
+        // Only pages that need the stylesheet and the script have them.
+        for (page, needs) in [("plain", false), ("lead", true), ("cards", true), ("panels", true)] {
+            let html = std::fs::read_to_string(dir.join(format!("_site/{page}/index.html"))).unwrap();
+            assert_eq!(html.contains("--product-width: "), needs, "{name}, {page}");
+            assert_eq!(html.contains("/theme/product.js"), needs, "{name}, {page}");
+        }
+    }
+    let lead = std::fs::read_to_string(dir.join("_site/lead/index.html")).unwrap();
+    assert!(lead.contains("<p class=\"lead\">In <em>short</em>.</p>"), "{lead}");
+}
+
 /// The contrast between two `#rrggbb` colours, as WCAG counts it.
 fn contrast(a: &str, b: &str) -> f64 {
     let light = |hex: &str| {
@@ -425,7 +459,7 @@ fn a_product_site() {
     assert!(out.status.success(), "{}", text(&out));
     let html = page(dir);
     for part in [
-        "<main id=\"_main\">",
+        "<main id=\"_main\" class=\"front\">",
         "New release · <span data-release>v1.0.0</span>",
         "<a class=\"button\" href=\"/app/guide/installation/\">Get started</a>",
         "<svg class=\"icon\"",

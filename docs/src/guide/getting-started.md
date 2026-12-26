@@ -73,7 +73,8 @@ changes.
 - **Existing docs:** the markdown is used as it is, without configuration.
   [Documentation sites](/guide/docs-sites/#a-folder-you-already-have) says how titles and the menu are made.
 - **New docs:** a few pages on the docs theme, to replace with your own. See
-  [Documentation sites](/guide/docs-sites/#start-from-scratch).
+  [Documentation sites](/guide/docs-sites/#start-from-scratch). For an app or another product, `--theme product` instead
+  also makes [a front page](/guide/product-sites/) with features, screenshots and questions.
 - **Blog or site:** a small blog with templates that are yours to change, described [below](#the-blog-starter).
 
 To write the templates yourself, without a starter, see [From scratch](/guide/from-scratch/). To move a site from another
