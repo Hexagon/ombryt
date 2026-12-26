@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Makes the stylesheets for the theme menu on the documentation site: docs/src/theme/picker/<name>.css, each a built-in
-# theme's highlighting and theme.css. Not of product, which is more than another look. Run it before the docs are built: docs/themes.sh [path to ombryt]
+# theme's highlighting and theme.css. Not of product, whose example the menu opens instead. Run it before the docs are built: docs/themes.sh [path to ombryt]
 set -euo pipefail
 ombryt=$(realpath "${1:-target/release/ombryt}")
 cd "$(dirname "$0")/.."

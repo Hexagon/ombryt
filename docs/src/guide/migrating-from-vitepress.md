@@ -3,7 +3,6 @@ title: Migrating from VitePress
 nav_title: From VitePress
 description: "Move a VitePress site to ombryt: containers, code groups and links become plain markdown, with no Node.js or Vue."
 parent: Migrating to ombryt
-grand_parent: Guide
 nav_order: 3
 ---
 

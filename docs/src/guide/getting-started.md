@@ -98,7 +98,7 @@ ombryt build --strict    # writes _site/
 </div>
 
 Copy the output directory to any web server or static host. `--strict` makes the build fail on broken internal links,
-which is a good default in CI. A [GitHub workflow](/guide/docs-sites/#publishing-with-github-actions) publishes
+which is a good default in CI. A [GitHub workflow](/guide/deploying/#github-pages) publishes
 documentation to GitHub Pages, and [Deploying](/guide/deploying/) has examples for other sites and hosts.
 
 ## The blog starter

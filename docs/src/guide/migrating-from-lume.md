@@ -3,7 +3,6 @@ title: Coming from Lume
 description: What changes when a Lume (or Eleventy) site moves to ombryt.
 nav_title: From Lume or Eleventy
 parent: Migrating to ombryt
-grand_parent: Guide
 nav_order: 6
 ---
 

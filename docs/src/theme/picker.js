@@ -52,7 +52,13 @@
     if (select) {
       select.value = current;
       select.hidden = false;
-      select.addEventListener("change", () => pick(select.value));
+      select.addEventListener("change", () => {
+        if (known(select.value)) return pick(select.value);
+        // A theme with templates of its own is a site of its own. The menu keeps this one, for the way back.
+        const name = select.value;
+        select.value = current;
+        location.href = `/examples/${name}/`;
+      });
     }
     // Buttons in a page can choose one too: <button data-pick-theme="book">.
     addEventListener("click", (event) => {

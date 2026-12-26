@@ -1,7 +1,7 @@
 ---
 title: Documentation sites
-description: The built-in docs theme, and a reusable GitHub workflow that publishes a project's docs to GitHub Pages.
-nav_order: 9
+description: "The built-in docs theme: a folder of markdown becomes a site with navigation, search, tabs, and light and dark modes."
+nav_order: 2
 ---
 
 ombryt has a built-in theme for documentation. A project needs a folder of markdown; the theme brings the layout,
@@ -230,7 +230,7 @@ For the rest, [replace a block](#blocks) of the theme's templates.
 | `--radius`, `--radius-small` | rounded corners |
 | `--page-width`, `--content-width`, `--sidebar-width` | the whole page, the text, the navigation |
 
-The colours have other values in dark mode, so set them for both. The [highlight themes](/guide/features/#syntax-highlighting),
+The colours have other values in dark mode, so set them for both. The [highlight themes](/guide/content/#syntax-highlighting),
 Coldark-Cold and Coldark-Dark, are chosen to be readable (4.5 to 1) on the theme's `--code-bg`: if you change one,
 check the other. The stylesheet becomes part of each page: addresses
 in `url()` have to start with `/`, and include the path if the site is [under one](/guide/deploying/#a-site-under-a-path).
@@ -270,82 +270,9 @@ The names of blocks, variables and fields stay the same between versions; if one
 
 ## Publishing with GitHub Actions
 
-ombryt has a [reusable workflow](https://docs.github.com/en/actions/sharing-automations/reusing-workflows) that
-installs ombryt, builds the docs and deploys them to GitHub Pages. In a project, add
-`.github/workflows/docs.yml`:
-
-```yaml
-name: docs
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-jobs:
-  docs:
-    uses: Hexagon/ombryt/.github/workflows/docs.yml@v0
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    with:
-      path: docs
-```
-
-Docs that have never been checked often have a few broken links, and those stop the workflow. `ombryt build docs` lists
-them; `strict: false` under `with:` publishes anyway.
-
-Then pick "GitHub Actions" as the source under Settings → Pages. A custom domain is set there as well, with a
-`CNAME` DNS record pointing at `<user>.github.io`.
-
-| Input | Default | |
-| ----- | ------- | - |
-| `path` | `docs` | the directory with `ombryt.toml`, or [a folder of markdown](#a-folder-you-already-have) |
-| `version` | `latest` | the ombryt version, such as `0.7.0` |
-| `strict` | `true` | fail on broken links |
-| `silent` | `false` | leave out the [recommendations](/guide/seo-and-ai/#recommendations) |
-| `deploy` | `true` | `false` builds (and checks) without deploying, for pull requests |
-| `url` | the site's | override `site.url`, e.g. for a preview. Without either, the address GitHub Pages has for the repository |
-
-With `deploy: false` the workflow is a check that the docs build, which suits pull requests:
-
-```yaml
-on: pull_request
-jobs:
-  docs:
-    uses: Hexagon/ombryt/.github/workflows/docs.yml@v0
-    with:
-      deploy: false
-```
-
-## Only installing ombryt
-
-For workflows of your own, the `Hexagon/ombryt` action
-([Setup ombryt](https://github.com/marketplace/actions/setup-ombryt) on the GitHub Marketplace) installs a release,
-checks it against its checksums and its build provenance, and puts it on the `PATH`:
-
-```yaml
-steps:
-  - uses: actions/checkout@v7
-    with:
-      fetch-depth: 0   # for "Last updated"
-  - uses: Hexagon/ombryt@v0
-    with:
-      version: latest
-  - run: ombryt -C docs build --strict
-```
-
-| Input | Default | What it does |
-| ----- | ------- | ------------ |
-| `version` | `latest` | the version to install, such as `0.7.0` |
-| `verify-attestation` | `true` | check the build provenance with `gh attestation verify` |
-| `token` | `github.token` | the token `gh` uses for that check |
-
-The installed version is in the `version` output. It works on Linux (x64, ARM64), macOS (ARM64, x64) and Windows
-(x64) runners. A self-hosted runner needs `bash`, `curl`, `tar`, `sha256sum` or `shasum`,
-and `gh` unless `verify-attestation` is `false`.
-
-`@v0` follows the newest 0.x release, and before 1.0 a minor release can change behaviour; set `version` for builds
-that must not change.
+<span id="only-installing-ombryt"></span>A [workflow that you call from your own](/guide/deploying/#github-pages) builds
+the docs and publishes them to GitHub Pages. [Deploying](/guide/deploying/) has it, with an action that only installs
+ombryt, and other hosts.
 
 ## Coming from Lumocs
 

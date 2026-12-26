@@ -96,7 +96,7 @@ ombryt turns a relative path to a source file into the URL it gets on the site (
 same markdown works in the repository, in an editor and on the site. This also covers `href`, `src` and `srcset` in
 HTML inside markdown. Other links are left as they are: URLs, paths from the root (`/guide/installation/`), and
 relative paths that name no source file. A path to a draft is reported by the
-[link check](/guide/features/#link-check).
+[link check](#link-check).
 
 A path that leads out of the source directory, such as `../CONTRIBUTING.md` from `docs/`, has no page on the site. Say
 where the repository can be read, and such links go there:
@@ -112,6 +112,23 @@ as GitHub and GitLab have them. Without the setting the link check reports the l
 A [folder of plain markdown](/guide/docs-sites/#a-folder-you-already-have) needs the setting only when the guess is
 wrong: for a repository on GitHub or GitLab the address is worked out with `git`, from the `origin` remote and the
 branch that is checked out.
+
+## Link check
+
+Every build checks the links in every HTML page: `href` and `src` values that point into the site, including
+absolute links to `site.url`, must lead to a file of the build, and a `#fragment` into a page must name an element
+id there. Problems are printed as warnings. `ombryt build --strict` or `build.strict_links = true` makes them
+errors.
+
+```
+warning: docs/guide/use.md:12: broken link missing.md
+```
+
+A problem names the file it is in, and the first line that has the link. A link that a layout makes has no line. In
+GitHub Actions the problems are annotations too, so a pull request shows them where they are.
+
+`ombryt build` also gives [recommendations](/guide/seo-and-ai/#recommendations), such as a description for each page.
+They are never errors.
 
 ## Dates
 
@@ -129,7 +146,7 @@ git_dates = true
 Markdown pages without `updated` then get it from git: the time of the last commit that changed the file. It is on in
 the docs theme, which shows it below the page; `git_dates = false` turns it off. An `updated` in the front matter wins.
 A file that is not committed, or a folder outside of a git repository, gets no date. `updated` is also in the
-[sitemap](/guide/features/#sitemap), the [JSON-LD](/guide/seo-and-ai/#json-ld) and the
+[sitemap](/guide/seo-and-ai/#sitemap), the [JSON-LD](/guide/seo-and-ai/#json-ld) and the
 [markdown versions](/guide/seo-and-ai/#markdown-for-ai-agents) of the pages, and in feeds.
 
 This needs the history of the repository. `actions/checkout` fetches only the last commit, which would give every page
@@ -141,7 +158,7 @@ the same date, so the dates are left out then, with a warning. Fetch all of it:
     fetch-depth: 0
 ```
 
-The [reusable workflow](/guide/docs-sites/#publishing-with-github-actions) does that.
+The [reusable workflow](/guide/deploying/#github-pages) does that.
 
 ## Drafts
 
@@ -153,4 +170,21 @@ Pages with `draft: true` are left out of the build, the feeds, the sitemap and e
 ombryt uses [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark): CommonMark with tables, footnotes,
 strikethrough, task lists, definition lists and GitHub-style alerts. Headings get ids from their text, and
 `## Title {#custom-id .class}` sets them. Fenced code blocks with a language are
-[highlighted](/guide/features/#syntax-highlighting) when the site is built. HTML in markdown is passed through.
+[highlighted](#syntax-highlighting) when the site is built. HTML in markdown is passed through.
+
+## Syntax highlighting
+
+Fenced code blocks with a language are highlighted when the site is built, with the grammars and themes of
+[bat](https://github.com/sharkdp/bat). The HTML has CSS classes, not colours, and ombryt writes the stylesheet:
+
+```toml
+[highlight]
+theme = "OneHalfDark"               # ombryt themes lists them
+light_theme = "OneHalfLight"        # optional
+light_selector = "[data-theme=light]" # or "@media (prefers-color-scheme: light)"
+css = "/css/highlight.css"
+prefix = "hl-"
+```
+
+Link the stylesheet from your layout. Common short names work (`sh`, `js`, `ts`, `rs`, `yml`, …); an unknown
+language gives a plain, escaped block.

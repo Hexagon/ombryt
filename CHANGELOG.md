@@ -6,6 +6,12 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
+## Unreleased
+
+- The documentation is in sections, with a menu that folds. "Feeds, SEO and highlighting" is divided between the pages on
+  content, templates, search engines and search, and all that publishes a site is in
+  [Deploying](https://ombryt.56k.guru/guide/deploying/). The old addresses still work.
+
 ## 0.7.0 (2026-12-26)
 
 - A new built-in theme, [`product`](https://ombryt.56k.guru/guide/product-sites/), for the site of a product or project.

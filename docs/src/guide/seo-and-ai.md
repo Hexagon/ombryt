@@ -1,7 +1,8 @@
 ---
 title: Search engines and AI
 description: What ombryt writes for search engines, link previews and AI agents, from canonical links and JSON-LD to llms.txt and markdown pages.
-nav_order: 6
+parent: Content and data
+nav_order: 2
 ---
 
 Search engines, chat apps and AI agents read a site differently from people. ombryt writes what they look for, from
@@ -9,8 +10,8 @@ the same markdown and front matter.
 
 | | On by default | |
 | - | ------------- | - |
-| [Description, Open Graph and Twitter tags](/guide/features/#meta-tags) | yes | search results and link previews |
-| [`sitemap.xml`](/guide/features/#sitemap) | yes | which pages there are, and when they changed |
+| [Description, Open Graph and Twitter tags](#meta-tags) | yes | search results and link previews |
+| [`sitemap.xml`](#sitemap) | yes | which pages there are, and when they changed |
 | [Canonical link](#canonical-links) | yes | which address is the page's own |
 | [`robots.txt`](#robots-txt) | yes | where the sitemap is |
 | [Markdown pages and `llms.txt`](#markdown-for-ai-agents) | docs theme, new sites | the content without the HTML around it |
@@ -40,7 +41,7 @@ not fail on them. `ombryt build --silent` leaves them out, and still shows warni
 
 In GitHub Actions each line is also a notice on the page of the workflow run, and the run still passes. To turn them off
 there, add `--silent` to the build command, or `silent: true` under `with:` for the
-[reusable workflow](/guide/docs-sites/#publishing-with-github-actions).
+[reusable workflow](/guide/deploying/#github-pages).
 
 ## Markdown for AI agents
 
@@ -79,6 +80,29 @@ What it is good for: tools that read documentation while they work, such as codi
 85 % of the pages they needed, against 74 % for the others. It does not help a site rank:
 [Google Search ignores these files](https://searchengineland.com/google-says-llms-txt-files-wont-harm-or-help-your-search-rankings-480264).
 
+## Meta tags
+
+Every HTML page gets a description, Open Graph and Twitter tags in its `<head>`, unless the template has written
+them already. They come from the page:
+
+| Tag | From |
+| --- | ---- |
+| `description`, `og:description` | `metas.description`, `description`, `intro`, or the site description |
+| `og:title` | `metas.title`, `seo_title` or `title` |
+| `og:image`, `twitter:image` | `metas.image` or `[metas] image` in `ombryt.toml` |
+| `og:type` | `article` for pages with a date, otherwise `website` |
+| `article:published_time` | `date` and `updated` |
+
+A value of `"=field"` in `metas` means "the page's `field`", so `metas: { description: "=intro" }` in a
+`_data.yaml` works for a whole directory. `metas: false` turns them off for a page, `[metas] enabled = false` for
+the site. These switches also cover the [canonical link](#canonical-links) and [JSON-LD](#json-ld).
+
+## Sitemap
+
+`sitemap.xml` lists every HTML page, with `lastmod` from `updated` or `date`, and `priority` if the page has one.
+`sitemap: false` or `robots: noindex` leaves a page out; `[sitemap] enabled = false` turns it off. A `sitemap.xml` of your own in
+`src/` wins.
+
 ## Canonical links
 
 A page can often be reached at several addresses. `<link rel="canonical">` with the page's address under `site.url` is
@@ -106,7 +130,7 @@ json_ld = true
 
 Adds [schema.org](https://schema.org) data to the pages: `WebSite` on the front page, `BlogPosting` on pages with a
 `date`, `WebPage` on other pages with `updated`, and `BreadcrumbList` on pages with a `parent`. The values are those of the
-[meta tags](/guide/features/#meta-tags). The author is the page's `author` (a name, or `{ name, url }`), or else
+[meta tags](#meta-tags). The author is the page's `author` (a name, or `{ name, url }`), or else
 `site.author`, who is also the publisher. The keywords are the page's `tags`, except those in a feed's `exclude_tags`.
 A page that already has JSON-LD is left as
 it is.
