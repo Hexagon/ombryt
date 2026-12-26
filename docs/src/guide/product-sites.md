@@ -86,7 +86,8 @@ with an `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">`. Icons are d
 </ul>
 ```
 
-The section's title and text are above it. A file with the name of one of the theme's types, such as
+The section's title and text are above it. `src/_includes/section-numbers.md` is the same as markdown, for the search
+and for AI agents; without it, they get the title and the text only. A file with the name of one of the theme's types, such as
 `section-faq.html`, replaces that one.
 
 ### Images
@@ -132,8 +133,8 @@ software:
   offers: { "@type": Offer, price: "0", priceCurrency: USD }
 ```
 
-What is in the front matter is not in the site's search, in `llms.txt` or in the markdown version of the page. These have
-the page's `description` and its own text, so put what has to be found there in one of them.
+The front page's text is also in the site's search, in `llms-full.txt` and in the
+[markdown version](/guide/seo-and-ai/#markdown-for-ai-agents) of the page.
 
 ## Panels in the text
 

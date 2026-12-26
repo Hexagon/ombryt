@@ -300,7 +300,7 @@ Then pick "GitHub Actions" as the source under Settings → Pages. A custom doma
 | Input | Default | |
 | ----- | ------- | - |
 | `path` | `docs` | the directory with `ombryt.toml`, or [a folder of markdown](#a-folder-you-already-have) |
-| `version` | `latest` | the ombryt version, such as `0.6.0` |
+| `version` | `latest` | the ombryt version, such as `0.7.0` |
 | `strict` | `true` | fail on broken links |
 | `silent` | `false` | leave out the [recommendations](/guide/seo-and-ai/#recommendations) |
 | `deploy` | `true` | `false` builds (and checks) without deploying, for pull requests |
@@ -336,7 +336,7 @@ steps:
 
 | Input | Default | What it does |
 | ----- | ------- | ------------ |
-| `version` | `latest` | the version to install, such as `0.6.0` |
+| `version` | `latest` | the version to install, such as `0.7.0` |
 | `verify-attestation` | `true` | check the build provenance with `gh attestation verify` |
 | `token` | `github.token` | the token `gh` uses for that check |
 

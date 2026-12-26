@@ -64,6 +64,16 @@ Agents get further with markdown than with HTML. This writes three things:
 `description` in `[llms]` replaces the site's description at the top of both files.
 Pages made by templates have no markdown and are not included. HTML inside markdown stays HTML.
 
+A layout can show more than the page's text, such as a list in the front matter. To have that here and in the search
+index too, put a template with the name of the layout next to it, with `.md` for `.html`. It gets the same variables, and
+`content` is the page's markdown. For `src/_includes/recipe.html`, this is `src/_includes/recipe.md`:
+
+```jinja
+{% for item in ingredients %}- {{ item }}
+{% endfor %}
+{{ content }}
+```
+
 What it is good for: tools that read documentation while they work, such as coding agents.
 [Mintlify measured](https://www.mintlify.com/blog/how-agents-use-documentation) that agents that read `.md` pages found
 85 % of the pages they needed, against 74 % for the others. It does not help a site rank:

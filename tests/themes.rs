@@ -425,6 +425,22 @@ fn a_product_site() {
     }
     assert_eq!(html.matches("application/ld+json").count(), 1);
     assert!(!html.contains("data-github"), "nothing is asked of GitHub unless the site says so");
+    // What is in the front matter is in the markdown and the search too.
+    let read = |path: &str| std::fs::read_to_string(dir.join("_site").join(path)).unwrap();
+    for file in ["index.md", "llms-full.txt"] {
+        let text = read(file);
+        for part in [
+            "# My Project\n\n**One thing, done well** On your own computer.",
+            "- [Get started](https://example.com/app/guide/installation.md)",
+            "- **Fast**: Say how fast",
+            "![The overview, with a list and a chart](https://example.com/app/img/overview.svg)",
+            "my-project init",
+            "### Is it free?\n\nYes, and",
+        ] {
+            assert!(text.contains(part), "{part}: {text}");
+        }
+    }
+    assert!(read("search.json").contains("Is it free? Yes, and"), "{}", read("search.json"));
     // The guide that comes with the docs theme's starter, on this theme.
     let guide = std::fs::read_to_string(dir.join("_site/guide/usage/index.html")).unwrap();
     assert!(guide.contains("<nav class=\"menu\"") && guide.contains("<section class=\"cta\""), "{guide}");
@@ -458,4 +474,27 @@ fn a_product_site() {
         assert!(!out.status.success() && text(&out).contains(&wrong[6..]), "{}", text(&out));
         write(dir, "src/index.md", &index);
     }
+}
+
+#[test]
+fn the_markdown_of_a_layout() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    write(dir, "src/_includes/recipe.html", "---\nlayout: page.html\n---\n{{ items | join(', ') }}{{ content }}");
+    write(dir, "src/soup.md", "---\ntitle: Soup\nlayout: recipe.html\nitems: [salt & pepper]\n---\n\nBoil *it*.\n");
+    let read = |path: &str| std::fs::read_to_string(dir.join("_site").join(path)).unwrap();
+    build(dir);
+    assert!(read("soup.md").ends_with("# Soup\n\nBoil *it*.\n") && !read("search.json").contains("pepper"));
+    let before = read("index.md");
+
+    write(dir, "src/_includes/recipe.md", "{% for i in items %}- {{ i }}\n{% endfor %}\n{{ content }}");
+    build(dir);
+    assert!(read("soup.md").ends_with("# Soup\n\n- salt & pepper\n\nBoil *it*.\n"), "{}", read("soup.md"));
+    assert!(read("search.json").contains("salt & pepper Boil it."), "{}", read("search.json"));
+    assert!(!read("soup/index.html").contains("<li>salt") && read("index.md") == before);
+
+    write(dir, "src/_includes/recipe.md", "{% for %}");
+    let out = run(dir, &["build"], &[]);
+    assert!(!out.status.success() && text(&out).contains("recipe.md"), "{}", text(&out));
 }

@@ -733,8 +733,14 @@ fn searchable(html: &str) -> String {
 }
 
 /// The client-side search index: `{"version": 1, "documents": [{id, url, title, description, tags, date, headings,
-/// text}]}`. Small sites can load it straight into MiniSearch or Fuse.js in the browser.
-pub fn search_index(config: &Config, search: &Search, html_urls: &HashSet<String>) -> String {
+/// text}]}`. Small sites can load it straight into MiniSearch or Fuse.js in the browser. `written` has the markdown of
+/// pages whose layout shows more than their text, by URL.
+pub fn search_index(
+    config: &Config,
+    search: &Search,
+    html_urls: &HashSet<String>,
+    written: &HashMap<String, String>,
+) -> String {
     let opts = &config.search;
     let md = crate::markdown::Renderer::new(config);
     let mut docs = Vec::new();
@@ -780,9 +786,10 @@ pub fn search_index(config: &Config, search: &Search, html_urls: &HashSet<String
             doc["headings"] = Json::Array(headings);
         }
         if opts.text
-            && let Some(html) = d.get("content").and_then(Json::as_str)
+            && let Some(own) = d.get("content").and_then(Json::as_str)
         {
-            let mut text = searchable(&without_anchors(html));
+            let whole = written.get(url).map(|text| md.render(text).html);
+            let mut text = searchable(&without_anchors(whole.as_deref().unwrap_or(own)));
             if opts.max_text > 0 && text.chars().count() > opts.max_text {
                 text = text.chars().take(opts.max_text).collect();
             }
