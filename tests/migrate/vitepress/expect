@@ -1,4 +1,11 @@
 index.html	href="/guide/start.html"
+index.html	<h1>Vite <span>A small site</span></h1>
+index.html	<p class="lead">With <strong>everything</strong> it needs.</p>
+index.html	<a class="button" href="/guide/start.html">Get started</a>
+index.html	<a class="button" href="https://github.com/you/vite">Source</a>
+index.html	<p class="label">⚡️</p>
+index.html	<h3><a href="/guide/start.html">Fast</a></h3>
+index.html	<h2 id="welcome">Welcome
 guide/start.html	data-labels="npm,pnpm"
 guide/start.html	markdown-alert-caution
 guide/start.html	noLabel

@@ -9,7 +9,7 @@
 
 Knows MkDocs, Docusaurus, VitePress, Jekyll and Hugo, and takes any other directory of markdown as documentation.
 The old site is only read, and nothing in it is run. The new directory must be empty or missing.
-Needs Python 3.11, PyYAML (`pip install pyyaml`) and `ombryt` 0.4.0 or later on the PATH.
+Needs Python 3.11, PyYAML (`pip install pyyaml`) and `ombryt` 0.4.0 or later (0.8.0 for the front page of VitePress) on the PATH.
 Guide: https://ombryt.56k.guru/guide/migrating/
 """
 
@@ -422,6 +422,7 @@ class Site:
     kind = "markdown"
     blog = False
     prefix = ""  # a directory in the new site for all pages
+    needs = (0, 4)  # the oldest ombryt for the result: 0.4 for the tabs and the aliases, 0.8 for the product page
 
     def __init__(self, root):
         self.root = root
@@ -1096,15 +1097,58 @@ class VitePress(Site):
     def prepare(self):
         super().prepare()
         for page in self.pages:
-            if page.front.get("layout") == "home":
+            if page.front.get("layout") == "home" and (page.front.get("hero") or page.front.get("features")):
                 hero = page.front.get("hero") or {}
-                page.title = page.h1 or self.title or "Home"
-                page.body = "\n\n".join(str(hero[k]) for k in ("text", "tagline") if hero.get(k)) + "\n\n" + page.body
-                for action in hero.get("actions") or []:
-                    page.body += f"\n- [{action.get('text')}]({action.get('link')})"
-                for f in page.front.pop("features", None) or []:
-                    page.body += f"\n- **{f.get('title')}**: {f.get('details', '')}"
-                note("The front page was a component: write your own, or see https://ombryt.56k.guru/guide/product-sites/", page.src)
+                page.title = page.h1 or plain(str(hero.get("name") or "")) or self.title or "Home"
+                page.front.pop("markdownStyles", None)
+                page.home = True
+                page.excluded = page.url == "/"
+                self.needs = (0, 8)
+                if hero.get("image"):
+                    note("The picture on the front page (hero.image) is left out: add it to the text, or see https://ombryt.56k.guru/guide/product-sites/#images", page.src)
+
+    def front(self, page):
+        """`layout: home` becomes the front page of ombryt's `product.html`, which has the same parts."""
+        new = super().front(page)
+        if not getattr(page, "home", False):
+            return new
+        old = page.front.get("hero") or {}
+
+        def link(item):
+            url = str(item.get("link") or "")
+            return self.resolve(url, page) or url
+
+        # The name and the text are the two lines of the heading, and the tagline is the text below them.
+        lines = [plain(str(old[k])) for k in ("name", "text") if old.get(k)]
+        hero = dict(zip(("title", "tagline"), lines))
+        if old.get("tagline"):
+            hero["text"] = str(old["tagline"]).strip()
+        actions = [{"title": str(a.get("text") or ""), "url": link(a)} for a in old.get("actions") or []]
+        if actions:
+            hero["actions"] = actions
+        items = []
+        for feature in new.pop("features", None) or []:
+            item = {"title": plain(str(feature.get("title") or ""))}
+            if feature.get("details"):
+                item["text"] = str(feature["details"]).strip()
+            if feature.get("link"):
+                item["url"] = link(feature)
+            icon = feature.get("icon")
+            if isinstance(icon, str) and len(icon) <= 8 and not re.search(r"[\w./<]", icon):  # an emoji
+                item["label"] = icon
+            elif icon:
+                note("Icons that are pictures are left out: choose from https://ombryt.56k.guru/guide/product-sites/#sections", page.src)
+            items.append(item)
+        new.pop("hide_title", None)
+        new["layout"] = "product.html"
+        if hero:
+            new["hero"] = hero
+        if items:
+            cards = {"type": "cards", "items": items}
+            if len(items) in (2, 4):
+                cards["columns"] = len(items)
+            new["sections"] = [cards]
+        return new
 
     def blocks(self, lines):
         return colon_blocks(lines)
@@ -1482,8 +1526,6 @@ def main():
         sys.exit("ombryt is not on the PATH: https://ombryt.56k.guru/guide/getting-started/#install")
     version = subprocess.run(["ombryt", "--version"], check=True, capture_output=True, text=True).stdout.strip()
     number = re.search(r"(\d+)\.(\d+)", version)
-    if number and (int(number[1]), int(number[2])) < (0, 4):  # for the tabs and the aliases
-        sys.exit(f"This needs ombryt 0.4.0 or later, and the one on the PATH is {version}")
 
     site = detect(args.old)(args.old)
     if args.style and isinstance(site, (Jekyll, Hugo)):
@@ -1494,6 +1536,8 @@ def main():
     if not site.pages:
         sys.exit(f"No markdown pages in {site.content}")
     site.prepare()
+    if number and (int(number[1]), int(number[2])) < site.needs:
+        sys.exit(f"This needs ombryt {site.needs[0]}.{site.needs[1]}.0 or later, and the one on the PATH is {version}")
     site.redirect()
     if not site.blog:
         site.navigate()

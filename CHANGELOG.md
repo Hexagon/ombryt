@@ -6,7 +6,7 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
-## Unreleased
+## 0.8.0 (2026-12-26)
 
 - Docs theme: a site with many pages builds faster. The navigation's order is worked out once and not for every page:
   905 pages (hatch's documentation eight times) take 1 s where they took 4.4, and 1 809 pages 2.4 s where they took 23.
@@ -37,6 +37,9 @@ its section, and puts the section in the release notes.
   and cards. `theme = "product"` works as before; its `--bg-alt`, `--card` and `--on-accent` now follow the theme's other
   colours unless the site sets them. A site on another theme that already has a `lead` or a `cta` with a `title` in its data gets them shown: rename
   the field if that is not wanted. See [Product sites](https://ombryt.56k.guru/guide/product-sites/).
+- `migrate.py` makes the front page of a VitePress site (`layout: home`, with its `hero` and `features`) a
+  [product page](https://ombryt.56k.guru/guide/product-sites/) with the same texts, buttons and links. Before, it was a
+  plain page. Such a site needs ombryt 0.8.0 for the move.
 - `contrast`: the links next to headings are underlined, so they do not differ from the heading in colour only.
 - The documentation is in sections, with a menu that folds. "Feeds, SEO and highlighting" is divided between the pages on
   content, templates, search engines and search, and all that publishes a site is in
