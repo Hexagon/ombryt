@@ -6,6 +6,14 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
+## Unreleased
+
+- `cargo install ombryt --locked` no longer warns that serde 1.0.229 is yanked: `Cargo.lock` has 1.0.230.
+- The reusable docs workflow uses the current versions of GitHub's actions, so its runs no longer warn about Node.js 20.
+  Sites need no change. In a workflow of your own, `actions/upload-pages-artifact` leaves out files whose names start
+  with a dot from v4 on: with v5, set `include-hidden-files: true` if the site has a `.well-known`, as the example in
+  [Deploying](https://ombryt.56k.guru/guide/deploying/) now does.
+
 ## 0.6.0 (2026-12-26)
 
 - `ombryt build` gives [recommendations](https://ombryt.56k.guru/guide/seo-and-ai/#recommendations): pages without a

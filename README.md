@@ -98,7 +98,7 @@ Marketplace) installs a release and puts `ombryt` on the `PATH`:
 
 ```yaml
 steps:
-  - uses: actions/checkout@v4
+  - uses: actions/checkout@v7
   - uses: Hexagon/ombryt@v0
   - run: ombryt build --strict
 ```

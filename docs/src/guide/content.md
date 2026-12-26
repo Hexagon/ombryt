@@ -136,7 +136,7 @@ This needs the history of the repository. `actions/checkout` fetches only the la
 the same date, so the dates are left out then, with a warning. Fetch all of it:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
   with:
     fetch-depth: 0
 ```
