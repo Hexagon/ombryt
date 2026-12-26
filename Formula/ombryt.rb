@@ -1,28 +1,28 @@
 # Written by scripts/packages.sh at every release. Change it there.
 class Ombryt < Formula
-  desc "Static site generator for blogs and documentation"
+  desc "Static site generator for documentation, blogs and other websites"
   homepage "https://ombryt.56k.guru/"
   license any_of: ["MIT", "Apache-2.0"]
 
   on_macos do
     on_arm do
-      url "https://github.com/Hexagon/ombryt/releases/download/v0.5.0/ombryt-aarch64-apple-darwin.tar.gz"
-      sha256 "0655f12cc1918d5692fa0eba1920464d77e81a0e1513ccfc49ea6da2d4bd6c0b"
+      url "https://github.com/Hexagon/ombryt/releases/download/v0.7.0/ombryt-aarch64-apple-darwin.tar.gz"
+      sha256 "d34c9e4cef106fc450b065f765a236348c267df73c0e3757138cefe1b1be3699"
     end
     on_intel do
-      url "https://github.com/Hexagon/ombryt/releases/download/v0.5.0/ombryt-x86_64-apple-darwin.tar.gz"
-      sha256 "f121c194bdd7e71d31af5367c119be5dc1cb0e5b28ab95662225330c23180307"
+      url "https://github.com/Hexagon/ombryt/releases/download/v0.7.0/ombryt-x86_64-apple-darwin.tar.gz"
+      sha256 "e4f80c3bd7d92410764682bff4c84f1210fcf9a651e365e73af37e14a2948c6d"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/Hexagon/ombryt/releases/download/v0.5.0/ombryt-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "62879785ba5815f9b2feb2d3da7995f8206564ad6fd7e0fa7f0b34e473df9555"
+      url "https://github.com/Hexagon/ombryt/releases/download/v0.7.0/ombryt-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "b46bd52fc4fedc3a3f8c53a1aeac3730c4f792374b881b531c617fd58f8e9c0a"
     end
     on_intel do
-      url "https://github.com/Hexagon/ombryt/releases/download/v0.5.0/ombryt-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "1e3fb434c7550a8bab6223a6c5cce513a98031a364d6aa5b33a09bb932c70a9c"
+      url "https://github.com/Hexagon/ombryt/releases/download/v0.7.0/ombryt-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "3ffc40650bd5d5fd9339b3fa69730a1524e70153c84baf4fbe206d8ce3c00f29"
     end
   end
 

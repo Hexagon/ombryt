@@ -3,7 +3,6 @@ title: Migrating from Docusaurus
 nav_title: From Docusaurus
 description: "Move Docusaurus docs to ombryt: pages, categories and admonitions become plain markdown, with no Node.js or React."
 parent: Migrating to ombryt
-grand_parent: Guide
 nav_order: 2
 ---
 

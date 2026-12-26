@@ -14,3 +14,5 @@ nav_links:
     url: https://github.com/Hexagon/ombryt/blob/main/CHANGELOG.md
   - title: crates.io
     url: https://crates.io/crates/ombryt
+# Fewer pages than the docs theme folds by itself, but too many to look through at once.
+nav_fold: true

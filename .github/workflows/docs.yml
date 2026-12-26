@@ -12,7 +12,7 @@ name: docs
 #       with:
 #         path: docs
 #
-# See https://ombryt.56k.guru/guide/docs-sites/.
+# See https://ombryt.56k.guru/guide/deploying/#github-pages.
 on:
   workflow_call:
     inputs:
@@ -32,6 +32,10 @@ on:
         description: "Fail on broken internal links"
         type: boolean
         default: true
+      silent:
+        description: "Leave out the recommendations (needs ombryt 0.6.0 or later)"
+        type: boolean
+        default: false
       deploy:
         description: "Deploy to GitHub Pages (false: build and check only)"
         type: boolean
@@ -52,7 +56,7 @@ jobs:
       contents: read
       pages: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Pages are dated from the commits that changed them.
           fetch-depth: 0
@@ -67,21 +71,24 @@ jobs:
           if ! grep -Eqs '^[[:space:]]*url[[:space:]]*=' "$DIR/ombryt.toml"; then echo "no_url=true" >> "$GITHUB_OUTPUT"; fi
       - id: pages
         if: inputs.deploy && !inputs.url && steps.config.outputs.no_url
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Build
         env:
           DIR: ${{ inputs.path }}
           STRICT: ${{ inputs.strict }}
+          SILENT: ${{ inputs.silent }}
           URL: ${{ inputs.url || steps.pages.outputs.base_url }}
         run: |
           set -- -C "$DIR" build
           [ "$STRICT" = true ] && set -- "$@" --strict
+          [ "$SILENT" = true ] && set -- "$@" --silent
           [ -n "$URL" ] && set -- "$@" --url "$URL"
           ombryt "$@"
       - if: inputs.deploy
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ inputs.path }}/${{ inputs.output }}
+          include-hidden-files: true # .well-known and others that [build] include names
 
   deploy:
     if: inputs.deploy
@@ -97,4 +104,4 @@ jobs:
       page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

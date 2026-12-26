@@ -1,0 +1,20 @@
+{#- For search engines, instead of what ombryt adds itself: the site, the software and the questions. Only with `software`
+    or a section of questions. -#}
+{%- set page = url | url(true) -%}
+{%- set graph = namespace(nodes=[]) -%}
+{%- if software -%}
+  {%- set about = {"@type": "SoftwareApplication", "@id": page ~ "#software", "name": site.title, "url": page, "description": description or site.description} -%}
+  {%- if version %}{% set about = dict(about, softwareVersion=version) %}{% endif -%}
+  {%- set graph.nodes = graph.nodes + [dict(about, **software)] -%}
+{%- endif -%}
+{%- for s in sections or [] if s.type == "faq" -%}
+  {%- set faq = namespace(items=[]) -%}
+  {%- for q in s.items -%}
+    {%- set faq.items = faq.items + [{"@type": "Question", "name": q.question, "acceptedAnswer": {"@type": "Answer", "text": q.answer | md | plaintext | one_line}}] -%}
+  {%- endfor -%}
+  {%- set graph.nodes = graph.nodes + [{"@type": "FAQPage", "@id": page ~ "#" ~ (s.id or "faq"), "mainEntity": faq.items}] -%}
+{%- endfor -%}
+{%- if graph.nodes %}
+{%- set website = {"@type": "WebSite", "@id": "/" | url(true) ~ "#website", "name": site.title, "url": "/" | url(true)} %}
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": [website] + graph.nodes} | tojson }}</script>
+{%- endif %}

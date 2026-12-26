@@ -10,7 +10,7 @@
 //! - `assets/`: files copied to the output, unless the project has a file at the same path.
 //!
 //! Built-in themes may also have `starter/`, which `ombryt init --theme` copies, and `workflow.yml`, which it prints.
-//! One that extends another gets those of the other.
+//! One that extends another gets those of the other, with the files of its own starter over them.
 //!
 //! A theme that extends another is two layers. Everything is looked up in the theme first and then in the one below.
 

@@ -3,7 +3,6 @@ title: Migrating from Jekyll
 nav_title: From Jekyll
 description: "Move a Jekyll blog, a GitHub Pages site or Just the Docs to ombryt: posts keep their permalinks, and Ruby is not needed."
 parent: Migrating to ombryt
-grand_parent: Guide
 nav_order: 4
 ---
 

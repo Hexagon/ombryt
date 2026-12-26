@@ -3,7 +3,6 @@ title: Migrating from VitePress
 nav_title: From VitePress
 description: "Move a VitePress site to ombryt: containers, code groups and links become plain markdown, with no Node.js or Vue."
 parent: Migrating to ombryt
-grand_parent: Guide
 nav_order: 3
 ---
 
@@ -34,7 +33,8 @@ uvx ombryt -C new-site serve    # or ombryt, if it is installed
 ## Left for you
 
 - **The sidebar is code, and is not read.** The navigation follows the directories. Adjust `nav_order`.
-- **The front page** (`layout: home`) becomes a plain page with the same text and links.
+- **The front page** (`layout: home`) becomes a plain page with the same text and links. The
+  [product theme](/guide/product-sites/) has a hero and features as data too, if you want them back.
 - **The site's address**: set `url` in `ombryt.toml`.
 - **Vue** (`{{ … }}` and components): the script lists the pages.
 - **Included files** (`<<<`, `@include`): paste the text in.

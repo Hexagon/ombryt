@@ -27,7 +27,7 @@ no configuration and no front matter:
   <img alt="A docs folder on GitHub with a README and three other entries, next to the website that ombryt makes of it: the same page, with a menu and search." src="https://raw.githubusercontent.com/Hexagon/ombryt/main/docs/src/docs-folder-light.png">
 </picture>
 
-A reusable GitHub workflow [publishes the site](https://ombryt.56k.guru/guide/docs-sites/).
+A reusable GitHub workflow [publishes the site](https://ombryt.56k.guru/guide/deploying/#github-pages).
 [Examples](https://ombryt.56k.guru/examples/): the documentation of fastify, undici, pino and containerd, built as it is.
 
 ## Blogs and other sites
@@ -52,7 +52,7 @@ has feeds, tag pages, drafts and dates from file names, and a site without posts
 - **A link check** of every internal link and `#fragment`, on every build.
 - **A dev server** that rebuilds and reloads the browser in milliseconds.
 - **A docs theme** with navigation, search, and light and dark modes: what a plain folder of markdown gets.
-- **[Themes](https://ombryt.56k.guru/themes/)**: six are built in, and others can be in the site's repository or on
+- **[Themes](https://ombryt.56k.guru/themes/)**: seven are built in, one of them for product sites, and others can be in the site's repository or on
   GitHub. A site can change one block and keep the rest.
 
 A 150-page blog builds in about 0.6 seconds.
@@ -104,7 +104,7 @@ Marketplace) installs a release and puts `ombryt` on the `PATH`:
 
 ```yaml
 steps:
-  - uses: actions/checkout@v4
+  - uses: actions/checkout@v7
   - uses: Hexagon/ombryt@v0
   - run: ombryt build --strict
 ```
@@ -114,7 +114,7 @@ checks its build provenance with `gh attestation verify`.
 
 | Input | Default | What it does |
 | ----- | ------- | ------------ |
-| `version` | `latest` | the version to install, such as `0.5.0` |
+| `version` | `latest` | the version to install, such as `0.7.0` |
 | `verify-attestation` | `true` | check the build provenance; needs `gh` on the runner |
 | `token` | `github.token` | the token `gh` uses for the provenance check |
 
@@ -127,10 +127,10 @@ needs; a self-hosted runner needs `bash`, `curl`, `tar`, `sha256sum` or `shasum`
 unless `verify-attestation` is `false`.
 
 `@v0` follows the newest 0.x release. Before 1.0, a minor release can change behaviour; pin a version
-(`version: 0.5.0`) for builds that must not change.
+(`version: 0.7.0`) for builds that must not change.
 
 For documentation sites there is also a reusable workflow that builds and publishes to GitHub Pages; see
-[Docs sites](https://ombryt.56k.guru/guide/docs-sites/).
+[Deploying](https://ombryt.56k.guru/guide/deploying/#github-pages).
 
 ## Building from source
 

@@ -3,7 +3,6 @@ title: Migrating from MkDocs
 nav_title: From MkDocs
 description: "Move an MkDocs or Material for MkDocs site to ombryt: pages, navigation and admonitions, with the same URLs."
 parent: Migrating to ombryt
-grand_parent: Guide
 nav_order: 1
 ---
 

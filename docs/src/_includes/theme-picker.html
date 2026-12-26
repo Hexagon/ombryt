@@ -1,0 +1,3 @@
+{#- The theme menu, on every page of this site and of the product theme's example (scripts/examples.sh). `product` has a
+    front page and templates of its own, so its choice opens the example, and the others lead back from there. -#}
+<select id="theme-picker" aria-label="Theme" hidden>{% for name in ["docs", "book", "slate", "terminal", "contrast", "compact"] %}<option value="{{ name }}">{{ name | capitalize }}</option>{% endfor %}<option value="product">Product ↗</option></select>

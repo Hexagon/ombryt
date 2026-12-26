@@ -1,0 +1,5 @@
+<div class="questions">
+  {%- for item in s.items %}
+  <div><h3>{{ item.question }}</h3>{{ item.answer | md }}</div>
+  {%- endfor %}
+</div>

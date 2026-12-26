@@ -32,7 +32,7 @@ $ ombryt init my-site</code></pre>
   <source media="(prefers-color-scheme: dark)" srcset="/docs-folder-dark.png">
   <img src="/docs-folder-light.png" width="2000" height="1052" style="width: 100%; height: auto" alt="A docs folder on GitHub with a README and three other entries, next to the website that ombryt makes of it: the same page, with a menu and search.">
 </picture>
-<p>A reusable GitHub workflow <a href="/guide/docs-sites/#publishing-with-github-actions">publishes the site</a>.</p>
+<p>A reusable GitHub workflow <a href="/guide/deploying/#github-pages">publishes the site</a>.</p>
 <p>These are built with one command, from the markdown as it is on GitHub:
 <a href="//ombryt.56k.guru/examples/fastify/">fastify</a>, <a href="//ombryt.56k.guru/examples/undici/">undici</a>,
 <a href="//ombryt.56k.guru/examples/pino/">pino</a> and
@@ -60,9 +60,8 @@ their addresses. Not sure? See <a href="/guide/alternatives/">how ombryt compare
 ombryt does with your markdown.</p>
 <h2>Guide and reference</h2>
 <ul>
-{% for p in search.pages("parent=Guide", "nav_order") %}<li><a href="{{ p.url }}">{{ p.title }}</a>: {{ p.description }}</li>
-{% endfor %}
-{% for p in search.pages("parent=Reference", "nav_order") %}<li><a href="{{ p.url }}">{{ p.title }}</a>: {{ p.description }}</li>
+{% for p in search.pages("nav_exclude!=true parent=", "nav_order") if p.title and p.url != "/guide/" %}<li><a href="{{ p.url }}">{{ p.title }}</a>
+{%- for kid in search.pages('parent="' ~ p.title ~ '"', "nav_order") %}{{ ": " if loop.first else ", " }}<a href="{{ kid.url }}">{{ kid.nav_title or kid.title }}</a>{% endfor %}</li>
 {% endfor %}
 </ul>
 </section>

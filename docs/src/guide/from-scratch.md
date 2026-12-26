@@ -1,7 +1,8 @@
 ---
 title: From scratch
 description: Build a small site with ombryt without a starter or a theme, from an empty ombryt.toml and one template.
-nav_order: 2
+parent: Getting started
+nav_order: 1
 ---
 
 `ombryt init` gives you a starter, and a [theme](/guide/themes/) gives you a finished design. This guide uses neither.
@@ -69,7 +70,7 @@ says so. Set that once for all pages, in `src/_data.yaml`:
 layout: base.html
 ```
 
-The page is now a complete HTML document. ombryt has also added [meta tags](/guide/features/#meta-tags) to its `<head>`.
+The page is now a complete HTML document. ombryt has also added [meta tags](/guide/seo-and-ai/#meta-tags) to its `<head>`.
 
 ## A stylesheet
 
@@ -174,7 +175,7 @@ layout: base.html
 </article>
 ```
 
-The code in the post is already marked up for [syntax highlighting](/guide/features/#syntax-highlighting), and ombryt
+The code in the post is already marked up for [syntax highlighting](/guide/content/#syntax-highlighting), and ombryt
 writes the colours to `/css/highlight.css`. Link that file in `base.html` too:
 
 ```html

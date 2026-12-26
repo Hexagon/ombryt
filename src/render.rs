@@ -508,6 +508,18 @@ impl Templates {
         self.loaded.lock().unwrap().get(name).cloned().flatten()
     }
 
+    /// A page's markdown as its layout writes it, with what the layout shows from the page's data: `post.md` next to the
+    /// layout `post.html`, with the page's own markdown as `content`. `None` without such a template.
+    pub fn markdown(&self, layout: &str, body: &str, page: &Value) -> Result<Option<String>, Error> {
+        let Some(stem) = layout.strip_suffix(".html") else { return Ok(None) };
+        let template = match self.env.get_template(&format!("{stem}.md")) {
+            Err(e) if e.kind() == ErrorKind::TemplateNotFound => return Ok(None),
+            template => template?,
+        };
+        let extra = vec![("content", Value::from(body.trim()))];
+        template.render(Value::from_object(Ctx { extra, page: page.clone() })).map(Some)
+    }
+
     /// Renders `content` (already HTML or text) through `layout` and the layouts it names in turn.
     pub fn apply_layouts(&self, mut layout: Option<String>, mut content: String, ctx: &Ctx) -> Result<String, Error> {
         let mut depth = 0;

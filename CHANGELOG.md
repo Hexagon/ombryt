@@ -9,6 +9,30 @@ its section, and puts the section in the release notes.
 ## Unreleased
 
 - winget: `winget install Hexagon.Ombryt`.
+- The documentation is in sections, with a menu that folds. "Feeds, SEO and highlighting" is divided between the pages on
+  content, templates, search engines and search, and all that publishes a site is in
+  [Deploying](https://ombryt.56k.guru/guide/deploying/). The old addresses still work.
+
+## 0.7.0 (2026-12-26)
+
+- A new built-in theme, [`product`](https://ombryt.56k.guru/guide/product-sites/), for the site of a product or project.
+  It is the docs theme with a front page that is written as data: a hero with buttons, cards, screenshots, questions and
+  a last call to action. `ombryt init my-site --theme product` makes one. Other themes and sites are as before.
+- A layout can have a [markdown version](https://ombryt.56k.guru/guide/seo-and-ai/#markdown-for-ai-agents): `recipe.md`
+  next to `recipe.html` in `_includes/` writes what the layout shows from the front matter, for `llms-full.txt`, the
+  page's `.md` and the search index. The product theme has one. Nothing changes for a site without such a file.
+- `cargo install ombryt --locked` no longer warns that serde 1.0.229 is yanked: `Cargo.lock` has 1.0.230.
+- The reusable docs workflow uses the current versions of GitHub's actions, so its runs no longer warn about Node.js 20.
+  Sites need no change. In a workflow of your own, `actions/upload-pages-artifact` leaves out files whose names start
+  with a dot from v4 on: with v5, set `include-hidden-files: true` if the site has a `.well-known`, as the example in
+  [Deploying](https://ombryt.56k.guru/guide/deploying/) now does.
+
+## 0.6.0 (2026-12-26)
+
+- `ombryt build` gives [recommendations](https://ombryt.56k.guru/guide/seo-and-ai/#recommendations): pages without a
+  title or description of their own, articles without an author, and images without `alt`. They are not warnings, and
+  `--strict` does not fail on them, so a site that builds today still does. In GitHub Actions they are also notices on
+  the run. `--silent` leaves them out, as does `silent: true` for the reusable workflow.
 - The README, the front page of the documentation, `ombryt --help` and the descriptions of the packages say that ombryt
   is for documentation, blogs and other websites, where 0.5.0 named only the `docs/` folder. Nothing changes in what
   ombryt does.

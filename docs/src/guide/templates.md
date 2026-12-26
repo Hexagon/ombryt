@@ -1,7 +1,8 @@
 ---
 title: Templates and layouts
 description: MiniJinja templates, layouts that wrap layouts, and finding other pages with search.
-nav_order: 4
+parent: Content and data
+nav_order: 1
 ---
 
 Templates use [MiniJinja](https://github.com/mitsuhiko/minijinja), a Rust implementation of Jinja2. If you know
@@ -130,6 +131,12 @@ or all of them on the index page. Only the per-value pages have `term`.
 
 In `url`, `{term}` is the value as a slug, so values that differ only in case or punctuation (`C++` and `c`) would share a
 page. The first keeps it and the build warns; `--strict` makes it an error.
+
+## Inlined assets
+
+`<link rel="stylesheet" href="/css/style.css" inline>` is replaced by a `<style>` with the file's contents, and
+`<script src="/js/app.js" inline></script>` by an inline script. The file is read from the output (or the source
+directory). It saves a request for small, critical files.
 
 ## Errors
 
