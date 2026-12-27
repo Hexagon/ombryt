@@ -6,7 +6,7 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
-## Unreleased
+## 0.9.0 (2026-12-27)
 
 - [Stability](https://ombryt.56k.guru/reference/stability/) says what will stay the same from 1.0 on, and what can still
   change.
