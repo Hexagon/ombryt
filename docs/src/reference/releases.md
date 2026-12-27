@@ -50,4 +50,5 @@ On macOS, use `shasum -a 256 -c SHA256SUMS --ignore-missing`.
 ## Versions
 
 ombryt follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.2 → 0.3) may change
-templates, configuration or output; the changelog says what to do. Patch versions do not.
+templates, configuration or output; the changelog says what to do. Patch versions do not. [Stability](/reference/stability/)
+has what will stay the same from 1.0 on.

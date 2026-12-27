@@ -9,7 +9,7 @@
   :root { --fg: #dbe2ea; --bg: #12171e; --muted: #94a1b1; --line: #263039; --accent: #7fb0ff; --code-bg: #1a212a; --panel: #171e26; --tint: #1f2f47; }
 }
 .brand { font-family: var(--font); letter-spacing: -0.01em; }
-#search { background: var(--panel); }
+:is(#_search, :where(input)#search) { background: var(--panel); }
 article h1, .hero h1 { letter-spacing: -0.022em; }
 article h1 { font-size: 2.3rem; }
 article h2 { border-top: 0; padding-top: 0; letter-spacing: -0.012em; }

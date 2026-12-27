@@ -378,7 +378,8 @@ pub fn build(config: &Config, opts: &Options) -> Result<Report> {
     let pages = source.pages;
 
     // 2. Taxonomy pages.
-    let mut warnings = std::mem::take(&mut source.warnings);
+    let mut warnings = config.mistakes();
+    warnings.append(&mut source.warnings);
     // A site that is built to be published needs its address, and the default is this computer's.
     if !opts.live_reload && opts.site_url.is_none() && config.is_local() {
         warnings.push(format!(

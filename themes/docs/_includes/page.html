@@ -20,7 +20,7 @@ layout: base.html
 {%- endfor -%}
 <div class="doc">
   <nav class="menu" aria-label="Pages">
-  <input type="checkbox" id="menu" class="menu-toggle" aria-label="Menu"><label for="menu" class="menu-button">Menu</label>
+  <input type="checkbox" id="_menu" class="menu-toggle" aria-label="Menu"><label for="_menu" class="menu-button">Menu</label>
   <div class="side">{% block sidebar %}
     <ul>
     {%- for p in top if p.title recursive %}
