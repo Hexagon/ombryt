@@ -13,7 +13,8 @@ python3 migrate.py old-site new-site
 uvx ombryt -C new-site serve    # or ombryt, if it is installed
 ```
 
-`old-site` is the directory with `_config.yml`. A site with posts becomes a blog, any other becomes documentation.
+`old-site` is the directory with `_config.yml`. A site with posts becomes a blog, any other becomes documentation, and so
+does one with more pages in `_docs`, `docs` or `documentation` than posts. `--as docs` or `--as blog` decides it yourself.
 [Just the Docs](https://just-the-docs.com) sites are the easiest: `nav_order`, `parent` and `nav_exclude` mean the
 same in ombryt's docs theme.
 
@@ -23,10 +24,13 @@ same in ombryt's docs theme.
 | ------ | ------ |
 | `_posts/2024-05-01-hello.md` | `src/posts/2024-05-01-hello.md` |
 | `permalink`, in the configuration and in pages | the same URL, as `url` in the front matter |
+| `redirect_from` | `aliases` |
 | `_drafts/`, `published: false` | `draft: true` |
 | `categories` and `tags` | `tags` |
 | collections | directories of pages |
 | `{% highlight ruby %}` | a fenced code block |
+| `{% include_relative part.md %}` | the text itself |
+| `<div markdown="1">` | `<div>`, with blank lines around the markdown in it |
 | `{% link %}`, `{% post_url %}`, `relative_url` | the address itself |
 | `{: .note }` | `> [!NOTE]` |
 | `jekyll-feed`, `jekyll-sitemap`, `jekyll-seo-tag` | built in |

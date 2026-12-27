@@ -24,10 +24,12 @@ import subprocess
 import sys
 import textwrap
 import tomllib
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 from posixpath import dirname, join, normpath
 from urllib.parse import unquote, urljoin, urlsplit
+from zoneinfo import ZoneInfo
 
 try:
     import yaml
@@ -60,7 +62,7 @@ title: {title}
 ---
 <h1>{{{{ title }}}}</h1>
 <ul>
-{{% for post in search.pages("post", "date=desc") %}}
+{{% for post in search.pages("post", "date=desc"){only} %}}
   <li><time>{{{{ post.date | date }}}}</time> <a href="{{{{ post.url }}}}">{{{{ post.title }}}}</a></li>
 {{% endfor %}}
 </ul>
@@ -127,6 +129,16 @@ def walk(root, skip=()):
                 yield normpath(join(rel, f))
 
 
+def glob_match(path, patterns):
+    """Whether a pattern such as `**/drafts/*.md` takes in the path, or a directory above it."""
+    wild = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
+    for pattern in patterns:
+        parts = re.split(r"(\*\*/|\*\*|\*|\?)", pattern.strip("/").removeprefix("./"))
+        if re.fullmatch("".join(wild.get(p, re.escape(p)) for p in parts) + "(?:/.*)?", path):
+            return True
+    return False
+
+
 def as_list(value):
     if isinstance(value, str):
         return [v for v in re.split(r"[,\s]+", value) if v]
@@ -141,6 +153,12 @@ def slugify(text):
 
 def stem_of(path):
     return path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+
+
+def parents(path):
+    """The directories that a file is in, but not the top one."""
+    parts = path.split("/")[:-1]
+    return ["/".join(parts[: n + 1]) for n in range(len(parts))]
 
 
 def ombryt_url(out):
@@ -342,6 +360,22 @@ def mdx_tabs(lines):
     return out
 
 
+def html_blocks(lines):
+    """`<div markdown="1">`: here, markdown in HTML has blank lines around it instead."""
+    out, inside = [], []
+    for line, code in fenced(lines):
+        m = None if code else re.match(r"""^(\s*<(?!p\b)(\w+)\b[^>]*?)\s+markdown(?:=["']?\w+["']?)?(\s[^>]*)?>\s*$""", line)
+        if m:
+            inside.append(m[2])
+            out += [f"{m[1]}{m[3] or ''}>", ""]
+        elif inside and not code and re.match(rf"^\s*</{inside[-1]}>\s*$", line):
+            inside.pop()
+            out += ["", line, ""]
+        else:
+            out.append(line)
+    return out
+
+
 def attribute(text, name):
     m = re.search(rf"""\b{name}=\{{?(["'`])(.*?)\1""", text)
     return m[2] if m else ""
@@ -363,6 +397,8 @@ def jekyll_blocks(lines):
         custom_id = re.search(r"#([\w-]+)", m[1])
         if custom_id and out and out[-1].startswith("#"):
             out[-1] += f" {{#{custom_id[1]}}}"
+        elif custom_id and out and out[-1].strip() and not flags[i - 2] and not out[-1].endswith("|"):
+            out[-1] += f' <a id="{custom_id[1]}"></a>'  # of a paragraph or a list item
         name = re.search(r"\.([\w-]+)", m[1])
         kind = name[1].removesuffix("-title") if name else ""
         if kind in ALERT and i < len(lines) and lines[i].strip() and not lines[i].startswith("#"):
@@ -476,7 +512,7 @@ class Site:
     def prepare(self):
         """URLs, titles and the lookup tables for links. Two files can not share a URL: the first keeps it."""
         self.by_src, self.by_url = {}, {}
-        for page in self.pages:
+        for page in sorted(self.pages, key=lambda p: stem_of(p.src).lower() == "readme"):  # an index goes first
             page.url = self.page_url(page)
             if page.url in self.by_url:
                 note("Left out, because another page has the same URL", page.src)
@@ -501,7 +537,7 @@ class Site:
             page.h1 = h1
             title = page.front.get("title")
             page.title = str(title) if title else h1 or page.label or name_title(page)
-        self.pages = list(self.by_src.values())
+        self.pages = [p for p in self.pages if self.by_src.get(p.src) is p]
 
     def redirect(self):
         """The redirects in the configuration become `aliases` of the pages they lead to."""
@@ -528,7 +564,10 @@ class Site:
     def resolve(self, target, page):
         """The new address of a link, or None to leave it as it is."""
         target = target.strip()
-        parts = urlsplit(target) if not target.startswith("{") else None
+        try:
+            parts = urlsplit(target) if not target.startswith("{") else None
+        except ValueError:  # such as http://[name]
+            return None
         if not parts or parts.scheme or parts.netloc:
             return None
         path, frag = unquote(parts.path), parts.fragment
@@ -659,15 +698,16 @@ class Site:
             if home in page.chain and page.parent is home:
                 page.parent = None
         # The theme finds children by the title of their parent, so a parent's title has to be unique.
-        parents = {id(p.parent): p.parent for p in self.pages if p.parent}
+        groups = {id(p.parent): p.parent for p in self.pages if p.parent}
         count = defaultdict(int)
         for page in self.pages:
             count[page.title] += 1
-        for page in parents.values():
+        for page in sorted(groups.values(), key=lambda p: p.parent is None):  # the top ones keep their titles
             title = page.title = page.title.replace('"', "'").replace("\\", "/")
             if count[title] > 1:
+                own = page.label if page.label and page.label != title else "section"
+                where = (page.parent.label or page.parent.title) if page.parent else own
                 page.label = page.label or title
-                where = page.parent.title if page.parent else "section"
                 new, n = f"{title} ({where})", 2
                 while count[new]:
                     new, n = f"{title} ({where} {n})", n + 1
@@ -836,6 +876,7 @@ class Site:
 
 
 def squash(text):
+    text = unicodedata.normalize("NFKD", text)  # accents can be written in two ways
     return re.sub(r"[\W_]", "", text.lower())
 
 
@@ -953,7 +994,7 @@ class MkDocs(Site):
                 note("Not in the navigation of mkdocs.yml, nor in the new one (nav_exclude)", page.src)
 
     def blocks(self, lines):
-        return mkdocs_blocks(lines)
+        return mkdocs_blocks(html_blocks(lines))
 
     def inline(self, text, page):
         text = re.sub(r"(?m)^\[TOC\]\s*$", "", text)
@@ -1072,27 +1113,150 @@ class VitePress(Site):
     kind = "VitePress"
 
     def setup(self):
-        self.content = self.root
         config = next(iter(sorted((self.root / ".vitepress").glob("config*"))), None)
         if config and config.is_dir():
             config = next(iter(sorted(config.glob("index.*"))), None)
-        text = read(config) if config else ""
-        self.title, self.description = js_string(text, "title"), js_string(text, "description")
+        self.code = self.read_code(config) if config else []
+        text = "\n".join(self.code)
+        self.title, self.description = js_setting(text, "title"), js_setting(text, "description")
+        self.url = js_setting(text, "hostname")  # of the sitemap
         source = js_string(text, "srcDir")
         self.content = self.root / source if source else self.root
         self.clean = bool(re.search(r"cleanUrls:\s*true", text))
         self.static = [self.content / "public"]
         self.skip = {"public"}
-        note("The sidebar follows the directories: check nav_order against", ".vitepress/config")
+        excluded = re.search(r"\bsrcExclude\s*:\s*\[(.*?)\]", text, re.S)
+        self.exclude = [m[1] for m in re.findall(JS_TEXT, excluded[1])] if excluded else []
+        self.rewrites = []
+        for rules in js_objects(text, "rewrites"):
+            for m in re.finditer(rf"{JS_TEXT}\s*:\s*{JS_TEXT}", rules):
+                self.rewrites.append(rewrite(m[2], m[4]))
+
+    def read_code(self, config):
+        """The configuration, and the files of the site that it imports."""
+        root, seen, texts = self.root.resolve(), set(), []
+        queue = [config.resolve(), *(p for g in ("config.*", "*/config.*") for p in sorted(root.glob(g)) if p.suffix in CODE)]
+        while queue:
+            path = queue.pop(0)
+            if path in seen or not path.is_file() or not path.is_relative_to(root):
+                continue
+            seen.add(path)
+            texts.append(read(path))
+            for name in re.findall(r"""\bfrom\s*["'](\.{1,2}/[^"']+)["']""", texts[-1]):
+                near = path.parent / name
+                queue += [near, *(near.with_name(near.name + e) for e in CODE)]
+        return texts
 
     def load(self):
         super().load()
         keep = {".js", ".ts", ".mjs", ".mts", ".json", ".yaml", ".vue"}
         self.assets = {r: p for r, p in self.assets.items() if self.static[0] in p.parents or p.suffix not in keep}
+        self.pages = [p for p in self.pages if not glob_match(p.src, self.exclude)]
+        self.moved, self.origin = {}, {}
+        for page in self.pages:
+            page.body = self.include(page.body, self.content / page.src, page.src)
+            new = next(filter(None, (rule(page.src) for rule in self.rewrites)), page.src)
+            if new != page.src:
+                self.moved[page.src], self.origin[new] = new, page.src
+                page.src = page.out = new
+            if stem_of(page.src).lower() == "readme":  # a page as any other
+                page.out = page.src
+
+    def include(self, text, path, where, depth=0):
+        """`<!--@include: ./part.md-->` and `<<< ./code.js` become what is in the files."""
+
+        def target(name):
+            file = self.content / name[2:] if name.startswith("@/") else path.parent / name
+            return file if file.is_file() and depth < 9 else None
+
+        def part(m):
+            file = target(m[1].strip())
+            if not file:
+                note("Included files that were not found", f"{where} ({m[1].strip()})")
+                return m[0]
+            lines = split_front(read(file), str(file))[1].split("\n")
+            if m[2]:
+                lines = region(lines, m[2][1:])
+            if m[3]:
+                first, _, last = m[3].partition(",")
+                lines = lines[int(first or 1) - 1 : int(last or 0) or (None if "," in m[3] else int(first))]
+            return self.include("\n".join(lines).strip("\n"), file, where, depth + 1)
+
+        text = re.sub(r"<!--\s*@include:\s*(.*?)(#[^\s{]+)?(?:\{(\d*,?\d*)\})?\s*-->", part, text)
+        out = []
+        for line, code in fenced(text.split("\n")):
+            m = None if code else re.match(r"^(\s*)<<<\s*(\S+?)(#[\w-]+)?\s*(?:\{([^}]*)\})?\s*(\[.+\])?\s*$", line)
+            file = target(m[2]) if m else None
+            if not file:
+                if m:
+                    note("Included files that were not found", f"{where} ({m[2]})")
+                out.append(line)
+                continue
+            lines = re.sub(r"\x1b\[[\d;]*m", "", read(file)).strip("\n").split("\n")
+            lines = textwrap.dedent("\n".join(region(lines, m[3][1:]) if m[3] else lines)).strip("\n").split("\n")
+            language = re.sub(r"^[\d,\s-]+(?=\D|$)|:.*", "", m[4] or "").strip().split(" ")[0]
+            fence = "`" * max(3, *(len(f) + 1 for f in re.findall(r"`{3,}", "\n".join(lines))), 3)
+            head = f"{fence}{language or file.suffix[1:]} {m[5] or ''}".rstrip()
+            out += [m[1] + li if li else li for li in (head, *lines, fence)]
+        return "\n".join(out)
+
+    def find(self, path, page):
+        found = super().find(path, page)
+        if found is None and self.moved:  # the link can also be written from and to where the files were
+            old = normpath(join(dirname(self.origin.get(page.src, page.src)), path))
+            for name in (old, *(re.sub(r"\.(html|md)$", "", old) + e for e in (".md", "/index.md"))):
+                if name in self.moved:
+                    return self.by_src.get(self.moved[name])
+            if old in self.assets:
+                return "/" + self.asset_out(old)
+        return found
+
+    def navigate(self):
+        """The groups follow the directories, and the order and the short titles the sidebar in the configuration."""
+        labels, link, text = defaultdict(set), rf"\blink\s*:\s*{JS_TEXT}", rf"\btext\s*:\s*{JS_TEXT}"
+        entries = []  # with the `base` that the file has: each language can have a file
+        for code in self.code:
+            bases = ["", *(m[1] for m in re.findall(rf"\bbase\s*:\s*{JS_TEXT}", code))]
+            entries += [(entry, bases) for entry in re.findall(r"\{[^{}]*\}", code)]
+        for entry, bases in entries:
+            to, title = re.search(link, entry), re.search(text, entry)
+            if not to or not title or re.match(r"\w+:|//", to[2]):
+                continue
+            path = re.sub(r"[?#].*|\.(html|md)$", "", to[2])
+            urls = [clean_url(base + "/" + path) for base in bases]
+            page = next((self.by_url[u] for url in urls for u in (url, url.rstrip("/") + ".html") if u in self.by_url), None)
+            if page and page.url != "/" and "#" not in to[2]:
+                page.order = len(labels) if page.order is None else page.order
+                labels[page.url].add(title[2].replace("\\", ""))
+        above = {d for p in self.pages for d in parents(p.src) if d != dirname(p.src) or stem_of(p.src) != "index"}
+        for page in self.pages:
+            directory = dirname(page.src)
+            if stem_of(page.src) == "index" and directory in above:
+                # It is the group, and the sidebar has it as "Overview" or so.
+                language = re.search(rf"""\b{re.escape(directory)}["']?\s*:\s*\{{\s*label\s*:\s*{JS_TEXT}""", "\n".join(self.code))
+                name = name_title(directory)
+                page.label = language[2] if language else page.title if squash(page.title) == squash(name) else name
+            elif len(labels[page.url]) == 1:  # with more, one is from the menu at the top
+                page.label = plain(html.unescape(min(labels[page.url])))
+            elif stem_of(page.src).lower() == "readme" and not labels[page.url]:
+                page.excluded = True  # for the repository
+        super().navigate()
+        # A section is where the first of its pages is.
+        for page in [p for p in self.pages if p.order is not None]:
+            above, seen = page.parent, []
+            while above and above not in seen:
+                if getattr(above, "generated", False) and (above.order is None or above.order > page.order):
+                    above.order = page.order
+                seen.append(above)
+                above = above.parent
+        what = "The groups in the sidebar follow the directories" if any(labels.values()) else "The sidebar follows the directories"
+        note(f"{what}: check nav_order against", ".vitepress/config")
 
     def page_url(self, page):
-        url = super().page_url(page)
-        return url if self.clean or stem_of(page.src).lower() in INDEX else url.rstrip("/") + ".html"
+        base, stem = dirname(page.src), stem_of(page.src)
+        if stem == "index":
+            return clean_url(base)
+        return clean_url(join(base, stem)) if self.clean else f"/{join(base, stem)}.html"
 
     def prepare(self):
         super().prepare()
@@ -1155,8 +1319,6 @@ class VitePress(Site):
 
     def inline(self, text, page):
         text = re.sub(r"(?m)^\[\[toc\]\]\s*$", "", text, flags=re.I)
-        if re.search(r"(?m)^(<<<|<!--\s*@include)", text):
-            note("Included files (<<<, @include): paste the text in", page.src)
         return re.sub(r"(?ms)^<(script|style)\b[^>]*>.*?</\1>\s*$", "", text)
 
 
@@ -1202,7 +1364,9 @@ class Jekyll(Site):
             c.get("description") or c.get("tagline") or "",
         )
         self.url = str(c.get("url") or "").rstrip("/") + str(c.get("baseurl") or "")
-        self.blog = any(p.suffix in MARKDOWN for p in self.root.glob("**/_posts/**/*"))
+        posts = sum(p.suffix in MARKDOWN for p in self.root.glob("**/_posts/**/*"))
+        docs = [sum(p.suffix in MARKDOWN for p in (self.root / d).rglob("*")) for d in ("_docs", "docs", "documentation")]
+        self.blog = posts > max(docs)
 
     def load(self):
         c = self.config
@@ -1226,12 +1390,13 @@ class Jekyll(Site):
         collections = c.get("collections") or {}
         if isinstance(collections, list):
             collections = {name: {} for name in collections}
+        patterns = [e for e in exclude if "*" in e]
         for rel in walk(self.root, exclude):
             path, parts = self.root / rel, rel.split("/")
             is_md, special = path.suffix.lower() in MARKDOWN, next((p for p in parts if p[0] == "_"), None)
             if special in included:
                 special = None
-            if rel in exclude or path.suffix == ".gemspec":
+            if rel in exclude or path.suffix == ".gemspec" or glob_match(rel, patterns):
                 continue
             if special in ("_posts", "_drafts"):
                 if is_md:
@@ -1256,13 +1421,28 @@ class Jekyll(Site):
             elif not is_md:
                 self.assets[rel] = path
         for page in self.pages:
+            moved = as_list(page.front.get("redirect_from"))
+            if moved:  # they are from the root, with or without the /
+                page.front["redirect_from"] = ["/" + m.lstrip("/") for m in moved]
             for default in c.get("defaults") or []:
                 scope = default.get("scope") or {}
                 kind = "posts" if page.post else "pages"
                 if page.src.startswith(str(scope.get("path") or "")) and scope.get("type", kind) == kind:
                     page.front = {**(default.get("values") or {}), **page.front}
-            if page.post:
+            page.body = self.include(page.body, self.root / page.src, page.src)
+            if page.post and c.get("future") is not True:
                 self.hide_unpublished(page)
+
+    def include(self, text, path, where, depth=0):
+        """`{% include_relative part.md %}` becomes what is in the file."""
+
+        def part(m):
+            file = path.parent / m[1]
+            if not file.is_file() or depth > 8:
+                return m[0]
+            return self.include(read(file).strip("\n"), file, where, depth + 1)
+
+        return re.sub(r"\{%-?\s*include_relative\s+([^\s{}%]+)\s*-?%\}", part, text)
 
     def page_url(self, page):
         own, stem = page.front.get("permalink"), stem_of(page.src)
@@ -1270,8 +1450,18 @@ class Jekyll(Site):
             return clean_url(str(own))
         style = str(own or self.config.get("permalink") or "date")
         if page.post:
+            collections = self.config.get("collections")
+            posts = collections.get("posts") if isinstance(collections, dict) else None
+            style = str(own or (posts or {}).get("permalink") or style)
             m = re.match(r"(\d{4})-(\d\d?)-(\d\d?)-(.+)", stem)
             date = page.front.get("date")
+            if isinstance(date, str) and (text := fix_date(date)):
+                date = datetime.datetime.fromisoformat(text)
+            if isinstance(date, datetime.datetime) and date.tzinfo and self.config.get("timezone"):
+                try:
+                    date = date.astimezone(ZoneInfo(str(self.config["timezone"])))  # the day there is in the address
+                except (KeyError, ValueError):
+                    note("Unknown time zone", str(self.config["timezone"]))
             if not isinstance(date, datetime.date):
                 date = datetime.date(*map(int, m.groups()[:3])) if m else None
             cats = page.front.get("categories") or page.front.get("category") or []
@@ -1313,7 +1503,7 @@ class Jekyll(Site):
             flags=re.S,
         )
         text = re.sub(r"[ \t]*\{%-?\s*(end)?raw\s*-?%\}", "", text)
-        return jekyll_blocks(text.split("\n"))
+        return jekyll_blocks(html_blocks(text.split("\n")))
 
     def inline(self, text, page):
         def link(m):
@@ -1345,6 +1535,15 @@ class Hugo(Site):
     def setup(self):
         c = load_config(*(self.root / d / n for d in ("", "config/_default") for n in self.names))
         c = self.config = {str(k).lower(): v for k, v in c.items()}
+        for path in sorted((self.root / "config/_default").glob("*.*")):  # params.toml, languages.en.toml
+            keys = path.stem.lower().split(".")
+            if keys[0] in ("hugo", "config") or path.suffix not in (".toml", ".yaml", ".yml"):
+                continue
+            data = load_config(path)
+            for key in reversed(keys):
+                data = {key: data}
+            have = c.get(keys[0])
+            c[keys[0]] = {**have, **data[keys[0]]} if isinstance(have, dict) else data[keys[0]]
         params = c.get("params") if isinstance(c.get("params"), dict) else {}
         self.url, self.title = c.get("baseurl") or "", c.get("title") or ""
         self.description = params.get("description") or ""
@@ -1358,10 +1557,20 @@ class Hugo(Site):
         if len(languages) > 1:
             note("Only the main language was copied", self.main)
         self.static = [self.root / "static"]
-        self.sections = [s for s in ("posts", "post", "blog") if (self.content / s).is_dir()]
-        self.blog = bool(self.sections)
+        # Posts are in the usual directories, or in those with the date in the address.
+        dated = [str(s) for s, rule in self.permalinks().items() if ":year" in str(rule)]
+        names = dict.fromkeys(["posts", "post", "blog", *dated])
+        self.sections = [s for s in names if s.strip("/.") and (self.content / s).is_dir()]
+        size = lambda names: sum(len(list((self.content / n).rglob("*.md"))) for n in names)
+        self.blog = size(self.sections) > size(["docs", "documentation"])
+        self.lists = {}
         if (self.root / "layouts").is_dir():
             note("Theme files: redo what you need in src/_includes/ and CSS", "layouts/")
+
+    def permalinks(self):
+        rules = self.config.get("permalinks")
+        rules = rules if isinstance(rules, dict) else {}
+        return rules["page"] if isinstance(rules.get("page"), dict) else rules
 
     def load(self):
         super().load()
@@ -1380,6 +1589,7 @@ class Hugo(Site):
             ]
             self.pages = [p for p in self.pages if p not in lists]
             for page in lists:
+                self.lists[dirname(page.src)] = page.front.get("title")
                 if page.src.count("/") > 1:
                     note("Lists of a subsection: make a .jinja page if you still need them", page.src)
 
@@ -1392,13 +1602,18 @@ class Hugo(Site):
         if stem in ("index", "_index"):
             base, stem = (dirname(base), base.rsplit("/", 1)[-1]) if stem == "index" and base else (base, "")
         stem = str(page.front.get("slug") or stem)
-        rules = self.config.get("permalinks") or {}
-        rules = rules.get("page", rules) if isinstance(rules, dict) else {}
-        rule = rules.get(page.src.split("/")[0]) if page.post else None
+        section = page.src.split("/")[0] if "/" in page.src else "/"
+        regular = stem_of(page.src) != "_index"
+        rule = self.permalinks().get(section) if regular else None
+        ugly = self.config.get("uglyurls")
+        ugly = regular and (ugly.get(section) if isinstance(ugly, dict) else ugly) is True
+        ending = lambda url: url.rstrip("/") + ".html" if ugly and url != "/" else url
         if rule:
             date, title = page.front.get("date"), slugify(str(page.front.get("title") or stem))
             slug = str(page.front.get("slug") or title)
-            return permalink(
+            if isinstance(date, str) and (text := fix_date(date)):
+                date = datetime.datetime.fromisoformat(text)
+            url = permalink(
                 rule,
                 page,
                 date if isinstance(date, datetime.date) else None,
@@ -1413,7 +1628,8 @@ class Hugo(Site):
                     "sections": base,
                 },
             )
-        return clean_url(join(base, stem))
+            return ending(url)
+        return ending(clean_url(join(base, stem)))
 
     def blocks(self, lines):
         text = "\n".join(lines)
@@ -1467,9 +1683,70 @@ class Hugo(Site):
             directory.mkdir(exist_ok=True)
             (directory / "_data.yaml").write_text("layout: post.html\ntags: [post]\n", encoding="utf-8")
             if f"/{section}/" not in self.by_url:
+                title = json.dumps(str(self.lists.get(section) or name_title(section)), ensure_ascii=False)
+                only = f' if post.src is startingwith("{section}/")' if len(self.sections) > 1 else ""
                 (dest / "src" / f"{section}.jinja").write_text(
-                    LISTING.format(title=name_title(section)), encoding="utf-8"
+                    LISTING.format(title=title, only=only), encoding="utf-8"
                 )
+
+
+CODE = (".ts", ".mts", ".js", ".mjs")
+JS_TEXT = r"""(["'`])((?:\\.|(?!\1).)*)\1"""
+
+
+def js_setting(text, key):
+    """A string, or a constant that is one, in the configuration."""
+    if value := js_string(text, key):
+        return re.sub(r"\$\{[^}]*\}", "", value).strip()
+    for name in re.findall(rf"(?m)^\s*{key}\s*:\s*(\w+)\s*,?\s*$", text):
+        if m := re.search(rf"""\bconst\s+{name}\b[^=\n]*=\s*(["'`])([^"'`$\n]*)\1""", text):
+            return m[2]
+    return ""
+
+
+def rewrite(old, new):
+    """A rule in VitePress' `rewrites`: `en/:rest*` to `:rest*`."""
+    wild = lambda m: rf"(?P<{m[1]}>{m[2] or ('.*' if m[3] == '*' else '.+' if m[3] == '+' else '[^/]+')})"
+    parts = re.split(r"(:\w+(?:\([^)]*\))?[*+?]?)", old.strip("/"))
+    one = r":(\w+)(?:\(([^)]*)\))?([*+?]?)"
+    try:
+        rule = re.compile("".join(re.sub(one, wild, p) if p[:1] == ":" else re.escape(p) for p in parts))
+    except re.error:
+        note("Rewrites that could not be read", old)
+        return lambda path: None
+
+    def apply(path):
+        m = rule.fullmatch(path)
+        return m and normpath(re.sub(one, lambda n: m.groupdict().get(n[1]) or "", new.strip("/")))
+
+    return apply
+
+
+def region(lines, name):
+    """The lines between `#region name` and `#endregion`, or below the heading with that id."""
+    out, depth = [], 0
+    for line in lines:
+        begins, ends = re.search(r"#?\bregion\b\s*([\w*-]*)", line), re.search(r"#?\bendregion\b", line)
+        if ends:
+            depth -= depth > 0
+            if out and not depth:
+                return out
+        elif begins and (depth or begins[1] == name):
+            depth += 1
+        elif depth:
+            out.append(line)
+    if out:
+        return out
+    level = 0
+    for line, code in fenced(lines):
+        m = None if code else re.match(r"^(#{1,6})\s+(.+)$", line)
+        if m and level and len(m[1]) <= level:
+            break
+        if m and not level and (f"#{name}}}" in m[2] or slugify(plain(m[2])) == slugify(name)):
+            level = len(m[1])
+        if level:
+            out.append(line)
+    return out or lines
 
 
 def js_value(text, key):

@@ -6,6 +6,20 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
+## Unreleased
+
+- `migrate.py` was tried on eleven large sites, among them those of Vitest, Hono, Swift and Let's Encrypt, and does better
+  with sites like them. The new ombryt is not needed for it, only the new script:
+  - VitePress: a `README.md` no longer takes the place of the front page. `srcExclude`, `rewrites` and
+    `sitemap.hostname` are read, and so are the order and the short titles in the sidebar. Included files
+    (`@include`, `<<<`) are put into the pages.
+  - Jekyll: the permalink under `collections.posts`, `timezone`, `future: true`, patterns in `exclude`, and
+    `redirect_from` without a first `/` are followed. `include_relative` works, and so does `<div markdown="1">`, for MkDocs too.
+  - Hugo: sections with the date in their permalink are taken as posts, whatever they are called. Permalinks work with
+    dates in quotes, `uglyURLs` is followed, and the files in `config/_default/` are all read.
+  - A site with both documentation and posts becomes documentation when that is the larger part.
+  - An address that Python can not read, such as `http://[name]/`, no longer stops the script.
+
 ## 0.8.0 (2026-12-26)
 
 - Docs theme: a site with many pages builds faster. The navigation's order is worked out once and not for every page:
