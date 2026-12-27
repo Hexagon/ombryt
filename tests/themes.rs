@@ -546,3 +546,19 @@ fn the_markdown_of_a_layout() {
     let out = run(dir, &["build"], &[]);
     assert!(!out.status.success() && text(&out).contains("recipe.md"), "{}", text(&out));
 }
+
+#[test]
+fn headings_do_not_have_the_ids_of_the_theme() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    site(dir, "docs");
+    let headings = "## Search\n\n## Results\n\n## Menu\n\n## CTA\n\n## Main\n";
+    write(dir, "src/index.md", &format!("---\ntitle: Home\ncta: {{ title: Go }}\n---\n\n{headings}"));
+    build(dir);
+    let html = page(dir);
+    let ids: Vec<&str> = html.split(" id=\"").skip(1).filter_map(|rest| rest.split('"').next()).collect();
+    for id in ["search", "results", "menu", "cta", "main"] {
+        assert_eq!(ids.iter().filter(|i| **i == id).count(), 1, "{id}: {ids:?}");
+        assert!(ids.contains(&format!("_{id}").as_str()), "{id}: {ids:?}");
+    }
+}

@@ -7,8 +7,8 @@ branding:
 
 inputs:
   version:
-    description: "The version to install, e.g. 0.1.0, or latest"
-    default: latest
+    description: "The version to install, e.g. 0.1.0, or latest (default: the version of the tag that is used, so v0 stays on 0.x)"
+    default: ""
   verify-attestation:
     description: "Check the download's build provenance with gh attestation verify"
     default: "true"
@@ -40,6 +40,16 @@ runs:
           Windows-X64) target=x86_64-pc-windows-msvc ext=zip ;;
           *) echo "::error::there is no ombryt build for $RUNNER_OS on $RUNNER_ARCH"; exit 1 ;;
         esac
+        if [ -z "$VERSION" ]; then
+          # The version of the action itself: the tag v0 is the newest 0.x release, and never 1.0.
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' "$GITHUB_ACTION_PATH/Cargo.toml" | head -n 1)
+          # A branch can have a version that is not released yet.
+          code=$(curl -sSLI --retry 3 -o /dev/null -w '%{http_code}' "https://github.com/Hexagon/ombryt/releases/download/v$VERSION/SHA256SUMS")
+          if [ "$code" = 404 ]; then
+            echo "::notice::ombryt $VERSION is not released; installing the latest release"
+            VERSION=latest
+          fi
+        fi
         if [ "$VERSION" = latest ]; then
           base=https://github.com/Hexagon/ombryt/releases/latest/download
         else

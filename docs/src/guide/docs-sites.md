@@ -102,6 +102,7 @@ each page follow the same order. Other fields the theme reads:
 | `hide_title: true` | no `<h1>` from the title (when the page has its own) |
 | `hide_toc: true` | no "On this page" list |
 | `edit_link: false` | no "Edit this page" link |
+| `lang` | the page's language, for `<html lang>`, when it is not the site's |
 | `grand_parent` | shown in the breadcrumb when the parent has no `parent` of its own |
 
 With more than 30 pages in the navigation, sections are folded: a page that has pages below it gets an arrow that
@@ -266,8 +267,8 @@ A template in `src/_includes/` can [replace one block](/guide/themes/#replace-a-
 Pages with the navigation begin with a "Skip to content" link, shown when it gets the keyboard focus. A layout of your
 own on `base.html` gets it with `<main id="_main">`.
 
-The names of blocks, variables and fields stay the same between versions; if one has to change, the
-[release notes](/reference/releases/) say so.
+The names of blocks, variables and fields stay the same between versions; [Stability](/reference/stability/) says what
+else does. The theme's own ids start with `_`, so they are never the same as a heading's.
 
 ## Publishing with GitHub Actions
 

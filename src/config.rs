@@ -2,6 +2,7 @@
 
 use anyhow::{Context, Result};
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub const FILE_NAME: &str = "ombryt.toml";
@@ -46,6 +47,9 @@ pub struct Author {
     pub url: Option<String>,
     #[serde(default)]
     pub email: Option<String>,
+    /// Keys that mean nothing. A warning, and from 1.0 an error as for other settings.
+    #[serde(flatten, skip_serializing)]
+    pub unknown: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -345,6 +349,24 @@ impl Config {
         config.theme = theme;
         config.site.url = config.site.url.trim_end_matches('/').to_string();
         Ok(config)
+    }
+
+    /// Mistakes in the settings that were let through before 0.9. From 1.0 they are errors.
+    pub fn mistakes(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for key in self.site.author.iter().flat_map(|a| a.unknown.keys()) {
+            out.push(format!(
+                "{FILE_NAME}: site.author has no setting {key:?}, only name, url and email; this will be an error in 1.0"
+            ));
+        }
+        for feed in self.feeds.iter().filter(|f| !matches!(f.content.as_str(), "full" | "intro" | "none")) {
+            out.push(format!(
+                "{FILE_NAME}: content = {:?} under [[feeds]] is not \"full\", \"intro\" or \"none\", so the items have no body; \
+                 this will be an error in 1.0",
+                feed.content
+            ));
+        }
+        out
     }
 
     pub fn src_dir(&self) -> PathBuf {

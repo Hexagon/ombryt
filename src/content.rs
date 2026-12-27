@@ -146,6 +146,9 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
         }
     }
 
+    let within = |a: &str, b: &str| a == b || a.strip_prefix(b).is_some_and(|rest| rest.starts_with('/'));
+    // Entries of build.ignore that match only the start of a name, each with the first path it does that for.
+    let mut loose: Vec<(&String, String)> = Vec::new();
     let walker = walkdir::WalkDir::new(&src).sort_by_file_name().into_iter().filter_entry(|e| {
         let name = e.file_name().to_string_lossy();
         // When the source is the project itself, its config, theme and output are in there too.
@@ -157,7 +160,6 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
         // Included: the path itself, what is in it, and the directories on the way to it.
         let included = || {
             let rel = rel_string(e.path().strip_prefix(&src).unwrap_or(e.path()));
-            let within = |a: &str, b: &str| a == b || a.strip_prefix(b).is_some_and(|rest| rest.starts_with('/'));
             include.iter().any(|i| within(&rel, i) || within(i, &rel))
         };
         e.depth() == 0 || !own && (!name.starts_with(['.', '_']) || included())
@@ -167,7 +169,16 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
         let path = entry.path();
         let rel = path.strip_prefix(&src).unwrap();
         let rel_str = rel_string(rel);
-        if entry.depth() == 0 || config.build.ignore.iter().any(|i| rel_str.starts_with(i.trim_start_matches('/'))) {
+        if entry.depth() == 0 {
+            continue;
+        }
+        let ignored = |i: &&String| rel_str.starts_with(i.trim_start_matches('/'));
+        if let Some(first) = config.build.ignore.iter().find(ignored) {
+            // Before 1.0, `draft` also leaves out `drafting.md`. Say so, as that will change.
+            let whole = |i: &String| within(&rel_str, &plain(i));
+            if !config.build.ignore.iter().any(whole) && !loose.iter().any(|(i, _)| *i == first) {
+                loose.push((first, rel_str));
+            }
             continue;
         }
         // Links to files are read as the file. Links to directories are not followed: they can go round in circles.
@@ -206,6 +217,12 @@ pub fn load(config: &Config, drafts: bool) -> Result<Source> {
             && !["index.md", "index.jinja", "index.html"].iter().any(|n| parent.join(n).exists());
         let named = if readme { rel.with_file_name("index.md") } else { rel.to_path_buf() };
         source.pages.push(make_page(config, &named, &rel_str, kind, body, data)?);
+    }
+    for (entry, path) in loose {
+        source.warnings.push(format!(
+            "build.ignore: {entry:?} also leaves out {path}, whose name only starts with it; from 1.0 it will not, so add \
+             {path:?} to build.ignore if it is to be left out"
+        ));
     }
     if config.build.infer {
         add_indexes(config, &src, &cascade, &mut source)?;

@@ -18,6 +18,15 @@ each (`P0` to `P3`). This file has the rest.
 - [ ] Homebrew: move the formula to homebrew-core, for `brew install ombryt`, when the project has 225 stars (what they
   ask of a project that its owner submits).
 
+## For 1.0
+
+[Stability](docs/src/reference/stability.md) is what 1.0 promises. It comes when 0.9 has been used for a month on other
+people's sites, after the launch, and nothing on that page had to change. In 1.0 itself:
+
+- [ ] `build.ignore` compares whole names of files and directories. 0.9 warns where that makes a difference.
+- [ ] An unknown key in `site.author`, and an unknown `content` under `[[feeds]]`, are errors. 0.9 warns.
+- [ ] `Hexagon/ombryt@v0` becomes `@v1` in the documentation, the starters and the reusable workflow.
+
 ## Not planned
 
 To stay small: a plugin system, image conversion, multilingual sites, and `ombryt deploy` (the "Deploying" guide can
