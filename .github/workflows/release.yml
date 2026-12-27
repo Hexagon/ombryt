@@ -65,6 +65,15 @@ jobs:
             exit 1
           fi
 
+      - name: The workflow, the starters and the documentation use this major version
+        run: |
+          major=${TAG%%.*}
+          if grep -rnE 'Hexagon/ombryt(/\.github/workflows/docs\.yml)?@v[0-9]+' \
+            README.md docs/src themes .github/workflows/docs.yml | grep -v "@$major\b"; then
+            echo "::error::these should say @$major"
+            exit 1
+          fi
+
   build:
     needs: check
     strategy:

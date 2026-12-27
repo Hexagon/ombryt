@@ -148,10 +148,16 @@ fn flush(out: &mut String, pending: &mut Vec<Event>) {
     }
 }
 
+/// `base`, or `base-1`, `base-2`, … if it is taken, as GitHub does it. `used` has the last number tried for each id.
 fn unique(used: &mut HashMap<String, usize>, base: String) -> String {
-    let n = used.entry(base.clone()).or_insert(0);
-    *n += 1;
-    if *n == 1 { base } else { format!("{base}-{}", *n - 1) }
+    let mut id = base.clone();
+    while used.contains_key(&id) {
+        let n = used.entry(base.clone()).or_insert(0);
+        *n += 1;
+        id = format!("{base}-{n}");
+    }
+    used.insert(id.clone(), 0);
+    id
 }
 
 fn level_num(level: HeadingLevel) -> u8 {
@@ -210,6 +216,14 @@ mod tests {
         assert!(r.html.contains("<h2 id=\"custom\">Two</h2>"), "{}", r.html);
         assert_eq!(r.toc.len(), 3);
         assert_eq!(r.toc[0].children[0].id, "one-a");
+    }
+
+    #[test]
+    fn heading_ids_are_unique() {
+        let ids = |text: &str| -> Vec<String> { renderer().render(text).toc.into_iter().map(|e| e.id).collect() };
+        assert_eq!(ids("## One\n\n## One\n\n## One\n"), ["one", "one-1", "one-2"]);
+        assert_eq!(ids("## One\n\n## One\n\n## One 1\n"), ["one", "one-1", "one-1-1"]);
+        assert_eq!(ids("## One\n\n## One 1\n\n## One\n"), ["one", "one-1", "one-2"]);
     }
 
     #[test]

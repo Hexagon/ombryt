@@ -33,7 +33,7 @@ If `url` has a path (`https://example.com/blog`), links from the root get it in 
 | `theme` | none | a [theme](/guide/themes/): [built in](/themes/) (`"docs"`), a directory in the project, or a repository (`"github:you/theme@v1.0.0"`) |
 | `infer` | `false` | for plain markdown: README files as index pages, titles from headings, GitHub's heading ids, and a navigation (in the docs theme) from the directories |
 | `templates` | `"_includes"` | template directory, relative to `src` |
-| `ignore` | `[]` | paths relative to `src` that are neither pages nor copied |
+| `ignore` | `[]` | files and directories, relative to `src`, that are neither pages nor copied. Until 1.0, an entry also leaves out paths whose names only start with it (`draft` and `drafting.md`), with a warning |
 | `include` | `[]` | paths relative to `src` that are used although their names start with `.` or `_`, such as `.well-known` |
 | `repo_url` | `""` | where the repository's files can be read, such as `https://github.com/you/project/blob/main`, for [links out of `src`](/guide/content/#links-between-files). With `infer`, the default is worked out from the `origin` remote on GitHub or GitLab |
 | `git_dates` | `false` | give markdown pages without `updated` the time of the [last commit that changed them](/guide/content/#dates-from-git); `true` in the docs theme |

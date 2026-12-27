@@ -25,9 +25,9 @@ on:
         type: string
         default: _site
       version:
-        description: "The ombryt version, e.g. 0.1.0, or latest"
+        description: "The ombryt version, e.g. 0.1.0, or latest (default: the newest with the same major version as this workflow)"
         type: string
-        default: latest
+        default: ""
       strict:
         description: "Fail on broken internal links"
         type: boolean

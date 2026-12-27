@@ -29,7 +29,8 @@ it took, warnings such as broken links, and
 | `--silent` | leave out the recommendations; warnings are still shown |
 | `--url <url>` | build for another URL than `site.url`, such as a preview |
 
-The exit code is 0 on success and 1 on any error.
+The exit code is 0 on success, 1 when something is wrong with the site or its files, and 2 when the command itself is
+written wrong, such as an option that does not exist. That goes for every command.
 
 ## serve
 

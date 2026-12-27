@@ -39,7 +39,7 @@ Then pick "GitHub Actions" as the source under Settings → Pages. A custom doma
 | Input | Default | |
 | ----- | ------- | - |
 | `path` | `docs` | the directory with `ombryt.toml`, or [a folder of markdown](/guide/docs-sites/#a-folder-you-already-have) |
-| `version` | `latest` | the ombryt version, such as `0.8.0` |
+| `version` | the newest 0.x with `@v0` | the ombryt version, such as `0.8.0`, or `latest` |
 | `strict` | `true` | fail on broken links |
 | `silent` | `false` | leave out the [recommendations](/guide/seo-and-ai/#recommendations) |
 | `deploy` | `true` | `false` builds (and checks) without deploying, for pull requests |
@@ -95,7 +95,7 @@ jobs:
 
 | Input | Default | What it does |
 | ----- | ------- | ------------ |
-| `version` | `latest` | the version to install, such as `0.8.0` |
+| `version` | the version of the tag you use | the version to install, such as `0.8.0`, or `latest` |
 | `verify-attestation` | `true` | check the build provenance with `gh attestation verify` |
 | `token` | `github.token` | the token `gh` uses for that check |
 
@@ -104,7 +104,7 @@ The installed version is in the `version` output. It works on Linux (x64, ARM64)
 and `gh` unless `verify-attestation` is `false`.
 
 `@v0` follows the newest 0.x release, and before 1.0 a minor release can change behaviour; set `version` for builds
-that must not change.
+that must not change. It stays on 0.x when 1.0 is out: see [Stability](/reference/stability/).
 
 The run shows broken links as errors, which stop it, and [recommendations](/guide/seo-and-ai/#recommendations) as
 notices, which do not. `ombryt build --strict --silent` leaves the recommendations out.

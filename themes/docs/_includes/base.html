@@ -26,15 +26,15 @@
   {% if 'id="_main"' in content %}<a class="skip" href="#_main">Skip to content</a>{% endif %}
   {% block header %}<header class="top">
     {% block brand %}<a class="brand" href="/">{{ site.title }}</a>{% endblock %}
-    {% if site.search_index %}<input id="search" type="search" placeholder="Search (press /)" aria-label="Search" autocomplete="off">{% endif %}
+    {% if site.search_index %}<input id="_search" type="search" placeholder="Search (press /)" aria-label="Search" autocomplete="off">{% endif %}
     {% block header_links %}<nav aria-label="Site">{% for link in top_links %}<a href="{{ link.url }}">{{ link.title }}</a>{% endfor %}</nav>{% endblock %}
   </header>{% endblock %}
-  <div id="results" hidden></div>
+  <div id="_results" hidden></div>
   {#- A page without page.html, such as a front page of its own, is the main part as it is. #}
   {% if "<main" in content %}{{ content }}{% else %}<main>{{ content }}</main>{% endif %}
   {% block before_footer %}{% if cta.title %}{% from "blocks.html" import actions %}
-  <section class="cta" aria-labelledby="cta">
-    <h2 id="cta">{{ cta.title }}</h2>
+  <section class="cta" aria-labelledby="_cta">
+    <h2 id="_cta">{{ cta.title }}</h2>
     {% if cta.text %}<p class="lead">{{ cta.text | md_inline }}</p>{% endif %}
     {{ actions(cta.actions, version) }}
   </section>

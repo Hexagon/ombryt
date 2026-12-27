@@ -788,3 +788,38 @@ fn recommendations_are_no_errors_and_can_be_left_out() {
     write("ombryt.toml", &config.replace("[metas]", "author = { name = \"Me\" }\n[metas]"));
     assert!(!ombryt(dir, &["build"]).contains("without an author"));
 }
+
+#[test]
+fn settings_that_will_be_errors() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let write = |path: &str, text: &str| {
+        std::fs::create_dir_all(dir.join(path).parent().unwrap()).unwrap();
+        std::fs::write(dir.join(path), text).unwrap();
+    };
+    let page = "---\ntitle: P\ntags: [post]\nintro: Hi\n---\nText\n";
+    for path in ["index.md", "draft/a.md", "drafting.md", "notes.md"] {
+        write(&format!("src/{path}"), &page.replace('P', path));
+    }
+    let config = |author: &str, ignore: &str, content: &str| {
+        let site = format!("[site]\nurl = \"https://example.com\"\nauthor = {{ name = \"A\", {author} = \"x\" }}\n");
+        write(
+            "ombryt.toml",
+            &format!("{site}[build]\nignore = [{ignore}]\n[[feeds]]\nquery = \"\"\ncontent = {content:?}\n"),
+        );
+    };
+
+    config("emial", "\"draft\", \"/notes.md\"", "ful");
+    let report = ombryt(dir, &["build", "--strict"]);
+    assert!(report.contains("site.author has no setting \"emial\""), "{report}");
+    assert!(report.contains("content = \"ful\" under [[feeds]]"), "{report}");
+    assert!(report.contains("build.ignore: \"draft\" also leaves out drafting.md"), "{report}");
+    assert_eq!(report.matches("warning: ").count(), 3, "{report}");
+    assert!(!dir.join("_site/drafting").exists() && !dir.join("_site/draft").exists());
+
+    // An entry for each: nothing to say.
+    config("email", "\"draft/\", \"drafting.md\", \"notes.md\"", "full");
+    let report = ombryt(dir, &["build", "--strict"]);
+    assert!(!report.contains("warning"), "{report}");
+    assert!(!dir.join("_site/drafting").exists() && !dir.join("_site/draft").exists());
+}

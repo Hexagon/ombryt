@@ -8,6 +8,22 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- [Stability](https://ombryt.56k.guru/reference/stability/) says what will stay the same from 1.0 on, and what can still
+  change.
+- The GitHub action and the reusable workflow install the version of the tag that is used: `@v0` is the newest 0.x, as the
+  documentation says, and stays there when 1.0 is out. Before, they installed the latest release whatever the tag.
+  For that, set `version: latest`. A workflow with `@v0.5.0` or a commit now gets that version, and not the latest.
+- Docs theme: a heading called "Search", "Results", "Menu" or "CTA" had the same id as a part of the theme. "Results" lay
+  over the page and "Search" looked like a search field, and links to them led to the wrong place. The theme's ids now start with
+  `_`: `_search`, `_results`, `_menu` and `_cta`. CSS or a script of your own for `#search` or `#results` should say
+  `#_search` or `#_results`, and a link to `/#cta` is now `/#_cta`. A site with a whole copy of `base.html` works as
+  before.
+- Headings that would get the same id, such as "One", "One" and "One 1", get different ones, as on GitHub: `one`, `one-1`
+  and `one-1-1`. Before, the last two were both `one-1`.
+- `build.ignore` warns when an entry leaves out more than the file or directory it names: `ignore = ["draft"]` also leaves
+  out `drafting.md`. It still does; from 1.0 it will not.
+- An unknown key in `author` under `[site]`, and a `content` under `[[feeds]]` that is not `full`, `intro` or `none`, is a
+  warning. From 1.0 it is an error.
 - `migrate.py` was tried on eleven large sites, among them those of Vitest, Hono, Swift and Let's Encrypt, and does better
   with sites like them. The new ombryt is not needed for it, only the new script:
   - VitePress: a `README.md` no longer takes the place of the front page. `srcExclude`, `rewrites` and

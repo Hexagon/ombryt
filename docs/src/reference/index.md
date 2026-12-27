@@ -13,3 +13,4 @@ Every command, setting, field, filter and query, in detail.
 - [Filters and functions](/reference/filters/): The template filters and functions ombryt adds to MiniJinja's.
 - [Queries](/reference/queries/): The query and sort language of search.pages(), feeds, taxonomies and the search index.
 - [Releases](/reference/releases/): Where releases are, what is in them, and how to check that a download is genuine.
+- [Stability](/reference/stability/): What stays the same from ombryt 1.0 on, and what can still change.
