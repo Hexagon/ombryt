@@ -172,6 +172,28 @@ strikethrough, task lists, definition lists and GitHub-style alerts. Headings ge
 `## Title {#custom-id .class}` sets them. Fenced code blocks with a language are
 [highlighted](#syntax-highlighting) when the site is built. HTML in markdown is passed through.
 
+## Images
+
+`![The settings page](shots/settings.png)` works as it does on GitHub: the path is from the file it is written in.
+
+With `image_sizes = true` under `[markdown]`, an image in markdown that is one of the site's files gets its `width` and
+`height`, read from the file, so the text does not jump when the image arrives. Every image but the page's first also
+gets `loading="lazy"` and `decoding="async"`, and is fetched when the reader is near it. The docs theme has it on.
+
+- The files are not changed, and an image that says its `width`, `height` or `loading` keeps what it says.
+- Read: PNG, JPEG, GIF, WebP, and an SVG whose `width` and `height` are in pixels. An AVIF image, a file that is not
+  understood and an image from another site are left as they are.
+- With the attributes, the stylesheet needs `img { max-width: 100%; height: auto; }`, or a narrow screen squeezes the
+  image. The docs theme has that rule, and so have most CSS frameworks. This is why the setting is off in a site
+  without a theme.
+
+A layout's own images are not touched. There, the [`image_size` filter](/reference/filters/) gives the numbers:
+
+```jinja
+{% set size = image | image_size %}
+<img src="{{ image | url }}" alt=""{% if size %} width="{{ size.width }}" height="{{ size.height }}"{% endif %}>
+```
+
 ## Syntax highlighting
 
 Fenced code blocks with a language are highlighted when the site is built, with the grammars and themes of

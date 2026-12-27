@@ -11,7 +11,30 @@ use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-type Clients = Arc<Mutex<Vec<Sender<()>>>>;
+/// The open pages, and why the last build failed, if it did. A page is sent `None` to load again, or the error.
+#[derive(Default)]
+struct Live {
+    clients: Mutex<Vec<Sender<Option<String>>>>,
+    failed: Mutex<Option<String>>,
+}
+
+impl Live {
+    fn tell(&self, failed: Option<String>) {
+        *self.failed.lock().unwrap() = failed.clone();
+        self.clients.lock().unwrap().retain(|c| c.send(failed.clone()).is_ok());
+    }
+}
+
+/// A server-sent event: a plain message to load the page again, or a `failed` event with the error's lines.
+fn event(failed: &Option<String>) -> String {
+    match failed {
+        None => "data: reload\n\n".into(),
+        Some(error) => {
+            let lines: String = error.lines().map(|line| format!("data: {line}\n")).collect();
+            format!("event: failed\n{lines}\n")
+        }
+    }
+}
 
 fn mime(path: &Path) -> &'static str {
     match path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase().as_str() {
@@ -75,25 +98,31 @@ fn header(k: &str, v: &str) -> tiny_http::Header {
     tiny_http::Header::from_bytes(k.as_bytes(), v.as_bytes()).unwrap()
 }
 
-fn handle(req: tiny_http::Request, root: &Path, clients: &Clients) {
+fn handle(req: tiny_http::Request, root: &Path, live: &Live) {
     let url = req.url().to_string();
     if url == LIVE_PATH {
         // Server-sent events, written straight to the socket so that every event is flushed at once.
         let (tx, rx) = channel();
-        clients.lock().unwrap().push(tx);
+        live.clients.lock().unwrap().push(tx);
         let mut w = req.into_writer();
-        let head =
-            "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n\r\n: connected\n\n";
+        let mut head =
+            "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n\r\n: connected\n\n"
+                .to_string();
+        // A page that is opened while the build is broken is told at once.
+        let failed = live.failed.lock().unwrap().clone();
+        if failed.is_some() {
+            head += &event(&failed);
+        }
         if w.write_all(head.as_bytes()).and_then(|_| w.flush()).is_err() {
             return;
         }
         loop {
-            let event: &[u8] = match rx.recv_timeout(Duration::from_secs(20)) {
-                Ok(()) => b"data: reload\n\n",
-                Err(RecvTimeoutError::Timeout) => b": keep-alive\n\n",
+            let event = match rx.recv_timeout(Duration::from_secs(20)) {
+                Ok(failed) => event(&failed),
+                Err(RecvTimeoutError::Timeout) => ": keep-alive\n\n".into(),
                 Err(RecvTimeoutError::Disconnected) => return,
             };
-            if w.write_all(event).and_then(|_| w.flush()).is_err() {
+            if w.write_all(event.as_bytes()).and_then(|_| w.flush()).is_err() {
                 return;
             }
         }
@@ -123,22 +152,18 @@ fn handle(req: tiny_http::Request, root: &Path, clients: &Clients) {
     let _ = result;
 }
 
-fn rebuild(root: &Path, opts: &Options) -> Option<Config> {
-    let config = match Config::load(root) {
-        Ok(c) => c,
-        Err(e) => {
-            eprintln!("error: {e:#}");
-            return None;
-        }
-    };
-    match build::build(&config, opts) {
+/// Builds the site, and prints how it went. The error is returned as it was printed.
+fn rebuild(root: &Path, opts: &Options) -> Result<(), String> {
+    let built = Config::load(root).and_then(|config| build::build(&config, opts));
+    match built {
         Ok(report) => {
             crate::print_report(&report);
-            Some(config)
+            Ok(())
         }
         Err(e) => {
-            eprintln!("error: {e:#}");
-            None
+            let error = format!("{e:#}");
+            eprintln!("error: {error}");
+            Err(error)
         }
     }
 }
@@ -149,11 +174,11 @@ pub fn serve(root: &Path, host: &str, port: u16, drafts: bool, open: bool) -> Re
     let opts = Options { drafts, live_reload: true, site_url: Some(local.clone()) };
     let config = Config::load(root)?;
     crate::highlight::keep();
-    rebuild(root, &opts);
+    let live: Arc<Live> = Default::default();
+    live.tell(rebuild(root, &opts).err());
     crate::print_note(&config);
 
     let server = tiny_http::Server::http(&address).map_err(|e| anyhow::anyhow!("can not listen on {address}: {e}"))?;
-    let clients: Clients = Default::default();
 
     // Watch, debounce, rebuild, reload.
     let (tx, rx) = channel::<()>();
@@ -177,14 +202,16 @@ pub fn serve(root: &Path, host: &str, port: u16, drafts: bool, open: bool) -> Re
         debouncer.watch(&path, mode)?;
     }
     {
-        let clients = clients.clone();
+        let live = live.clone();
         let root = root.to_path_buf();
         std::thread::spawn(move || {
             while rx.recv().is_ok() {
                 while rx.try_recv().is_ok() {}
-                if rebuild(&root, &opts).is_some() {
-                    clients.lock().unwrap().retain(|c| c.send(()).is_ok());
+                let failed = rebuild(&root, &opts).err();
+                if failed.is_some() {
+                    eprintln!("the site that is served is the last one that built; open pages show the error");
                 }
+                live.tell(failed);
             }
         });
     }
@@ -202,9 +229,9 @@ pub fn serve(root: &Path, host: &str, port: u16, drafts: bool, open: bool) -> Re
     }
     let root_dir = config.out_dir();
     for req in server.incoming_requests() {
-        let clients = clients.clone();
+        let live = live.clone();
         let root_dir = root_dir.clone();
-        std::thread::spawn(move || handle(req, &root_dir, &clients));
+        std::thread::spawn(move || handle(req, &root_dir, &live));
     }
     drop(debouncer);
     Ok(())
@@ -213,6 +240,13 @@ pub fn serve(root: &Path, host: &str, port: u16, drafts: bool, open: bool) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn events_for_open_pages() {
+        assert_eq!(event(&None), "data: reload\n\n");
+        let failed = Some("rendering src/a.md: syntax error\n  in line 2".to_string());
+        assert_eq!(event(&failed), "event: failed\ndata: rendering src/a.md: syntax error\ndata:   in line 2\n\n");
+    }
 
     #[test]
     fn resolve_stays_inside_root() {

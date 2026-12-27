@@ -1,2 +1,2 @@
-description = "A product or project: a front page with a hero, features, screenshots and questions, and the docs theme's pages"
+description = "The docs theme with a starter for a product: a front page with features, screenshots and questions"
 extends = "docs"

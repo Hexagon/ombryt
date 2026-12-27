@@ -1,4 +1,4 @@
-// The product theme: tabs for screenshots and for panels of text, and the newest release and stars from GitHub. Without
+// The layout product.html: tabs for screenshots and for panels of text, and the newest release and stars from GitHub. Without
 // this script everything is shown, one after another. No dependencies.
 addEventListener("DOMContentLoaded", () => {
   // <div class="panels"> or <div class="shots"> with children that have data-label: one at a time, with a tab for each.

@@ -21,9 +21,12 @@ a:hover { text-decoration-thickness: 4px; }
 article h1, .hero h1 { font-weight: 900; font-size: 2.9rem; line-height: 1.08; letter-spacing: -0.03em; }
 article h2 { font-weight: 800; font-size: 1.7rem; line-height: 1.2; border-top-width: 4px; padding-top: 0.9rem; }
 article h3 { font-weight: 800; }
-.anchor, h2:hover .anchor, h3:hover .anchor { color: var(--muted); }
+.anchor, h2:hover .anchor, h3:hover .anchor { color: var(--muted); text-decoration: underline; }
 :not(pre) > code { background: var(--code-bg); box-shadow: inset 0 0 0 1px var(--muted); }
 pre, pre.hl-code, .features div, .menu-button { border-width: 2px; }
+.card, .button, .switch { border: 2px solid var(--line); }
+.switch { background: var(--bg); }
+.switch [aria-selected="true"] { background: var(--fg); color: var(--bg); }
 .side a[aria-current] { background: var(--fg); color: var(--bg); padding-inline: 0.5rem; }
 .side ul ul { border-left-width: 2px; }
 .side h4, .toc h4 { color: var(--fg); font-size: 0.85em; }

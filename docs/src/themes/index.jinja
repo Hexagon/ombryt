@@ -6,10 +6,6 @@ description: The themes that are built into ombryt for documentation and product
 themes:
   - name: docs
     text: "The default: warm greys, a sidebar and plenty of room."
-  - name: product
-    text: A front page for a product, with features, screenshots and questions, and the docs theme's pages for its documentation.
-    example: //ombryt.56k.guru/examples/product/
-    guide: /guide/product-sites/
   - name: book
     text: Set like a printed manual, with a serif and a narrow column. For guides that are read from start to end.
   - name: slate
@@ -35,20 +31,25 @@ themes:
   <h1>Theme gallery</h1>
   <p>Built into ombryt, each with light and dark mode, search and the same navigation. A theme is one line in
   <code>ombryt.toml</code>, and changing it changes nothing in your pages. Try one on this site here, or with the menu
-  at the top of every page. <code>product</code> also has a front page of its own.</p>
+  at the top of every page. All of them have
+  <a href="#product">a front page for a product</a> too.</p>
 </div>
 <div class="gallery">
 {% for theme in themes %}<section>
-  <div class="shot"><iframe src="{{ theme.example or "/themes/preview/?theme=" ~ theme.name }}" title="A page in the {{ theme.name }} theme" loading="lazy" tabindex="-1" inert></iframe></div>
+  <div class="shot"><iframe src="/themes/preview/?theme={{ theme.name }}" title="A page in the {{ theme.name }} theme" loading="lazy" tabindex="-1" inert></iframe></div>
   <h2>{{ theme.name | capitalize }}</h2>
   <p>{{ theme.text }}</p>
   <p><code>theme = "{{ theme.name }}"</code></p>
-  {% if theme.guide %}<a href="{{ theme.example }}">Open the example</a> · <a href="{{ theme.guide }}">How to use it</a>
-  {%- else %}<button type="button" data-pick-theme="{{ theme.name }}" aria-label="Try it here: {{ theme.name }}">Try it here</button>
-  <a href="/themes/preview/?theme={{ theme.name }}">Open the example</a>{% endif %}
+  <button type="button" data-pick-theme="{{ theme.name }}" aria-label="Try it here: {{ theme.name }}">Try it here</button>
+  <a href="/themes/preview/?theme={{ theme.name }}">Documentation</a> ·
+  <a href="//ombryt.56k.guru/examples/product/?theme={{ theme.name }}">Product page</a>
 </section>
 {% endfor %}</div>
 <div class="gallery-intro">
+  <h2 id="product">A front page for a product</h2>
+  <p>A page with <code>layout: product.html</code> shows features, screenshots and questions, in any of the themes.
+  <a href="//ombryt.56k.guru/examples/product/">Open the example</a>, which has the theme menu too, or read
+  <a href="/guide/product-sites/">how to make one</a>.</p>
   <p>Change <a href="/guide/docs-sites/#colours-and-fonts">the colours and fonts</a> of any of them, or
   <a href="/guide/themes/">make a theme of your own</a>.</p>
 </div>

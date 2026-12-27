@@ -9,6 +9,42 @@ its section, and puts the section in the release notes.
 ## Unreleased
 
 - winget: `winget install Hexagon.Ombryt`.
+
+## 0.8.0 (2026-12-26)
+
+- Docs theme: a site with many pages builds faster. The navigation's order is worked out once and not for every page:
+  905 pages (hatch's documentation eight times) take 1 s where they took 4.4, and 1 809 pages 2.4 s where they took 23.
+  The pages are the same. Templates have it as `search.tree(query, parent, key, sort, depth)`, see
+  [Functions and globals](https://ombryt.56k.guru/reference/filters/#functions-and-globals).
+- In a plain folder of markdown, a link to a heading that has upper case, such as `#Getting-Started`, leads to the
+  heading: the link is written with the heading's id, which is in lower case. Before, it was a warning and a link that
+  did nothing. A fragment that names no heading is a warning as before.
+- Docs theme: the search works with the keyboard alone. `Ctrl+K` and `⌘K` go to it, as `/` does; the up and down keys
+  choose a result, which a screen reader names, and Enter opens it. With more than eight results there is a "Show more"
+  button, and the count says how many there are. A site with a whole copy of `docs.css` needs the rules for
+  `#results a[aria-selected="true"]` and `#results button`.
+- Docs theme: "On this page" also lists the headings one level down (`###`), indented, and marks the section that is
+  being read. `toc_levels = [2]` under `[markdown]` keeps the list to one level. A site with a whole copy of `docs.css`
+  needs the rules for `.toc li li a` and `.toc a[aria-current]`; one with its own `toc` block keeps its own list.
+- `ombryt serve` shows a build that failed in the browser: the error is laid over the open pages, and over one that
+  is opened while the build is broken, until a build works again. Before, it was only in the terminal, and the browser
+  kept showing the old page.
+- Images in markdown can get their `width` and `height` from the files, so a page does not jump when they arrive, and
+  all but a page's first are loaded when the reader is near (`loading="lazy"`). `image_sizes = true` under `[markdown]`
+  turns it on, and the docs theme has it on: its stylesheet got `article img { max-width: 100%; }` and
+  `article img[width] { height: auto; }`, so an image wider than the text is now scaled down to fit; a site with a
+  whole copy of `docs.css` needs the two rules. PNG, JPEG, GIF, WebP and SVG with a size in pixels are read; the
+  files are not changed, and an image that says its size keeps it. For a layout's own images there is the `image_size`
+  filter. See [Images](https://ombryt.56k.guru/guide/content/#images).
+- The front page for a product, `layout: product.html`, is in the docs theme, so `book`, `slate`, `terminal`, `contrast`,
+  `compact` and other themes that extend `docs` have it too, in their own colours and fonts. So are `cta`, `lead`, panels
+  and cards. `theme = "product"` works as before; its `--bg-alt`, `--card` and `--on-accent` now follow the theme's other
+  colours unless the site sets them. A site on another theme that already has a `lead` or a `cta` with a `title` in its data gets them shown: rename
+  the field if that is not wanted. See [Product sites](https://ombryt.56k.guru/guide/product-sites/).
+- `migrate.py` makes the front page of a VitePress site (`layout: home`, with its `hero` and `features`) a
+  [product page](https://ombryt.56k.guru/guide/product-sites/) with the same texts, buttons and links. Before, it was a
+  plain page. Such a site needs ombryt 0.8.0 for the move.
+- `contrast`: the links next to headings are underlined, so they do not differ from the heading in colour only.
 - The documentation is in sections, with a menu that folds. "Feeds, SEO and highlighting" is divided between the pages on
   content, templates, search engines and search, and all that publishes a site is in
   [Deploying](https://ombryt.56k.guru/guide/deploying/). The old addresses still work.

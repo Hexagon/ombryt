@@ -7,6 +7,12 @@
   // No "/" key to press on a touch screen.
   if (matchMedia("(pointer: coarse)").matches) input.placeholder = input.placeholder.replace(" (press /)", "");
   let docs = null;
+  // How many results are shown, and which one the arrow keys have chosen (none: -1).
+  let shown = 8;
+  let chosen = -1;
+  // For screen readers the field is a combobox and the results are its list.
+  for (const [name, value] of [["role", "combobox"], ["aria-autocomplete", "list"], ["aria-expanded", "false"], ["aria-controls", "results-list"]])
+    input.setAttribute(name, value);
   // Tells screen readers how many results there are, instead of reading all of them at each key.
   const status = document.createElement("div");
   status.setAttribute("role", "status");
@@ -71,49 +77,87 @@
     return base + (h && h.id ? `${doc.url}#${h.id}` : doc.url);
   };
 
+  const open = (yes) => {
+    box.hidden = !yes;
+    input.setAttribute("aria-expanded", String(yes));
+  };
+
+  // Marks result n as the chosen one, for the eye and for screen readers. -1 is none.
+  const choose = (n) => {
+    const options = [...box.querySelectorAll("a")];
+    chosen = options.length ? (n + options.length + 1) % (options.length + 1) : -1;
+    if (chosen === options.length) chosen = -1;
+    options.forEach((a, i) => a.setAttribute("aria-selected", String(i === chosen)));
+    if (chosen < 0) return input.removeAttribute("aria-activedescendant");
+    input.setAttribute("aria-activedescendant", options[chosen].id);
+    options[chosen].scrollIntoView({ block: "nearest" });
+  };
+
   const run = async () => {
     const terms = words(input.value);
     if (!terms.length) {
-      box.hidden = true;
+      open(false);
       status.textContent = "";
       return;
     }
     const found = (await load())
       .map((d) => ({ d, s: score(d, terms) }))
       .filter((x) => x.s > 0)
-      .sort((a, b) => b.s - a.s)
-      .slice(0, 8);
+      .sort((a, b) => b.s - a.s);
+    const list = found
+      .slice(0, shown)
+      .map(({ d }, n) => `<a href="${anchor(d, terms)}" id="result-${n}" role="option"><strong>${esc(d.title)}</strong><span>${snippet(d, terms)}</span></a>`)
+      .join("");
+    const more = found.length > shown ? `<button type="button">Show more (${found.length - shown})</button>` : "";
     box.innerHTML = found.length
-      ? found
-          .map(({ d }) => `<a href="${anchor(d, terms)}"><strong>${esc(d.title)}</strong><span>${snippet(d, terms)}</span></a>`)
-          .join("")
+      ? `<div id="results-list" role="listbox" aria-label="Search results">${list}</div>${more}`
       : `<p>No pages match “${esc(input.value)}”.</p>`;
-    box.hidden = false;
-    status.textContent = found.length ? `${found.length} ${found.length === 1 ? "result" : "results"}` : "No results";
+    open(true);
+    choose(chosen < found.length ? chosen : -1);
+    const count = `${found.length} ${found.length === 1 ? "result" : "results"}`;
+    status.textContent = found.length ? count + (more ? `, ${shown} shown` : "") : "No results";
   };
 
   const close = () => {
     input.value = "";
     status.textContent = "";
-    box.hidden = true;
+    open(false);
+    choose(-1);
     input.blur();
   };
 
-  input.addEventListener("input", run);
+  input.addEventListener("input", () => {
+    shown = 8;
+    chosen = -1;
+    run();
+  });
   input.addEventListener("focus", load, { once: true });
   input.addEventListener("keydown", (e) => {
     if (e.key === "Escape") close();
-    if (e.key === "Enter") box.querySelector("a")?.click();
+    // Enter opens the chosen result, or the first.
+    if (e.key === "Enter") (box.querySelector('[aria-selected="true"]') || box.querySelector("a"))?.click();
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !box.hidden) {
+      e.preventDefault();
+      choose(chosen + (e.key === "ArrowDown" ? 1 : -1));
+    }
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== input) {
+    const k = e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+    if ((e.key === "/" || k) && document.activeElement !== input) {
+      // "/" is a character to type in another field.
+      if (!k && document.activeElement?.matches?.("input, textarea, select, [contenteditable]")) return;
       e.preventDefault();
       input.focus();
+      input.select();
     }
   });
   // Close on a picked result, so the page is not kept with the results open (the back button would show them).
   box.addEventListener("click", (e) => {
     if (e.target.closest("a")) close();
+    if (e.target.closest("button")) {
+      shown += 8;
+      run().then(() => input.focus());
+    }
   });
   // Pages restored from the back/forward cache keep their state; start them closed.
   window.addEventListener("pageshow", (e) => {

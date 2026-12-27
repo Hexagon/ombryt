@@ -48,6 +48,7 @@ If `url` has a path (`https://example.com/blog`), links from the root get it in 
 | `smart_punctuation` | `false` | curly quotes, dashes and ellipses |
 | `toc_levels` | `[2, 3]` | heading levels in `toc` |
 | `heading_anchors` | `false` | add a `#` link to each heading |
+| `image_sizes` | `false` | give [images](/guide/content/#images) in markdown their `width` and `height` from the files, and load all but a page's first when they are near; `true` in the docs theme |
 
 ## [highlight]
 

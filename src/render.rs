@@ -8,10 +8,10 @@ use crate::markdown::Renderer;
 use crate::query::{Query, Sort};
 use crate::theme::Theme;
 use crate::util;
-use minijinja::value::{Enumerator, Kwargs, Object, Serde, from_args};
+use minijinja::value::{Enumerator, Kwargs, Object, ObjectRepr, Serde, from_args};
 use minijinja::{AutoEscape, Environment, Error, ErrorKind, State, UndefinedBehavior, Value};
 use serde_json::{Map, Value as Json};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -39,18 +39,20 @@ pub struct Search {
     /// Results by (query, sort). Pages do not change while templates render, and a theme's nav makes the same
     /// queries on every page.
     cache: Mutex<HashMap<(String, String), Found>>,
+    /// `search.tree()` by its arguments: a navigation is the same on every page.
+    trees: Mutex<HashMap<String, Value>>,
 }
 
 impl Search {
     pub fn new(entries: Vec<Entry>) -> Search {
-        Search { entries: Arc::new(entries), cache: Mutex::default() }
+        Search { entries: Arc::new(entries), cache: Mutex::default(), trees: Mutex::default() }
     }
 
-    pub fn find(&self, query: &str, sort: &str, limit: usize) -> Vec<&Entry> {
+    fn found(&self, query: &str, sort: &str) -> Found {
         let sort = if sort.is_empty() { "date=desc" } else { sort };
         let key = (query.to_string(), sort.to_string());
         let cached = self.cache.lock().unwrap().get(&key).cloned();
-        let found = match cached {
+        match cached {
             Some(found) => found,
             None => {
                 // Computed outside the lock, so other threads are not held up; two may compute the same result.
@@ -63,9 +65,48 @@ impl Search {
                 self.cache.lock().unwrap().insert(key, found.clone());
                 found
             }
-        };
+        }
+    }
+
+    pub fn find(&self, query: &str, sort: &str, limit: usize) -> Vec<&Entry> {
+        let found = self.found(query, sort);
         let n = if limit > 0 { limit.min(found.len()) } else { found.len() };
         found[..n].iter().map(|&i| &self.entries[i]).collect()
+    }
+
+    /// The pages matching `query` as a tree, flattened: those with no `parent` field, each followed by the pages
+    /// whose `parent` is its `key` field, and so on for `depth` levels. Pages without a title are left out, with
+    /// what is below them. Made once: the docs theme asks for it on every page.
+    fn tree(&self, query: &str, parent: &str, key: &str, sort: &str, depth: usize) -> Value {
+        let id = format!("{query}\n{parent}\n{key}\n{sort}\n{depth}");
+        if let Some(tree) = self.trees.lock().unwrap().get(&id) {
+            return tree.clone();
+        }
+        let mut order = Vec::new();
+        self.branch(&format!("{query} {parent}="), (query, parent, key, sort), depth, &mut order);
+        let urls = order
+            .iter()
+            .enumerate()
+            .rev()
+            .filter_map(|(n, &i)| Some((self.entries[i].data.get("url")?.as_str()?.to_string(), n)));
+        let tree = Value::from_object(Tree { urls: urls.collect(), order, entries: self.entries.clone() });
+        self.trees.lock().unwrap().insert(id, tree.clone());
+        tree
+    }
+
+    fn branch(&self, query: &str, args: (&str, &str, &str, &str), depth: usize, order: &mut Vec<usize>) {
+        let (base, parent, key, sort) = args;
+        for &i in self.found(query, sort).iter() {
+            let data = &self.entries[i].data;
+            if data.get("title").map(util::json_str).unwrap_or_default().is_empty() || order.contains(&i) {
+                continue;
+            }
+            order.push(i);
+            if depth > 1 {
+                let value = data.get(key).map(util::json_str).unwrap_or_default();
+                self.branch(&format!("{base} {parent}=\"{value}\""), args, depth - 1, order);
+            }
+        }
     }
 
     /// Distinct values of `key` (a list field like `tags`, or a plain one) over the pages matching `query`, in the
@@ -115,6 +156,12 @@ impl Object for Search {
                 let found = self.find(&arg(q).unwrap_or_default(), &arg(s).unwrap_or_default(), l.unwrap_or(0));
                 Ok(Value::from_iter(found.into_iter().map(|e| e.value.clone())))
             }
+            // search.tree(query, parent, key, sort, depth=3): the pages of a navigation, in its order.
+            "tree" => {
+                let (q, parent, key, s, depth): (String, String, String, Option<Value>, Option<usize>) =
+                    from_args(args)?;
+                Ok(self.tree(&q, &parent, &key, &arg(s).unwrap_or_default(), depth.unwrap_or(3)))
+            }
             // search.page(query, sort="date=desc"): the first match.
             "page" => {
                 let (q, s): (Option<Value>, Option<Value>) = from_args(args)?;
@@ -147,6 +194,56 @@ impl Object for Search {
                 })))
             }
             _ => Err(Error::new(ErrorKind::UnknownMethod, format!("search has no method {method}"))),
+        }
+    }
+}
+
+/// What `search.tree()` returns: a list of pages that also knows where each one is.
+#[derive(Debug)]
+struct Tree {
+    entries: Arc<Vec<Entry>>,
+    order: Vec<usize>,
+    /// The place in `order` of each address.
+    urls: HashMap<String, usize>,
+}
+
+impl Object for Tree {
+    fn repr(self: &Arc<Self>) -> ObjectRepr {
+        ObjectRepr::Seq
+    }
+
+    fn get_value(self: &Arc<Self>, key: &Value) -> Option<Value> {
+        Some(self.entries[*self.order.get(key.as_usize()?)?].value.clone())
+    }
+
+    fn enumerate(self: &Arc<Self>) -> Enumerator {
+        Enumerator::Seq(self.order.len())
+    }
+
+    fn call_method(self: &Arc<Self>, _: &mut State, method: &str, args: &[Value]) -> Result<Value, Error> {
+        let page = |n: Option<usize>| match n.and_then(|n| self.order.get(n)) {
+            Some(&i) => self.entries[i].value.clone(),
+            None => Value::UNDEFINED,
+        };
+        match method {
+            // tree.next(url) / tree.previous(url): the page after or before the one at `url`.
+            "next" | "previous" => {
+                let (url,): (String,) = from_args(args)?;
+                let at = self.urls.get(&url);
+                Ok(page(at.and_then(|&n| if method == "next" { n.checked_add(1) } else { n.checked_sub(1) })))
+            }
+            // tree.find(field, value): the first page whose `field` is `value`.
+            "find" => {
+                let (field, value): (String, Value) = from_args(args)?;
+                let value = value.to_string();
+                let has = |&&i: &&usize| match self.entries[i].data.get(&field) {
+                    Some(Json::String(text)) => *text == value,
+                    Some(other) => util::json_str(other) == value,
+                    None => false,
+                };
+                Ok(self.order.iter().find(has).map(|&i| self.entries[i].value.clone()).unwrap_or(Value::UNDEFINED))
+            }
+            _ => Err(Error::new(ErrorKind::UnknownMethod, format!("a tree has no method {method}"))),
         }
     }
 }
@@ -466,6 +563,21 @@ impl Templates {
                 path
             }
         });
+        // The size of an image among the site's files, for a layout's own `<img>`: `{width, height}`, or none.
+        let (src, base) = (config.src_dir(), config.base().to_string());
+        env.add_filter("image_size", move |v: Value| -> Value {
+            let url = v.to_string();
+            let path = url.strip_prefix(&base).filter(|rest| rest.starts_with('/')).unwrap_or(&url);
+            let path = util::percent_decode(path.split(['?', '#']).next().unwrap_or_default());
+            let Some(path) = path.strip_prefix('/').filter(|p| !p.starts_with('/') && !p.split('/').any(|s| s == ".."))
+            else {
+                return Value::from(());
+            };
+            match crate::image::size_of(&src.join(path)) {
+                Some((width, height)) => Value::from(BTreeMap::from([("width", width), ("height", height)])),
+                None => Value::from(()),
+            }
+        });
         env.add_filter("dump", |v: Value| -> Result<Value, Error> {
             let json = serde_json::to_string(&v).map_err(|e| error(e.to_string()))?;
             let json = json.replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026");
@@ -562,5 +674,33 @@ mod tests {
         assert_eq!(blocks(text), [("a", true), ("b", false), ("c", true)]);
         assert_eq!(extends("{% extends name %}"), None);
         assert_eq!(extends("{% block"), None);
+    }
+
+    #[test]
+    fn a_tree_of_pages() {
+        let page = |title: &str, parent: &str, order: i64| {
+            let url = format!("/{}/", title.to_lowercase());
+            let data = serde_json::json!({"title": title, "parent": parent, "nav_order": order, "url": url});
+            Entry::new(data.as_object().unwrap().clone())
+        };
+        let mut pages = vec![page("B", "", 2), page("A2", "A", 2), page("A", "", 1), page("A1", "A", 1)];
+        pages.extend([page("Deep", "A1", 1), page("Deeper", "Deep", 1), page("", "", 0), page("Lost", "Nowhere", 1)]);
+        let mut hidden = page("Hidden", "", 0);
+        hidden.data.insert("nav_exclude".into(), true.into());
+        pages.push(Entry::new(hidden.data));
+        let mut env = Environment::new();
+        env.set_undefined_behavior(UndefinedBehavior::Chainable);
+        env.add_global("search", Value::from_dyn_object(Arc::new(Search::new(pages))));
+        let render = |text: &str| {
+            let tree = "{% set tree = search.tree('nav_exclude!=true', 'parent', 'title', 'nav_order title', 3) %}";
+            env.render_str(&format!("{tree}{text}"), ()).unwrap()
+        };
+        // Each page is followed by those below it, for three levels. A page without a title is not in it.
+        assert_eq!(render("{{ tree | map(attribute='title') | join(' ') }}"), "A A1 Deep A2 B");
+        assert_eq!(render("{{ tree | length }} {{ tree[1].url }}"), "5 /a1/");
+        assert_eq!(render("{{ tree.next('/deep/').title }} {{ tree.previous('/deep/').title }}"), "A2 A1");
+        assert_eq!(render("{{ tree.previous('/a/').title }}|{{ tree.next('/b/').title }}"), "|");
+        assert_eq!(render("{{ tree.next('/deeper/').title }}"), "");
+        assert_eq!(render("{{ tree.find('title', 'A1').url }} {{ tree.find('title', 'Lost').url }}|"), "/a1/ |");
     }
 }

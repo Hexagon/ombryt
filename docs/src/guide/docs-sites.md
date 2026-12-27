@@ -6,8 +6,8 @@ nav_order: 2
 
 ombryt has a built-in theme for documentation. A project needs a folder of markdown; the theme brings the layout,
 the navigation, search, highlighting and light and dark modes. These pages are made with it. The
-[other built-in themes](/themes/) are the same theme with another look, and [`product`](/guide/product-sites/) adds a
-front page for a product.
+[other built-in themes](/themes/) are the same theme with another look, and all of them have
+[a front page for a product](/guide/product-sites/).
 
 ## A folder you already have
 
@@ -25,7 +25,8 @@ as it is, with the docs theme:
 - The navigation follows the directories, in the order of the file names. `nav_order`, `parent` and the other fields
   [below](#navigation) still work where you want something else.
 - Links work as on GitHub: [relative paths](/guide/content/#links-between-files), directories, `/docs/usage.md` from
-  the root of the repository, and `#fragments`, as headings get the ids that GitHub gives them.
+  the root of the repository, and `#fragments`, as headings get the ids that GitHub gives them. A fragment with
+  upper case, such as `#Getting-Started`, is written as the id, which is in lower case.
 
 The site's title is the front page's. To set it, and the address, add an `ombryt.toml` to the folder:
 

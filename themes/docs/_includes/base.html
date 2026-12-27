@@ -7,16 +7,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% if seo_title %}{{ seo_title }}{% else %}{% if url != "/" and title %}{{ title }} · {% endif %}{{ site.title }}{% endif %}{% endblock %}</title>
   <link rel="icon" href="{{ favicon or '/favicon.svg' }}">
+  {#- product.css and product.js are for product.html and what else it brings. Other pages do not have them. #}
+  {%- set front = product_styles or cta.title or lead or 'class="front"' in content or 'class="front cards"' in content or '<div class="panels">' in content %}
   {% block styles %}<link rel="stylesheet" href="/theme/docs.css" inline>
   {% if site.highlight_css %}<link rel="stylesheet" href="{{ site.highlight_css }}">{% endif %}
+  {%- if front %}
+  <link rel="stylesheet" href="/theme/product.css" inline>{% endif %}
   <link rel="stylesheet" href="/theme/theme.css" inline>
   <link rel="stylesheet" href="/theme/custom.css" inline>{% endblock %}
   {% if site.search_index %}<script src="/theme/search.js" data-index="{{ site.search_index }}" defer></script>{% endif %}
   {% if code_copy != false %}<script src="/theme/code.js" defer></script>{% endif %}
   {% if 'class="tabs"' in content %}<script src="/theme/tabs.js" defer></script>{% endif %}
+  {%- if front %}
+  <script src="/theme/product.js" defer></script>{% endif %}
   {% block head %}{% include "head.html" ignore missing %}{% endblock %}
 </head>
-<body{% block body_attrs %}{% endblock %}>
+<body{% block body_attrs %}{% if front and github %} data-github="{{ github }}"{% endif %}{% endblock %}>
   {% if 'id="_main"' in content %}<a class="skip" href="#_main">Skip to content</a>{% endif %}
   {% block header %}<header class="top">
     {% block brand %}<a class="brand" href="/">{{ site.title }}</a>{% endblock %}
@@ -26,7 +32,13 @@
   <div id="results" hidden></div>
   {#- A page without page.html, such as a front page of its own, is the main part as it is. #}
   {% if "<main" in content %}{{ content }}{% else %}<main>{{ content }}</main>{% endif %}
-  {% block before_footer %}{% endblock %}<footer>{% block footer %}{% include "footer.html" ignore missing %}{% if not footer_hide_generator %}<span>Built with <a href="https://ombryt.56k.guru">ombryt</a>.</span>{% endif %}{% endblock %}</footer>
+  {% block before_footer %}{% if cta.title %}{% from "blocks.html" import actions %}
+  <section class="cta" aria-labelledby="cta">
+    <h2 id="cta">{{ cta.title }}</h2>
+    {% if cta.text %}<p class="lead">{{ cta.text | md_inline }}</p>{% endif %}
+    {{ actions(cta.actions, version) }}
+  </section>
+  {% endif %}{% endblock %}<footer>{% block footer %}{% include "footer.html" ignore missing %}{% if not footer_hide_generator %}<span>Built with <a href="https://ombryt.56k.guru">ombryt</a>.</span>{% endif %}{% endblock %}</footer>
   {#- What scrolls sideways can be reached with Tab, and then scrolled with the arrow keys. #}
   <script>{ const o = new ResizeObserver((all) => all.forEach(({ target: t }) => t.scrollWidth > t.clientWidth ? (t.tabIndex = 0) : t.removeAttribute("tabindex"))); document.querySelectorAll("pre, table").forEach((t) => o.observe(t)); }</script>
 </body>

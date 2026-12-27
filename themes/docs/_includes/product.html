@@ -4,7 +4,7 @@ layout: base.html
 {#- A front page, from the page's front matter. The fields are in docs/src/guide/product-sites.md. Each section is made by
     section-<type>.html, which has the section as `s`, so a site can add a type of its own. -#}
 {%- from "blocks.html" import actions, picture, release -%}
-<main id="_main">
+<main id="_main" class="front">
 <section class="hero{% if hero.image %} has-image{% endif %}">
   {%- if hero.image %}
   {{ picture(hero.image, "hero-image", true) }}

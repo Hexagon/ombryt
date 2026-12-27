@@ -86,6 +86,9 @@ pub struct Markdown {
     pub toc_levels: Vec<u8>,
     /// Add a `<a class="anchor">` link to headings with an id.
     pub heading_anchors: bool,
+    /// Give images in markdown that are files of the site their `width` and `height`, and load all but a page's first
+    /// when they are near. See `image.rs`.
+    pub image_sizes: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -224,7 +227,7 @@ impl Default for Build {
 
 impl Default for Markdown {
     fn default() -> Self {
-        Markdown { smart_punctuation: false, toc_levels: vec![2, 3], heading_anchors: false }
+        Markdown { smart_punctuation: false, toc_levels: vec![2, 3], heading_anchors: false, image_sizes: false }
     }
 }
 

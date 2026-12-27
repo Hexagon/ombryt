@@ -5,6 +5,7 @@ mod config;
 mod content;
 mod fetch;
 mod highlight;
+mod image;
 mod infer;
 mod links;
 mod llms;

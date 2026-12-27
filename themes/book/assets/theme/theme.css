@@ -20,6 +20,7 @@ body { font-size: 18px; line-height: 1.6; }
 .crumbs { font-style: italic; }
 article h1, .hero h1 { font-weight: 400; font-size: 2.6rem; letter-spacing: -0.01em; }
 article h2 { border-top: 0; padding-top: 0; font-weight: 400; font-size: 1.65rem; line-height: 1.25; }
+.section h2, .cta h2 { font-weight: 400; }
 article h3 { font-style: italic; font-weight: 400; font-size: 1.25rem; }
 article > p, article li { hyphens: auto; }
 :not(pre) > code { background: var(--code-bg); }

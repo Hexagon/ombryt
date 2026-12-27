@@ -29,11 +29,19 @@ A site without a theme has its own [templates](/guide/templates/).
 | `terminal` | one monospaced font, green, square corners |
 | `contrast` | black and white, large text and thick lines |
 | `compact` | small text and tight spacing, for large references |
-| `product` | [a front page for a product](/guide/product-sites/), and the docs theme's pages |
+| `product` | the docs theme with [a starter for a product's site](/guide/product-sites/) |
 
-All but `product` differ in their stylesheet and highlighting only, and `product` adds to the docs theme. Everything in
-[Documentation sites](/guide/docs-sites/) is the same for all of them, such as the navigation, the fields, the
-variables and the blocks, so a site can change theme without changing its pages.
+A theme is how a site looks. What kind of page something is, is its [layout](/guide/templates/#layouts), and all of
+the built-in themes have the same ones:
+
+| Layout | |
+| ------ | - |
+| `page.html` | documentation, with the navigation at the side. For pages that do not say another |
+| `product.html` | [a product's front page](/guide/product-sites/), with features, screenshots and questions |
+| `base.html` | the header and footer only, for a page of your own |
+
+Everything in [Documentation sites](/guide/docs-sites/) is also the same for all of them, such as the navigation, the
+fields, the variables and the blocks, so a site can change theme without changing its pages.
 
 ## Change a part of a theme
 

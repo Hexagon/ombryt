@@ -15,7 +15,8 @@
 - `docs/`: the documentation, on the docs theme, published to https://ombryt.56k.guru by `pages.yml`. Its theme menu
   is this site's own, not a feature of ombryt: `docs/themes.sh` makes its stylesheets, and a new built-in theme goes in
   the lists in `docs/src/_includes/theme-picker.html`, `docs/src/_includes/base.html` and `docs/src/themes/index.jinja`.
-  `product` is not in the second: it has templates of its own, so the menu opens its example instead.
+  `product` is in none of them: it is the docs theme with a starter of its own. A theme is a look; a new kind of page is a
+  layout in `themes/docs/_includes/`, so that every theme has it, with its CSS made from the variables that they all set.
   `docs/examples/projects` lists the projects whose documentation is built for
   [the examples](https://ombryt.56k.guru/examples/), by `scripts/examples.sh`. For a newer version of one, change its
   line there and its row in `docs/src/examples.md`; the script fails when they differ. Links to the built examples
@@ -40,7 +41,7 @@ other projects without configuration (`tests/corpus/run.sh`, which fetches them)
 pages or warnings of one of them updates the numbers in `tests/corpus/projects`.
 
 After a change to the docs or product theme, and before a release, run `tests/axe/run.sh`. It checks every page of the
-documentation, and the product theme's starter, with [axe](https://github.com/dequelabs/axe-core), light and dark, wide and narrow, and needs Node.js and
+documentation, and the product theme's starter in every theme, with [axe](https://github.com/dequelabs/axe-core), light and dark, wide and narrow, and needs Node.js and
 Playwright. CI does not run it.
 
 ## Rules
