@@ -27,7 +27,7 @@ article h3::before { content: "### " / ""; color: var(--accent); }
 .side ul ul { border-left-style: dashed; }
 .side a[aria-current]::before { content: "> " / ""; }
 article ul:not([class]) { list-style: "- "; }
-pre, pre.hl-code, .features div, #results { border-style: dashed; }
+pre, pre.hl-code, .features div, :is(#_results, :where(div)#results) { border-style: dashed; }
 th { color: var(--accent); }
 th, td { border-bottom-style: dashed; }
 .pager, footer { border-top-style: dashed; }

@@ -1,0 +1,11 @@
+{#- What the theme gallery (themes.html) and a theme's own page (theme.html) share: live pages, made smaller. -#}
+{% macro shot(src, title) %}<div class="shot"><iframe src="{{ src }}" title="{{ title }}" loading="lazy" tabindex="-1" inert></iframe></div>{% endmacro %}
+{% macro try(name) %}<button type="button" data-pick-theme="{{ name }}" aria-label="Try it here: {{ name }}">Try it here</button>{% endmacro %}
+{% macro style() %}<style>
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 2rem 1.5rem; margin-block: 1.5rem 3rem; }
+  .gallery h2 { margin: 0.8rem 0 0.2rem; padding: 0; border: 0; font-size: 1.2rem; }
+  .gallery p { margin: 0 0 0.7rem; }
+  .shot { container-type: inline-size; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
+  .shot iframe { width: 1200px; height: 900px; border: 0; transform-origin: 0 0; transform: scale(tan(atan2(100cqw, 1200px))); }
+  button[data-pick-theme] { font: inherit; padding: 0.3rem 0.8rem; margin-right: 0.8rem; color: var(--bg); background: var(--accent); border: 0; border-radius: var(--radius-small); cursor: pointer; }
+</style>{% endmacro %}

@@ -1,9 +1,10 @@
 ---
 title: Product sites
+nav_title: Product
 seo_title: "Product sites: a landing page and documentation from markdown · ombryt"
 description: Make a product's landing page and its documentation as one static site, from markdown. Features, screenshots, questions and a call to action.
-parent: Documentation sites
-nav_order: 1
+parent: Layouts
+nav_order: 2
 ---
 
 A site for an app, a library or another project usually has two parts: a front page that shows what it is, and its

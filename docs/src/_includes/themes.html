@@ -1,0 +1,13 @@
+{#- The theme gallery: the pages below this one that have a `theme`. -#}
+{% extends "theme/page.html" %}
+{% from "theme-shot.html" import shot, try, style %}
+{% block before_content %}{{ style() }}
+<p>{{ intro | md_inline }}</p>
+<div class="gallery">
+{% for p in search.pages('parent="' ~ title ~ '"', "nav_order") if p.theme %}<section>
+  {{ shot("/themes/preview/?theme=" ~ p.theme, "A page in the " ~ p.theme ~ " theme") }}
+  <h2 id="{{ p.theme }}"><a href="{{ p.url }}">{{ p.nav_title }}</a></h2>
+  <p>{{ p.intro }}</p>
+  {{ try(p.theme) }} <a href="{{ p.url }}" aria-label="See more of {{ p.theme }}">See more</a>
+</section>
+{% endfor %}</div>{% endblock %}

@@ -14,7 +14,7 @@
 - `starter/`: what `ombryt init` writes without a theme, also embedded.
 - `docs/`: the documentation, on the docs theme, published to https://ombryt.56k.guru by `pages.yml`. Its theme menu
   is this site's own, not a feature of ombryt: `docs/themes.sh` makes its stylesheets, and a new built-in theme goes in
-  the lists in `docs/src/_includes/theme-picker.html`, `docs/src/_includes/base.html` and `docs/src/themes/index.jinja`.
+  the lists in `docs/src/_includes/theme-picker.html`, `docs/src/_includes/base.html`, and a page in `docs/src/themes/`.
   `product` is in none of them: it is the docs theme with a starter of its own. A theme is a look; a new kind of page is a
   layout in `themes/docs/_includes/`, so that every theme has it, with its CSS made from the variables that they all set.
   `docs/examples/projects` lists the projects whose documentation is built for
@@ -50,6 +50,9 @@ Playwright. CI does not run it.
   same change, and listed under "Unreleased" in `CHANGELOG.md`.
 - The names of a built-in theme's blocks, CSS variables, fields and files are an interface: sites and other themes use
   them. Add, but do not rename or remove without a note on what to do in `CHANGELOG.md`.
+- [Stability](docs/src/reference/stability.md) says what does not change from 1.0 on. A new feature that changes the output
+  of working sites is off by default. A new check is a recommendation, not something that `--strict` fails on. A new
+  field in the docs theme has a prefix (`nav_`, `hide_`), and an id in a theme starts with `_`.
 - Output must not depend on the machine: sort what comes from the file system, and keep dates in UTC.
 - New dependencies need a reason; the binary should stay small and build without C toolchains.
 - Write plainly: short sentences, no marketing.
@@ -65,6 +68,9 @@ Playwright. CI does not run it.
 4. Commit, tag `v<version>` and push the tag. Or make the release on GitHub, which makes the tag, with an empty text:
    `https://github.com/Hexagon/ombryt/releases/new?tag=v<version>&target=main&title=v<version>&prerelease=1`. It is a
    pre-release until the workflow has added the files, and then becomes the latest.
+
+For a new major version, change `Hexagon/ombryt@v0` to the new one in the README, `docs/src`, `themes/` and
+`.github/workflows/docs.yml` in the same commit as the version. The release workflow refuses the tag otherwise.
 
 `.github/workflows/release.yml` checks both, builds the archives for Linux, macOS and Windows, signs them
 (Sigstore, keyless) with build provenance, makes the GitHub release with the changelog section, publishes the crate

@@ -9,6 +9,39 @@ its section, and puts the section in the release notes.
 ## Unreleased
 
 - winget: `winget install Hexagon.Ombryt`.
+- The documentation has a section for [layouts](https://ombryt.56k.guru/guide/layouts/), with a new page on
+  [blogs](https://ombryt.56k.guru/guide/blogs/), and one for [themes](https://ombryt.56k.guru/themes/), with a page that
+  shows each built-in theme. No page has changed its address.
+
+## 0.9.0 (2026-12-27)
+
+- [Stability](https://ombryt.56k.guru/reference/stability/) says what will stay the same from 1.0 on, and what can still
+  change.
+- The GitHub action and the reusable workflow install the version of the tag that is used: `@v0` is the newest 0.x, as the
+  documentation says, and stays there when 1.0 is out. Before, they installed the latest release whatever the tag.
+  For that, set `version: latest`. A workflow with `@v0.5.0` or a commit now gets that version, and not the latest.
+- Docs theme: a heading called "Search", "Results", "Menu" or "CTA" had the same id as a part of the theme. "Results" lay
+  over the page and "Search" looked like a search field, and links to them led to the wrong place. The theme's ids now start with
+  `_`: `_search`, `_results`, `_menu` and `_cta`. CSS or a script of your own for `#search` or `#results` should say
+  `#_search` or `#_results`, and a link to `/#cta` is now `/#_cta`. A site with a whole copy of `base.html` works as
+  before.
+- Headings that would get the same id, such as "One", "One" and "One 1", get different ones, as on GitHub: `one`, `one-1`
+  and `one-1-1`. Before, the last two were both `one-1`.
+- `build.ignore` warns when an entry leaves out more than the file or directory it names: `ignore = ["draft"]` also leaves
+  out `drafting.md`. It still does; from 1.0 it will not.
+- An unknown key in `author` under `[site]`, and a `content` under `[[feeds]]` that is not `full`, `intro` or `none`, is a
+  warning. From 1.0 it is an error.
+- `migrate.py` was tried on eleven large sites, among them those of Vitest, Hono, Swift and Let's Encrypt, and does better
+  with sites like them. The new ombryt is not needed for it, only the new script:
+  - VitePress: a `README.md` no longer takes the place of the front page. `srcExclude`, `rewrites` and
+    `sitemap.hostname` are read, and so are the order and the short titles in the sidebar. Included files
+    (`@include`, `<<<`) are put into the pages.
+  - Jekyll: the permalink under `collections.posts`, `timezone`, `future: true`, patterns in `exclude`, and
+    `redirect_from` without a first `/` are followed. `include_relative` works, and so does `<div markdown="1">`, for MkDocs too.
+  - Hugo: sections with the date in their permalink are taken as posts, whatever they are called. Permalinks work with
+    dates in quotes, `uglyURLs` is followed, and the files in `config/_default/` are all read.
+  - A site with both documentation and posts becomes documentation when that is the larger part.
+  - An address that Python can not read, such as `http://[name]/`, no longer stops the script.
 
 ## 0.8.0 (2026-12-26)
 

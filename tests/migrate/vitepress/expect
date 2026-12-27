@@ -9,3 +9,11 @@ index.html	<h2 id="welcome">Welcome
 guide/start.html	data-labels="npm,pnpm"
 guide/start.html	markdown-alert-caution
 guide/start.html	noLabel
+README.html	About this repository
+guide/advanced.html	Text from a part.
+guide/advanced.html	<strong>code.js</strong>
+guide/advanced.html	href="/packages/core/api.html"
+packages/core/api.html	API of the core
+guide/start.html	Begin here
+guide/start.html	After that
+sitemap.xml	https://example.org/guide/start.html

@@ -109,31 +109,5 @@ documentation to GitHub Pages, and [Deploying](/guide/deploying/) has examples f
 
 ## The blog starter
 
-`ombryt init my-site` makes this:
-
-```text
-my-site/
-├── ombryt.toml              site settings
-└── src/
-    ├── _data.yaml           data for every page (here: the default layout)
-    ├── _includes/           templates; never copied to the output
-    │   ├── base.html
-    │   └── post.html
-    ├── index.jinja          the front page, a template
-    ├── archive.jinja        one page per tag
-    ├── 404.md
-    ├── css/style.css        copied as it is
-    └── posts/
-        ├── _data.yaml       layout and tag for everything in posts/
-        └── 2026-01-01_hello-world.md
-```
-
-To write a post:
-
-```sh
-ombryt new "What I learned this week"
-```
-
-This makes `src/posts/<today>_what-i-learned-this-week.md` with some front matter. The date in the file name is
-the post's date, and the URL is `/posts/what-i-learned-this-week/`. Add `--draft` to keep it out of the site until
-you remove `draft: true`; `ombryt serve --drafts` shows drafts.
+`ombryt init my-site` makes a small blog: posts, a page per tag, feeds, and templates that are yours to change. `ombryt
+new "What I learned this week"` begins a post. [Blogs](/guide/blogs/) has the rest.

@@ -1,8 +1,9 @@
 // Search for ombryt's docs theme: loads the index (made by ombryt's [search] setting) on first use and ranks
 // pages by where the words appear. No dependencies; for big sites, give the same index to MiniSearch or FlexSearch.
 (() => {
-  const input = document.getElementById("search");
-  const box = document.getElementById("results");
+  // The names without _ are those of a base.html from before 0.9 that a site has a copy of.
+  const input = document.querySelector("#_search, input#search");
+  const box = document.querySelector("#_results, div#results");
   if (!input || !box) return;
   // No "/" key to press on a touch screen.
   if (matchMedia("(pointer: coarse)").matches) input.placeholder = input.placeholder.replace(" (press /)", "");
@@ -11,7 +12,7 @@
   let shown = 8;
   let chosen = -1;
   // For screen readers the field is a combobox and the results are its list.
-  for (const [name, value] of [["role", "combobox"], ["aria-autocomplete", "list"], ["aria-expanded", "false"], ["aria-controls", "results-list"]])
+  for (const [name, value] of [["role", "combobox"], ["aria-autocomplete", "list"], ["aria-expanded", "false"], ["aria-controls", "_results-list"]])
     input.setAttribute(name, value);
   // Tells screen readers how many results there are, instead of reading all of them at each key.
   const status = document.createElement("div");
@@ -106,11 +107,11 @@
       .sort((a, b) => b.s - a.s);
     const list = found
       .slice(0, shown)
-      .map(({ d }, n) => `<a href="${anchor(d, terms)}" id="result-${n}" role="option"><strong>${esc(d.title)}</strong><span>${snippet(d, terms)}</span></a>`)
+      .map(({ d }, n) => `<a href="${anchor(d, terms)}" id="_result-${n}" role="option"><strong>${esc(d.title)}</strong><span>${snippet(d, terms)}</span></a>`)
       .join("");
     const more = found.length > shown ? `<button type="button">Show more (${found.length - shown})</button>` : "";
     box.innerHTML = found.length
-      ? `<div id="results-list" role="listbox" aria-label="Search results">${list}</div>${more}`
+      ? `<div id="_results-list" role="listbox" aria-label="Search results">${list}</div>${more}`
       : `<p>No pages match “${esc(input.value)}”.</p>`;
     open(true);
     choose(chosen < found.length ? chosen : -1);

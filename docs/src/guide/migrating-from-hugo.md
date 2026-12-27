@@ -16,8 +16,9 @@ python3 migrate.py old-site new-site
 uvx ombryt -C new-site serve    # or ombryt, if it is installed
 ```
 
-`old-site` is the directory with `hugo.toml` (or `config.toml`). A site with `content/posts`, `post` or `blog`
-becomes a blog, any other becomes documentation. `--as docs` or `--as blog` decides it yourself.
+`old-site` is the directory with `hugo.toml` (or `config.toml`). A site with `content/posts`, `post` or `blog`,
+or with a section that has `:year` in its `[permalinks]`, becomes a blog. Any other becomes documentation, and so does
+one with more pages in `content/docs` than posts. `--as docs` or `--as blog` decides it yourself.
 
 ## What it does
 
@@ -26,7 +27,7 @@ becomes a blog, any other becomes documentation. `--as docs` or `--as blog` deci
 | `content/posts/hello.md` | `src/posts/hello.md` |
 | page bundles (`hello/index.md` and its images) | the same |
 | `static/` | `src/` |
-| `slug`, `url` and `[permalinks]` | the same URL, as `url` in the front matter |
+| `slug`, `url`, `[permalinks]` and `uglyURLs` | the same URL, as `url` in the front matter |
 | `weight`, `linkTitle` | `nav_order`, `nav_title` |
 | `lastmod`, `summary` | `updated`, `description` |
 | `expiryDate` in the past, `date` in the future | `draft: true` |

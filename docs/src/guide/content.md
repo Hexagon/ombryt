@@ -1,7 +1,7 @@
 ---
 title: Content and data
 description: Pages, front matter, the data cascade, URLs, dates and static files.
-nav_order: 3
+nav_order: 4
 ---
 
 Everything ombryt builds comes from the source directory (`src/` by default).

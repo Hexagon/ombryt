@@ -1,0 +1,14 @@
+{#- The page of one theme, with its example pages live. -#}
+{% extends "theme/page.html" %}
+{% from "theme-shot.html" import shot, try, style %}
+{% block before_content %}{{ style() }}
+<p>{{ intro }}</p>
+<p>{{ try(theme) }} or choose it in the menu at the top of the page.</p>
+<h2 id="documentation">Documentation</h2>
+{{ shot("/themes/preview/?theme=" ~ theme, "A page of documentation in the " ~ theme ~ " theme") }}
+<p><a href="/themes/preview/?theme={{ theme }}">Open the example</a> · <a href="/guide/docs-sites/">Documentation sites</a></p>
+<h2 id="product">Product page</h2>
+{{ shot("//ombryt.56k.guru/examples/product/?theme=" ~ theme, "The front page of a product in the " ~ theme ~ " theme") }}
+<p><a href="//ombryt.56k.guru/examples/product/?theme={{ theme }}">Open the example</a> · <a href="/guide/product-sites/">Product sites</a></p>
+<h2 id="use-it">Use it</h2>
+{% endblock %}

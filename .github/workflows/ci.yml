@@ -69,12 +69,12 @@ jobs:
       - run: cargo check --locked
 
   action:
-    # The setup action (action.yml) against published releases: the latest, and a pinned one.
+    # The setup action (action.yml) against published releases: its own version, the latest, and a pinned one.
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
-        version: [latest, 0.1.0]
+        version: ["", latest, 0.1.0]
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -93,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$GOT"
-          if [ "$WANTED" != latest ]; then test "$GOT" = "$WANTED"; fi
+          if [ -n "$WANTED" ] && [ "$WANTED" != latest ]; then test "$GOT" = "$WANTED"; fi
           ombryt --version
           ombryt init "$RUNNER_TEMP/site"
           ombryt -C "$RUNNER_TEMP/site" build --strict

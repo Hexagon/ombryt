@@ -14,12 +14,20 @@ Install ombryt, make a site and publish it.
 - [From scratch](/guide/from-scratch/): a small site without a starter or a theme, from an empty `ombryt.toml` and one template.
 - [Deploying](/guide/deploying/): GitHub Pages, any static host, or a server of your own.
 
-## [Documentation sites](/guide/docs-sites/)
+## [Layouts](/guide/layouts/)
 
-The built-in docs theme, for a folder of markdown that you have or a new one: navigation, tabs, colours and blocks.
+The kinds of site that you can begin with.
 
-- [Product sites](/guide/product-sites/): a front page with features, screenshots and questions, from data.
-- [Themes](/guide/themes/): change a part of a theme, make your own, or use one from GitHub. The built-in ones are in the [gallery](/themes/).
+- <span id="documentation-sites"></span>[Documentation](/guide/docs-sites/): a folder of markdown, with navigation, search and tabs.
+- [Product](/guide/product-sites/): a front page with features, screenshots and questions, from data.
+- [Blog](/guide/blogs/): posts, tags, feeds and drafts.
+
+## [Themes](/themes/)
+
+How a site looks: [Docs](/themes/docs/), [Book](/themes/book/), [Slate](/themes/slate/),
+[Terminal](/themes/terminal/), [Contrast](/themes/contrast/) and [Compact](/themes/compact/).
+
+- [Changing and making themes](/guide/themes/): change a part of a theme, make your own, or use one from GitHub.
 
 ## [Content and data](/guide/content/)
 
