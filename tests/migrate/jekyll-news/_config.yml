@@ -1,0 +1,8 @@
+title: News
+url: https://example.org
+timezone: America/New_York
+future: true
+exclude: ["*.draft.md"]
+collections:
+  posts:
+    permalink: /news/:year/:month/:day/:title/

@@ -1,0 +1,6 @@
+index.html	Two journals
+diary/2020/01/first/index.html	href="/2021/small.html"
+2021/small.html	A note.
+diary/index.html	<h1>My diary</h1>
+diary/index.html	href="/diary/2020/01/first/"
+notes/index.html	href="/2021/small.html"
