@@ -1,7 +1,9 @@
 ---
 title: Documentation sites
+nav_title: Documentation
 description: "The built-in docs theme: a folder of markdown becomes a site with navigation, search, tabs, and light and dark modes."
-nav_order: 2
+parent: Layouts
+nav_order: 1
 ---
 
 ombryt has a built-in theme for documentation. A project needs a folder of markdown; the theme brings the layout,

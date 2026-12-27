@@ -28,7 +28,7 @@ sections:
         text: "A front page like this one, next to the documentation and in the same theme: `ombryt init my-app --theme product`"
       - title: A blog or website
         icon: globe
-        url: /guide/getting-started/#the-blog-starter
+        url: /guide/blogs/
         text: "Posts, tags, feeds and drafts, with templates that are yours to change: `ombryt init my-site`"
   - type: content
     id: docs

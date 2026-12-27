@@ -6,6 +6,12 @@ are in the git history.
 Before a release is tagged, "Unreleased" becomes `## <version> (<date>)`: the release workflow refuses a tag without
 its section, and puts the section in the release notes.
 
+## Unreleased
+
+- The documentation has a section for [layouts](https://ombryt.56k.guru/guide/layouts/), with a new page on
+  [blogs](https://ombryt.56k.guru/guide/blogs/), and one for [themes](https://ombryt.56k.guru/themes/), with a page that
+  shows each built-in theme. No page has changed its address.
+
 ## 0.9.0 (2026-12-27)
 
 - [Stability](https://ombryt.56k.guru/reference/stability/) says what will stay the same from 1.0 on, and what can still

@@ -1,8 +1,9 @@
 ---
-title: Themes
+title: Changing and making themes
+nav_title: Change or make one
 description: Change a part of a theme, make your own in the site's repository, or use and publish one on GitHub.
-parent: Documentation sites
-nav_order: 2
+parent: Themes
+nav_order: 7
 ---
 
 A theme gives a site its templates, stylesheets and default settings. It is one line in `ombryt.toml`, wherever the

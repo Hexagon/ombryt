@@ -69,5 +69,5 @@ Makes `src/<section>/<today>_<slug>.md` with front matter, and prints its path.
 ombryt themes
 ```
 
-Lists the built-in [site themes](/guide/themes/), for `[build] theme`, and the syntax highlighting themes, for `[highlight] theme` and
+Lists the built-in [site themes](/themes/), for `[build] theme`, and the syntax highlighting themes, for `[highlight] theme` and
 `light_theme`.

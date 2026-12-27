@@ -100,3 +100,11 @@ cp -r docs/src/theme/{custom.css,picker.js,picker} "$product/src/theme/"
 "$ombryt" build "$product" --strict --silent --url https://ombryt.56k.guru/examples/product
 rm -rf "$out/product"
 mv "$product/_site" "$out/product"
+
+# And blog/ is what `ombryt init` makes without a theme.
+blog="$clones/blog"
+"$ombryt" init "$blog" > /dev/null
+echo "robots: noindex" >> "$blog/src/_data.yaml"
+"$ombryt" build "$blog" --strict --silent --url https://ombryt.56k.guru/examples/blog
+rm -rf "$out/blog"
+mv "$blog/_site" "$out/blog"
