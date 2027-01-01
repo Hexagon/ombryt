@@ -10,20 +10,16 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
-      - name: Install from winget, as the documentation says
+      - name: Install the version that is merged in winget-pkgs
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          winget --version
-          foreach ($f in 'source.msix','source2.msix') {
-            $r = Invoke-WebRequest "https://cdn.winget.microsoft.com/cache/$f" -Method Head
-            "$f  $($r.Headers['Last-Modified'])  age $($r.Headers['Age'])"
+          mkdir merged | Out-Null
+          foreach ($f in 'Hexagon.Ombryt.yaml','Hexagon.Ombryt.installer.yaml','Hexagon.Ombryt.locale.en-US.yaml') {
+            Invoke-WebRequest "https://raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/h/Hexagon/Ombryt/0.3.1/$f" -OutFile "merged\$f"
           }
-          winget source reset --force
-          winget source update
-          winget source list
-          winget show --id Hexagon.Ombryt --source winget --accept-source-agreements
-          winget install Hexagon.Ombryt --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+          winget settings --enable LocalManifestFiles
+          winget install --manifest merged --accept-package-agreements --accept-source-agreements --disable-interactivity
       - name: A new terminal finds it, and it builds a site
         shell: pwsh
         run: |
