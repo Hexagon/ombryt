@@ -8,6 +8,7 @@ its section, and puts the section in the release notes.
 
 ## Unreleased
 
+- winget: `winget install Hexagon.Ombryt`.
 - The documentation has a section for [layouts](https://ombryt.56k.guru/guide/layouts/), with a new page on
   [blogs](https://ombryt.56k.guru/guide/blogs/), and one for [themes](https://ombryt.56k.guru/themes/), with a page that
   shows each built-in theme. No page has changed its address.

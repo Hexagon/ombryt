@@ -86,6 +86,8 @@ them:
   redistributable, so begin with a later version. While an earlier pull request is open there, a release does not
   open another: when it is merged, run the
   [packages workflow](https://github.com/Hexagon/ombryt/actions/workflows/packages.yml) to submit the latest version.
+  If it says that the fork could not be synced, press "Sync fork" on the token owner's fork of winget-pkgs and run it
+  again: a token without the `workflow` scope cannot bring over changes to Microsoft's workflows.
 
 `publish.yml` puts the binaries of the release archives on PyPI and npm. `scripts/registries.py` makes the packages, and
 a pull request that changes it tests them on Linux, macOS and Windows. The workflow can also be
