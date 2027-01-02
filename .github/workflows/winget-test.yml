@@ -1,0 +1,20 @@
+name: winget test (temporary)
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  winget:
+    runs-on: windows-latest
+    steps:
+      - name: Install and uninstall, without an upgrade between
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          winget source reset --force
+          winget install Hexagon.Ombryt --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+          $env:PATH = [Environment]::GetEnvironmentVariable('PATH','Machine') + ';' + [Environment]::GetEnvironmentVariable('PATH','User')
+          ombryt --version
+          winget list Hexagon.Ombryt --source winget --accept-source-agreements
+          winget uninstall Hexagon.Ombryt --source winget --accept-source-agreements --disable-interactivity
+          if (Get-Command ombryt -ErrorAction SilentlyContinue) { throw "still there" }
+          "uninstalled"
